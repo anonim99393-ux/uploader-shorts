@@ -161,3 +161,10 @@ under the right heading, and commit it.
 - Make the numbers add up on screen (expenses stack = salary − final balance); viewers check.
 - Subtitle chunker: split at ':' and closing quotes too, or quoted dialogue splits mid-phrase.
 - Centre long amounts in phone screens (align: 'center'); left-aligned text with a pop scale got clipped at the screen edge.
+
+## Trik Diskon — listicle explainer on the payday template
+- A "5 tricks" listicle maps cleanly onto stations: one station per trick (two when a trick has a punchline line), "TRIK #n" in a small muted first title line so the count reads at a glance.
+- Price tags need room: at 64–72 px, "Rp150.000" needs a tag ≥ 460 wide; narrower tags let the price spill past the edge. Stack two comparison tags vertically rather than side by side (side by side forces scale .6 and unreadable text).
+- Anything that flies through the title area at a key word (the hooked wallet) must swing right first, clear of the title column, before it rises.
+- Pick the poster frame after the second title line has fully faded in (title start + ~0.5 s), or the key word is half-transparent.
+- Keep a phone's top below the title's third (sub) line; shorten the sub-line if they collide.
