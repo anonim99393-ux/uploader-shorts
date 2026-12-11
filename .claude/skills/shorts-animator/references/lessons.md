@@ -138,3 +138,11 @@ under the right heading, and commit it.
 - Things planted into a pot: stop drawing the roots once landed and lay a soil ellipse over the base, or roots show through the pot.
 - A check mark / badge placed near the station edge leaks into the next station during the pan; keep marks ≥150 px inside.
 - numpy SFX: adding two one-shots of different length needs slicing (`a[:len(b)] += b`), not `a + b`.
+
+## Part 3 "Pupuk Gratis dari Sampah Dapur" (series template reuse)
+- Splicing a new film from the previous one by markers works (header / pose actions / primitives / stations / titles):
+  ~1.5 h total, ~404 credits for 12 lines. But extract shared blocks with exact boundaries: a `sed '/^function x/,/^};/p'`
+  range swallowed the next station too and silently overrode the new ST[10]. After splicing, grep that each `ST[i] =` appears once.
+- Anything drawn near x > 950 (badges, drooping leaves, sinks) inside a `big()`-scaled station leaks into the neighbour
+  during the pan. Keep props at local x ≤ 900, or fade them out before the pan.
+- Bring-forward rule per series: the CTA promises the next part ("nanti ada part empat") — keep a running list of topics.
