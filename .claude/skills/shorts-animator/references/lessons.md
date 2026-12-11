@@ -146,3 +146,9 @@ under the right heading, and commit it.
 - Anything drawn near x > 950 (badges, drooping leaves, sinks) inside a `big()`-scaled station leaks into the neighbour
   during the pan. Keep props at local x ≤ 900, or fade them out before the pan.
 - Bring-forward rule per series: the CTA promises the next part ("nanti ada part empat") — keep a running list of topics.
+
+## Part 4 — Kompos Ember (gardening series)
+- A cut-away container primitive (`bucket(x, gy, {layers, dark, bh, sh})`) that stacks layers bottom-up and returns the current top y makes "fill it layer by layer" scenes cheap: every station redraws the same bucket with the previous layers at k=1 and only the new layer animating.
+- Tools that work on a container (screwdriver, knife) must point their handle INTO the frame/container: a handle pointing outward on the right side leaks past local x 900 into the next station during pans. Tip at the target, handle toward the centre.
+- Rows of 4 props on one station need ≥150 px spacing at scale 1.15, or the red ✗ marks overlap neighbours.
+- Template reuse held: ~1 h, ~413 credits, verify all true, −14.0 LUFS at 72 s.
