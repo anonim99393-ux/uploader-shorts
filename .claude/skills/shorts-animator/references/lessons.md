@@ -70,6 +70,13 @@ under the right heading, and commit it.
 
 - The user wants Claude to **choose the animation style** per video, always
   the most attractive one for the topic — don't ask them to pick.
+- Characters must **not be plain**: the user found the bare stick figures too
+  plain. Give people clothes (a coloured shirt with sleeves, trousers, shoes),
+  hair, simple eyes, cheeks and a smile, a different look per person, and colour the scene
+  (green leaves, terracotta pots, brown soil, blue water, yellow sun, soft sky
+  gradient), "like the TikTok stick-figure videos". Keep the ink outlines. For
+  Stick-figure Explainer, reuse `assets/stick-character.js` (`dressed()`,
+  `LOOKS`). Arms must start at the shirt's shoulders, not the spine.
 - **Every video ends with a come-back call to action**: one short line (voice
   + on screen) giving viewers a reason to return to the channel, tied to the
   topic, with the channel name "Gabut Produktif". Vary the wording.
