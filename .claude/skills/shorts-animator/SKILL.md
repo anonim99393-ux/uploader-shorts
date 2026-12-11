@@ -1,122 +1,107 @@
 ---
 name: shorts-animator
-description: Produce a finished, upload-ready YouTube Short / TikTok / Reels video (vertical 9:16, 1080x1920) from a brief or a one-line idea — AI-generated animated scenes (3D cartoon or other styles) with a consistent character, voice-over narration, sound effects, background music and big burned-in subtitles, rendered to MP4 and checked before handing over. Use this whenever the user asks to make, produce or render a Short, Reel, TikTok, "video pendek", "video shorts", animated skit, comedy sketch video or narrated explainer clip, pastes a storyboard/scene-by-scene script with narration, or says things like "bikinin shorts lucu soal X" — even when they don't name tools or say "animation". Not for editing or trimming a video file the user already has.
+description: Produce a finished, upload-ready YouTube Short / TikTok / Reels video (vertical 9:16, 1080x1920) from a brief or a one-line idea, the low-cost way — animation made in code with the Lemo-Opuscar style library (99 styles to choose from), narration via ElevenLabs text-to-speech, speech-to-text check, music, SFX and big subtitles — then verified and handed over with a YouTube title, description and tags. Use this whenever the user asks to make, produce or render a Short, Reel, TikTok, "video pendek", "video shorts", animated explainer or skit, science/space fact video, pastes a storyboard/scene-by-scene script with narration, or says things like "bikinin shorts soal X" — even when they don't name tools or say "animation". Not for editing or trimming a video file the user already has.
 ---
 
 # Shorts Animator
 
-Turn a brief into a real video file: plan → generate assets → assemble → verify
-→ deliver. The user wants the MP4, not a tutorial or a prompt pack, so drive all
-the way to a playable file and only stop to ask when something is genuinely
-theirs to decide (e.g. no generation service is available at all).
+Turn a brief into a real, upload-ready MP4 — and do it cheaply. The user runs a
+small channel on a monthly credit budget, so this skill follows three rules
+they set:
 
-Two bundled scripts do the deterministic half so you don't rebuild it each time:
+1. **Learn from mistakes, never repeat them.** Read `references/lessons.md`
+   before you start. When something goes wrong, fix the cause, and at the end
+   append the lesson to that file (what happened → what to do instead).
+2. **ElevenLabs is only for text-to-speech and speech-to-text.** No ElevenLabs
+   image, video, music or SFX generation. (Those cost 10–100x more; one Short
+   made with AI video cost ~18,000 credits, the voice in it 128.)
+3. **The animation comes from Lemo-Opuscar** — a library of 99 film styles made
+   entirely in code (0 credits). The user picks the style.
 
-- `scripts/assemble_short.py manifest.json` — scenes + VO + SFX + music →
-  1080x1920 MP4 with ducked music, -14 LUFS loudness and styled subtitles.
-  Manifest format: `references/manifest.md`.
-- `scripts/verify_short.py video.mp4 --min A --max B --sheet sheet.png` —
-  hard checks (size, codec, duration, audio present, no black gaps, decodes)
-  plus a contact sheet image you can look at.
-- `scripts/synth_audio.py OUT_DIR` — offline SFX + comedy music fallback.
+The AI-video route still exists in `references/ai-video-paid.md`, but use it
+only if the user explicitly asks for AI-generated footage and accepts the cost.
 
-The generative half (images, clips, voice, SFX, music) uses the ElevenLabs
-creative tools; read `references/generation.md` before the first generation —
-it covers credits, consistency technique and model choices.
+Drive all the way to a playable file; the user wants the MP4, not a tutorial.
 
-## 1. Check what you have
+## 1. Plan (before anything that costs credits)
 
-Find out quickly, don't install frameworks:
-- ToolSearch `+Elevenlabs creative` for generation tools (image, video, speech,
-  sfx, music). If that server is missing or failing, say so specifically.
-- `ffmpeg`/`ffprobe` with libass (`ffmpeg -filters | grep -w ass`), Python 3
-  with numpy for the fallback audio.
+- Read `references/lessons.md`.
+- Write `work/<slug>/plan.md`: 4–7 beats with narration (user's language),
+  what we see, timing; target 20–45 s unless the user says otherwise. If the
+  user gave a storyboard, it is the spec — don't rewrite their lines.
+- Shorts craft: the **hook is on screen in second one** (no logo, no title
+  card, first caption by ~0.2 s); something changes every 2–4 s; end on the
+  payoff with a short beat of silence, no outro. For explainers, a concrete
+  number or a date in the hook works ("Catat 23–24 Desember!").
+- **Style.** If the user didn't name one, suggest 2–3 Lemo-Opuscar styles that
+  fit the topic (e.g. space/science: Flat Scale Zoom Explainer, Colored-Pencil
+  Science Illustration, Satellite Briefing, Firefly Pointillism, Chalkboard;
+  comedy skits: Mid-century Cartoon, Sci-Fi Sitcom Toon, Rubber Hose, Crayon
+  Picture Book), link the gallery https://lemomo-ai.github.io/lemo-opuscar/ and
+  let them choose. Avoid styles marked ✦ (they need an image generator).
+  Ask style + anything you truly can't decide in **one** message, then go.
 
-If no image/video generation is available, explain that exact limitation, then
-still deliver the best video you can (e.g. user-supplied images, or a clearly
-labelled animatic) rather than stopping at an explanation.
+## 2. Voice — ElevenLabs TTS (cheap)
 
-## 2. Plan the Short
+- `creative_list_voices`; reuse the channel's narrator from lessons.md when it
+  fits (consistency builds recognition); say which voice you used.
+- One file per line, `generations_count: 1`, model `eleven_v4` (tags like
+  `[excited]`, `[whispers]` sparingly). Numbers spelled as spoken.
+- `account_get_usage` before the first call and after the last; report the
+  difference.
+- Download to `work/<slug>/vo/`, measure each with ffprobe. These durations
+  set the timeline for the animation.
 
-Write `work/<slug>/plan.md` (and keep it short). Use the user's storyboard as
-given — their scene split, narration lines and timings are the spec; don't
-rewrite their jokes. If they gave only an idea, write 4–6 scenes yourself.
+## 3. Check — ElevenLabs STT
 
-For each scene: time range, narration line (in the user's language), what we
-see, camera move, character expression, SFX cues. Plus two fixed blocks reused
-verbatim in every visual prompt:
+Make all TTS lines on one flow (`creative_create_flow` first), then run
+`creative_transcribe_audio` with `connect_from` the TTS node(s) on that same
+flow — no upload needed (~100–150 credits). Compare with the script; regenerate only a line that
+is actually wrong. Keep the word timings — they make captions exact.
 
-- **Character bible** — face, hair, outfit + colours, body shape, eye style,
-  render style. Consistency comes from repeating identical words and wiring the
-  same reference image into every shot; paraphrasing per scene causes drift.
-- **Set bible** — location layout, key props (their colour/model/contents),
-  time of day, light colours.
+## 4. Animation — Lemo-Opuscar
 
-Shorts-specific craft that matters:
-- **Hook in second one**: the first frame already shows the situation and the
-  first caption is on screen by ~0.2 s. No logo, no title card, no slow fade-in.
-- **Cuts every 2–5 s**, each with a different framing (wide → close-up →
-  POV inside the fridge → reaction).
-- **Comedic timing**: leave ~0.4–0.8 s of silence after the punchline line
-  before the end, put the reaction/sting in it, and end on the punchline image
-  — no outro.
-- If the joke is "nothing changed", make it literally identical: reuse the same
-  plate (see generation.md).
+Invoke the `lemo-opuscar:lemo-opuscar` skill (Skill tool) and follow it, with
+these settings decided by this skill so it doesn't re-ask:
 
-## 3. Generate assets (see references/generation.md)
+- Project folder `work/<slug>/film/`; style = the one chosen in step 1.
+- **Vertical:** pass `--size 1080x1920` to every render tool and lay pages out
+  from `innerWidth × innerHeight`; 30 fps unless the style says otherwise.
+- **Voice is user-provided:** the ElevenLabs lines from step 2 are "their own
+  voice recording" (library DIRECTOR.md) — use them as they are, with the STT
+  word timings; don't install or use the library's TTS.
+- Music and SFX: the library's own score/foley tools (local, free), or this
+  skill's `scripts/synth_audio.py`. Never ElevenLabs music/SFX.
+- Captions: big, high-contrast, in the user's language, kept clear of the
+  bottom ~25% of the frame (YouTube's Shorts UI covers it) and off faces/key
+  action. Use the style's caption design if it has one.
 
-Order matters because each step feeds the next:
-1. One flow (`creative_create_flow`) for everything.
-2. Voice-over, one file per line → measure with ffprobe → set final scene
-   durations (`vo_offset + vo_len + breathing room`), keep total in range.
-3. Character reference → pin it.
-4. Keyframe per scene from the reference (+ shared plates). Look at each one
-   before spending on video.
-5. Animate keyframes into clips (9:16, ≥ scene length, motion-only prompt).
-6. SFX + music (generated, or `synth_audio.py` fallback).
-
-Launch independent generations together and poll together. Never re-call a
-generation to retry — it charges again; fix the cause first.
-
-If a clip comes out broken (character changes, melted hands, wrong action),
-you can: regenerate just that one clip with a corrected prompt, use a cleaner
-portion via `clip_start`/`speed`, or fall back to the keyframe with a Ken Burns
-move (`"image"` + `"motion"` in the manifest). Mention which scenes used which.
-
-## 4. Assemble
-
-Put files under `work/<slug>/` and write `work/<slug>/manifest.json`
-(`references/manifest.md`). Output to the path the user named — default
-`output/<slug>.mp4`. Mark one or two key words per caption with `*stars*` for
-colour emphasis. Run:
-
-```bash
-python <skill>/scripts/assemble_short.py work/<slug>/manifest.json
-```
-
-Assembly is cheap (seconds), so iterate on timing, gains and captions freely.
+If the library's render or mix path fails here (e.g. it wants ffmpeg 7+ and
+the machine has 6.x), keep the rendered picture and finish with this skill's
+assembler: render the animation silent, then `scripts/assemble_short.py` adds
+VO, SFX, music ducking, -14 LUFS loudness and captions (`references/manifest.md`;
+one scene with the whole picture is fine). Say what fell back.
 
 ## 5. Verify before saying it's done
 
 ```bash
-python <skill>/scripts/verify_short.py output/<slug>.mp4 --min 20 --max 25 --sheet work/<slug>/sheet.png
+python <skill>/scripts/verify_short.py output/<slug>.mp4 --min 15 --max 60 --sheet work/<slug>/sheet.png
 ```
 
-All checks must pass. Then actually **look** at the contact sheet (Read the
-PNG) and, for anything doubtful, extract full frames
-(`ffmpeg -ss T -i video -frames:v 1 f.png`). Check: same character in every
-shot, captions readable and not covering the face, no stray AI text, the
-punchline shot lands. Listen-proxy: confirm VO lines don't overlap
-(the assembler warns) and music is ducked (mean volume ~-15 to -20 dB).
+All checks must pass. Then **look** at the contact sheet (Read the PNG) and a
+few full frames: hook visible in frame 1, captions readable and not in the
+bottom UI zone, nothing cut off by the 9:16 frame, no glitches. Re-render is
+free — fix and re-render rather than ship a flaw.
 
 ## 6. Deliver
 
-Report in the user's language, briefly:
-- path of the final MP4, duration, resolution, file size;
-- what was generated with what (models, voice name) and anything that fell
-  back (synthesised SFX, Ken Burns stills) — be specific about limitations;
-- a ready-to-paste YouTube title, short description and 3–5 hashtags
-  (#shorts first).
+In the user's language, briefly:
+- path of the MP4 (send it with the file tool too), duration, size;
+- style used, voice used, **credits spent** (before/after);
+- anything that fell back or didn't work, specifically;
+- ready-to-paste YouTube **title**, **description** (with hashtags, #shorts
+  first) and **tags** (comma-separated, no `#`), each in its own code block,
+  plus a pinned-comment question.
 
-If the project is a git repo, don't commit large media unless asked; keep
-`work/` out of commits.
+Then append new lessons to `references/lessons.md`. Keep `work/` and
+`output/` out of git commits (large media) unless the user asks.
