@@ -65,3 +65,36 @@ under the right heading, and commit it.
 - Plain `sleep` may be blocked; `timeout 60 tail -f /dev/null` works for waits.
 - Lemo-Opuscar's setup wants ffmpeg 7+; this container had 6.1 — check what
   breaks before promising a render, and report it.
+
+## User preferences
+
+- The user wants Claude to **choose the animation style** per video, always
+  the most attractive one for the topic — don't ask them to pick.
+- **Every video ends with a come-back call to action**: one short line (voice
+  + on screen) giving viewers a reason to return to the channel, tied to the
+  topic, with the channel name "Gabut Produktif". Vary the wording.
+- `creative_transcribe_audio` wired from TTS nodes does **not** transcribe the
+  audio: it returned the TTS script/alignment (tags included) for only one of
+  the connected nodes, at 0 credits. Don't count it as a voice check; the TTS
+  status result's `words` already give exact timings. A real STT check needs
+  the audio uploaded as an asset first.
+
+## Lemo-Opuscar run: Geminid (Firefly Pointillism, 49.5 s, 60 fps)
+
+- Total ElevenLabs cost ≈ 357 credits (9 TTS lines, one take each) versus
+  18,798 for the AI-video kulkas short. The low-cost path works: keep it.
+- Firefly Pointillism vertical: copy the demo's `engine.py`, set `W, H = 1080, 1920`,
+  write your own `film.py`. Stills take about 1 s each; the full render took
+  about 13 min on 4 CPUs.
+- **State functions must copy shared arrays** (`np.array`, not `np.asarray`).
+  One act wrote the moon into the shared star array, and a "ghost moon" stayed
+  in later frames. Render stills from several acts in **one process** to catch this.
+- Audio: never `np.convolve` a full-length track with a long box kernel
+  (O(N·k), it hung for over 10 min). Use `scipy.ndimage.uniform_filter1d`.
+- ffmpeg 6.1: skip the library's `mux.sh`. Run a two-pass loudnorm directly
+  (measure the JSON, then `linear=true`). The result is −14.2 LUFS.
+- The rm guard refuses `rm -f dir/*`. Write check stills to a fresh
+  scratch folder (`STILLS=` env) instead of clearing one.
+- Keep idle particles nearly invisible (lum × 0.1). Idle pools at normal
+  brightness made a grey haze band across the frame.
+- Keep labels made of points (e.g. "GEMINI") off the subtitle band (y ≈ 1070–1310).

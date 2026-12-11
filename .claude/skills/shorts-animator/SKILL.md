@@ -30,16 +30,23 @@ Drive all the way to a playable file; the user wants the MP4, not a tutorial.
   what we see, timing; target 20–45 s unless the user says otherwise. If the
   user gave a storyboard, it is the spec — don't rewrite their lines.
 - Shorts craft: the **hook is on screen in second one** (no logo, no title
-  card, first caption by ~0.2 s); something changes every 2–4 s; end on the
-  payoff with a short beat of silence, no outro. For explainers, a concrete
+  card, first caption by ~0.2 s); something changes every 2–4 s; land the
+  payoff, then **always close with a come-back line** (3–5 s, the last line of
+  the narration and on screen): a reason to return plus the channel name, tied
+  to the topic — e.g. "Mau tahu fenomena langit berikutnya? Follow Gabut
+  Produktif, biar nggak ketinggalan!". Vary the wording per video; never a
+  long generic outro or a begging tone. For explainers, a concrete
   number or a date in the hook works ("Catat 23–24 Desember!").
-- **Style.** If the user didn't name one, suggest 2–3 Lemo-Opuscar styles that
-  fit the topic (e.g. space/science: Flat Scale Zoom Explainer, Colored-Pencil
-  Science Illustration, Satellite Briefing, Firefly Pointillism, Chalkboard;
-  comedy skits: Mid-century Cartoon, Sci-Fi Sitcom Toon, Rubber Hose, Crayon
-  Picture Book), link the gallery https://lemomo-ai.github.io/lemo-opuscar/ and
-  let them choose. Avoid styles marked ✦ (they need an image generator).
-  Ask style + anything you truly can't decide in **one** message, then go.
+- **Style — you choose it.** The user wants you to pick the Lemo-Opuscar style
+  that makes *this* video most eye-catching, not to ask them. Choose by topic
+  and mood: bright contrast and strong motion beat subtle looks on a phone
+  feed (e.g. space/science: Firefly Pointillism, Neon Tubes, Flat Scale Zoom
+  Explainer, Sci-fi Hologram HUD, Colored-Pencil Science Illustration; comedy
+  skits: Mid-century Cartoon, Sci-Fi Sitcom Toon, Rubber Hose, 80s Cel Anime).
+  Vary styles between videos so the channel doesn't look repetitive, avoid
+  styles marked ✦ (they need an image generator), and say in one line which
+  style you chose and why. Only if the user names a style, use theirs.
+  Ask only what you truly can't decide, in **one** message, then go.
 
 ## 2. Voice — ElevenLabs TTS (cheap)
 
