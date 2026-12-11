@@ -127,3 +127,14 @@ under the right heading, and commit it.
   width 800 (clear of the TikTok right-hand buttons).
 - Check titles against props in stills. A sun drawn at the title height
   covered the second title line.
+
+## Sisa Dapur short (dressed stick figure, kitchen counter)
+- Reusing a finished film as a template works: copy engine.js, character.js, fonts, index.html, build.sh, the `cues()`
+  half of timeline.py and the instrument half of mix.py; write only the stations, titles and SFX times. Whole film ≈ 1 h.
+- Place lines from the measured clip lengths: start(i+1) = start(i) + duration(i) + 0.75 s; 12 lines → ~69 s of speech,
+  DUR = last end + ~5 s for the CTA. Station times = line start − 0.2 s. Ending block: one `END` constant, everything relative.
+- Objects drawn at "natural" size looked tiny on 1080x1920. Scale each station's props ×1.2–1.3 around a point on the
+  ground (`big(cx)`), but draw windows/wall items *before* the scale so they don't climb into the title area.
+- Things planted into a pot: stop drawing the roots once landed and lay a soil ellipse over the base, or roots show through the pot.
+- A check mark / badge placed near the station edge leaks into the next station during the pan; keep marks ≥150 px inside.
+- numpy SFX: adding two one-shots of different length needs slicing (`a[:len(b)] += b`), not `a + b`.
