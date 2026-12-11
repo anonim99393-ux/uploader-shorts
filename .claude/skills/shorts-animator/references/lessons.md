@@ -168,3 +168,10 @@ under the right heading, and commit it.
 - Anything that flies through the title area at a key word (the hooked wallet) must swing right first, clear of the title column, before it rises.
 - Pick the poster frame after the second title line has fully faded in (title start + ~0.5 s), or the key word is half-transparent.
 - Keep a phone's top below the title's third (sub) line; shorten the sub-line if they collide.
+
+## Jemuran Musim Hujan — 4-trick listicle, rainy room
+- `still.mjs` without `--size 1080x1920` renders a landscape page: the vertical canvas sits in a strip on the left. Always pass the size (and `--out`) for preview stills.
+- Mood from the background alone: a row of small rain windows high on the wall (y 26–138, scrolling every 540 px) tells "musim hujan" in every shot without stealing space. Keep them above the title: at y up to 190 they collided with the ending "FOLLOW" title (top ≈ 160).
+- One reusable `shirt(x, y, s, col, wet, t, a, {pins, hanger, drip})` primitive carried most beats (line, hangers, flying out of the washer, lying on the ironing board via `scale(1,.5)` + rotate). A `wet` 0..1 tint + drips makes "kering vs basah" readable without text.
+- Thin olive stink lines over coloured props vanish at phone size: draw them 10 px and use two plumes.
+- Abstract claims ("angin lebih penting dari panas") read best on the balance-scale primitive with icons, not words; give each pan an ink-outlined icon, not faint animated lines.
