@@ -182,3 +182,11 @@ under the right heading, and commit it.
 - A generic `hp(x, y, s, a, {off, wet, sim, scr})` phone (screen as a clipped callback, port at the bottom) carried every station; rotating it −90° → 0 sells "lubang cas menghadap ke bawah".
 - Cables from a plug must end on the floor (curve to GY), or they hang down into the subtitle band.
 - Small on-screen phone text (≈21 px after scale) is unreadable on a phone; repeat key words in a tag beside it, and fade earlier props out before the tag appears.
+
+## Sepatu Basah (Dec 2026)
+- Drips on a prop that stands on the floor must not fall below the sole: they read as dropping into the floor band. Let them run down the prop's side and fade at the sole instead.
+- Hook cloud: once the rain stops, fade the cloud out too, or it clutters the next beat (clock, "??" burst).
+- When a prop moves out of a container (insole out of the shoe), park it high (y ≤ 830). This leaves room for the next tag between the prop and the container, so the tag doesn't sit on the shoe.
+- When a prop is tipped to pour, compute the opening's rotated world position (x' = x cos − y sin, y' = x sin + y cos). Use it to start the falling particles; don't guess.
+- A face on the hero prop (sad when wet, happy when dry) gives a non-human object an arc. It costs almost nothing and reads at thumbnail size.
+- The template path held up: copy the last film, then splice header, poses, stations, expressions, titles and SFX. About 1 h and ~470 credits per video.
