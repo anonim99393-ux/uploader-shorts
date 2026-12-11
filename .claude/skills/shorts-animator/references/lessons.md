@@ -152,3 +152,12 @@ under the right heading, and commit it.
 - Tools that work on a container (screwdriver, knife) must point their handle INTO the frame/container: a handle pointing outward on the right side leaks past local x 900 into the next station during pans. Tip at the target, handle toward the centre.
 - Rows of 4 props on one station need ≥150 px spacing at scale 1.15, or the red ✗ marks overlap neighbours.
 - Template reuse held: ~1 h, ~413 credits, verify all true, −14.0 LUFS at 72 s.
+
+## Gajian Bokek — first animated micro-drama (after the gardening series stalled)
+- Gardening series got few views: niche topic + "Part N" titles scare new viewers off. Prefer standalone, broad, relatable topics (money, daily life) with a curiosity hook in the first 2 s ("GAJIAN 25, BOKEK 28?!").
+- Micro-drama format on the same station engine: one phone() primitive (clipped screen callback) carries most beats — notif, flash sale, chat, bills, m-banking. Scale phones 1.2–1.3 at local x ≈ 700–720 so screen text stays readable and the body stays ≤ 900.
+- Running gag props tied to the character (a crown on the head from j.Hd) give the story an arc for free: on at payday, falls at the reveal, back at the happy end.
+- Drop the music bed for ~3 s at the reveal (skip bars in the window) and add a descending marimba "sad slide"; it sells the twist.
+- Make the numbers add up on screen (expenses stack = salary − final balance); viewers check.
+- Subtitle chunker: split at ':' and closing quotes too, or quoted dialogue splits mid-phrase.
+- Centre long amounts in phone screens (align: 'center'); left-aligned text with a pop scale got clipped at the screen edge.
