@@ -98,3 +98,25 @@ under the right heading, and commit it.
 - Keep idle particles nearly invisible (lum × 0.1). Idle pools at normal
   brightness made a grey haze band across the frame.
 - Keep labels made of points (e.g. "GEMINI") off the subtitle band (y ≈ 1070–1310).
+
+## Lemo-Opuscar run: Tanam Cabai (Stick-figure Explainer, 75.5 s, 60 fps)
+
+- About 481 credits for 13 TTS lines (one take each). Videos over 60 s qualify
+  for TikTok Creator Rewards, so aim for 65–80 s.
+- Canvas styles render fast: 4,530 frames took about 130 s with 4 workers via
+  `node core/render/video.mjs <project> --size 1080x1920 --fps 60`. Stills take
+  about 60 ms each, so check many.
+- **Don't name a top-level function `render`**. In a classic script it *is*
+  `window.render`, so `window.render = t => render(t)` recurses forever
+  ("Maximum call stack size exceeded"). Use `renderFrame`.
+- Each frame must be computed from `t` alone: workers render out of order.
+  Compute the joints (`joints()`) before drawing props that ride a hand;
+  never reuse the previous frame's hand position.
+- Text helpers must **multiply** `globalAlpha`, not set it, or a parent
+  fade-out leaks text (a label stayed visible after its group faded).
+- The Jost font isn't shipped. Copy Inter (OFL) into the project's `fonts/`.
+- Vertical layout that worked: titles top-left at y 300–520, subjects between
+  y 560 and 1180 (ground line), subtitles bottom-left at baseline about 1440, max
+  width 800 (clear of the TikTok right-hand buttons).
+- Check titles against props in stills. A sun drawn at the title height
+  covered the second title line.
