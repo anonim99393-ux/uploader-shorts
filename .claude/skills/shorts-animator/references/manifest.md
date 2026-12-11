@@ -47,11 +47,11 @@ each scene's start time is the sum of the durations before it.
 | `image` | still to animate with a Ken Burns move instead of a clip |
 | `motion` | for `image`: `zoom_in` (default), `zoom_out`, `pan_left`, `pan_right`, `pan_up`, `pan_down`, `static` |
 | `clip_start`, `speed` | skip into the clip / speed it up (1.2 tightens slow AI motion) |
-| `narration` | caption text; wrap a word in `*stars*` to colour it |
+| `narration` | caption text; wrap words in `*stars*` to colour them (safe across caption breaks); `[audio tags]` are stripped from captions |
 | `caption` | caption text if different from what is spoken |
 | `captions` | explicit `[{"start","end","text"}]`, scene-relative, overrides auto-chunking (use with word timings from a transcription) |
 | `vo`, `vo_offset`, `vo_gain_db` | voice-over file, delay from scene start, gain |
-| `sfx` | cues `{"file","at","gain_db"}`, `at` relative to scene start |
+| `sfx` | cues `{"file","at","gain_db"}`, `at` relative to scene start (negative = starts before the cut, e.g. a whoosh leading in) |
 
 Top-level `sfx` cues use absolute times (useful for a sting that straddles a cut).
 
@@ -64,4 +64,7 @@ Top-level `sfx` cues use absolute times (useful for a sting that straddles a cut
   lengthening the scene, not by letting it spill (captions get cut off).
 - Music is looped to length, sidechain-ducked under the VO bus, faded out, and
   the final mix is loudness-normalised (`loudnorm`, -14 LUFS, -1.5 dBTP).
+- End tag / button shot: extract a frame (`ffmpeg -sseof -0.1 -i clip.mp4 -frames:v 1 end.png`),
+  optionally darken it, and add it as a short `image` scene with `motion: static`
+  — useful when no clip shows the final action (e.g. the door closing).
 - `keep_work: true` keeps the temp folder with per-scene segments for debugging.

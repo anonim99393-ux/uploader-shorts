@@ -11,17 +11,25 @@ Load the tools with ToolSearch (`+Elevenlabs creative`) and read
   change what caused it, and only then run again.
 - Set `generations_count: 1` for video (fixed), speech (default is 2) and SFX;
   use 2 for the character reference so there is a choice.
-- Video dominates the bill and prices differ ~3x between models. Measured
-  (Dec 2026, one ~5 s clip): `kling-3-pro` ≈ 5,100 credits, `bytedance-seedance-v2-fast`
-  ≈ 7,300, `bytedance-seedance-v2.5` (the tool's default!) ≈ 14,000. Prefer
-  `kling-3-pro` unless the user names a model. Call `account_get_usage` once
-  (remaining = character_limit − character_count) and make sure the whole plan
-  fits; if it doesn't, say so and propose fewer clips (reuse one clip across
-  two scenes, or Ken Burns stills for the calmer shots).
+- Measured costs (Dec 2026, real run of a 5-scene Short, 15.4k credits total):
+  `kling-3-pro` clip with `generate_audio: false` ≈ 1,700 credits per 5 s
+  (≈ 2,000 for 6 s; with audio on roughly double); images ≈ 600 each, ≈ 900
+  with one reference wired in, ≈ 1,200 with two; VO/SFX/music are small.
+  `bytedance-seedance-v2.5` (the tool's default video model) estimated ≈ 14,000
+  per clip — avoid it unless asked. Call `account_get_usage` at the start
+  (remaining = character_limit − character_count) and at the end, and report
+  the difference; if the plan doesn't fit, propose fewer clips (Ken Burns
+  stills for calm shots, or one clip reused across two scenes).
+- `estimate_only` is a rough guide (it has been off by 2x both ways) and it
+  still **adds a node to the flow** — reuse that node with
+  `creative_run_flow_nodes` instead of creating a second one.
 - Before the first video call, run it once with `estimate_only: true` and tell
   the user the approximate total (per-clip cost × number of scenes) in your
   progress note. A ~5-clip Short is the normal case and the brief asked for a
   finished video, so proceed unless the user said to check with them first.
+- While waiting, do useful work between polls (download and measure finished
+  files, write the manifest). If you need an idle wait and plain `sleep` is
+  blocked, `timeout 60 tail -f /dev/null` works.
 - Calls return immediately. Poll `creative_get_flow_run_status` with the
   `flow_id` + `session_ids`, waiting `poll_after_seconds` between polls.
   Launch independent generations (all VO lines, all keyframes, all clips)
@@ -32,6 +40,16 @@ Load the tools with ToolSearch (`+Elevenlabs creative`) and read
 Call `creative_create_flow` first and pass its `flow_id` to every generation.
 Nodes on different flows cannot be connected, and the reference image must be
 connectable to every keyframe.
+
+## Setting aspect ratio, duration and other model options
+
+`creative_generate_image` / `creative_generate_video` take no aspect or duration
+argument, and several models default to 16:9. For anything 9:16, create the
+node with `creative_add_flow_node` passing `model_parameters` (check names with
+`creative_get_model_schema` — e.g. `aspect_ratio: "9:16"`, and for Kling
+`duration_secs`, `generate_audio: false`), wire `connect_from`, then start it
+with `creative_run_flow_nodes`. Do this from the first image on; a 16:9
+reference makes every later keyframe fight the crop.
 
 ## 1. Character reference (consistency anchor)
 
@@ -72,6 +90,12 @@ for the chosen model once, and `creative_get_model_schema` before setting
 duration/aspect via `creative_update_node` — ask for 9:16 and a duration
 ≥ the scene length (the assembler trims; it can only freeze-frame if short).
 
+Kling sometimes inserts its own cut or a camera drift inside one clip (and
+may swap the action, e.g. opening the freezer instead of the fridge). Check
+each clip for internal cuts before assembly:
+`ffmpeg -i clip.mp4 -vf "select='gt(scene,0.3)',showinfo" -f null - 2>&1 | grep pts_time`
+and use only the clean part via `clip_start` / `speed` / a shorter `duration`.
+
 Prompt the **motion and camera**, not the look (the keyframe carries the look):
 "he walks to the fridge and pulls the door open, cold light spills onto his
 face, slow push-in, smooth natural motion". Add: "no text, no captions, no
@@ -86,6 +110,11 @@ script's humour needs them) or `eleven_multilingual_v2`. Generate **one file
 per scene line**, `generations_count: 1`, so each line can be placed exactly on
 its scene. Write numbers and slang the way they are spoken.
 
+The finished speech status result includes **per-word timings**; save them.
+They give exact captions via the manifest's `captions` field — use them at least
+for lines that start with an audio tag or a long pause, where proportional
+auto-timing runs early.
+
 Generate VO *before* fixing scene lengths: measure each file with ffprobe and
 set `duration = vo_offset + vo_length + ~0.3–0.6 s` (a beat of silence after a
 punchline helps the comedic timing), then re-check the total is in range.
@@ -97,7 +126,10 @@ for each cue: "refrigerator door opening with rubber seal pop and soft hum",
 "fridge door closing soft thud", "three gulps drinking water", "cartoon sad
 trombone wah-wah", etc. `node_type: "music"` (`eleven_music_v2_5`) for the bed:
 "light playful comedy background music, pizzicato strings and ukulele,
-instrumental, no vocals, 30 seconds, bouncy, ends cleanly".
+instrumental, no vocals, 30 seconds, bouncy, ends cleanly". The prompt alone
+does not make it instrumental: set the model's instrumental option through
+`model_parameters` (look it up with `creative_get_model_schema`), otherwise you
+may get vocals under the narrator.
 
 If audio generation is unavailable or the user wants to save credits,
 `scripts/synth_audio.py` synthesises door open/close, whoosh, boing, gulp, ding,

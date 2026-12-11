@@ -164,6 +164,22 @@ def chunk_words(text, max_words, max_chars):
     return chunks
 
 
+def balance_stars(chunks):
+    """A *multi word* highlight can be split across caption chunks; close it at
+    the end of one chunk and reopen it in the next so no literal '*' shows."""
+    out, open_ = [], False
+    for c in chunks:
+        if open_:
+            c = "*" + c
+        if c.count("*") % 2 == 1:
+            c = c + "*"
+            open_ = True
+        else:
+            open_ = False
+        out.append(c.replace("**", ""))
+    return out
+
+
 def style_text(chunk, sub):
     hl = sub.get("highlight_color", "&H0000E5FF")  # ASS is &HAABBGGRR -> warm yellow
     out = re.sub(r"\*(.+?)\*", lambda m: "{\\c" + hl + "&}" + m.group(1) + "{\\r}", chunk)
@@ -222,7 +238,10 @@ def caption_events(scenes, cfg):
         else:
             span = max(0.8, float(sc["duration"]) - 0.3)
         span = min(span, sc["_start"] + sc["duration"] - start)
-        chunks = chunk_words(text, max_words, max_chars)
+        # drop TTS direction tags like [sighs] / [laughs softly] from captions
+        text = re.sub(r"\[[^\]]*\]", " ", text)
+        text = re.sub(r"\s+", " ", text).strip()
+        chunks = balance_stars(chunk_words(text, max_words, max_chars))
         weights = [max(1, len(c.replace("*", ""))) for c in chunks]
         total = float(sum(weights))
         t = start
@@ -260,7 +279,7 @@ def build_audio(scenes, cfg, total, work):
             vo_labels.append(lab)
         for k, fx in enumerate(sc.get("sfx", [])):
             i = register(fx["file"])
-            at = sc["_start"] + float(fx.get("at", 0))
+            at = max(0.0, sc["_start"] + float(fx.get("at", 0)))  # negative = lead in before the cut
             lab = f"fx{i}"
             chains.append(f"[{i}:a]{fmt},volume={fx.get('gain_db', -4)}dB,adelay={int(at*1000)}:all=1[{lab}]")
             fx_labels.append(lab)
