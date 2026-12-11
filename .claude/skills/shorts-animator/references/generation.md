@@ -96,6 +96,14 @@ each clip for internal cuts before assembly:
 `ffmpeg -i clip.mp4 -vf "select='gt(scene,0.3)',showinfo" -f null - 2>&1 | grep pts_time`
 and use only the clean part via `clip_start` / `speed` / a shorter `duration`.
 
+What fixed it in practice: start the prompt with "One single continuous shot,
+locked camera exactly as in the start frame, no cuts", name the exact object
+part ("the LARGE LOWER fridge door; the small top freezer door stays closed"),
+and set Kling's `negative_prompt` (e.g. "camera cut, second angle, freezer door
+opening, text"). To redo one scene, add a new video node wired to the same
+keyframe node (find it with `creative_get_flow`) rather than regenerating the
+keyframe, then swap the clip in the manifest and re-assemble.
+
 Prompt the **motion and camera**, not the look (the keyframe carries the look):
 "he walks to the fridge and pulls the door open, cold light spills onto his
 face, slow push-in, smooth natural motion". Add: "no text, no captions, no
