@@ -175,3 +175,10 @@ under the right heading, and commit it.
 - One reusable `shirt(x, y, s, col, wet, t, a, {pins, hanger, drip})` primitive carried most beats (line, hangers, flying out of the washer, lying on the ironing board via `scale(1,.5)` + rotate). A `wet` 0..1 tint + drips makes "kering vs basah" readable without text.
 - Thin olive stink lines over coloured props vanish at phone size: draw them 10 px and use two plumes.
 - Abstract claims ("angin lebih penting dari panas") read best on the balance-scale primitive with icons, not words; give each pan an ink-outlined icon, not faint animated lines.
+
+## HP Kena Hujan — myth-busting how-to
+- Myth-busting hook: show the wrong habit happening (phone flies into the rice bowl) and slam a "STOP!" stamp at 4 s; the poster frame is that moment with the "JANGAN KE BERAS!" title.
+- Keep how-to facts to what the maker's guidance supports (power off, don't charge, port down + tap, airflow, wait ≥30 min / up to a day on a liquid warning, no heat, nothing into the port); avoid absolute claims ("beras nggak lebih cepat dari udara biasa" rather than "beras merusak").
+- A generic `hp(x, y, s, a, {off, wet, sim, scr})` phone (screen as a clipped callback, port at the bottom) carried every station; rotating it −90° → 0 sells "lubang cas menghadap ke bawah".
+- Cables from a plug must end on the floor (curve to GY), or they hang down into the subtitle band.
+- Small on-screen phone text (≈21 px after scale) is unreadable on a phone; repeat key words in a tag beside it, and fade earlier props out before the tag appears.
