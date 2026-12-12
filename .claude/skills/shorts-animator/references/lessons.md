@@ -231,3 +231,16 @@ under the right heading, and commit it.
   Print voice/music/fx RMS for a few speech windows and aim for the music about 10–14 dB under the voice. Lift quiet cues (the bossa) with a section gain.
 - The punchline silence must be true silence: cut the music *and* its reverb tail, and drop the ambience. It measured −58.8 dB.
 - Boiling lines change every frame, so the 60 fps render was 60 MB. Re-encoding at CRF 21 (preset medium) gave 28 MB that looks the same, under the 50 MB Telegram bot limit.
+
+## Bumi Paling Dekat ke Matahari / perihelion (Sci-Fi Sitcom Toon, episode 2, 106 s, Dec 2026)
+- A series episode starts from the last project: copy `toon.js, chars.js, worlds.js, fonts/, tools/, instr.py, voice.py, timeline.py, mix.py, score.py, build.sh`, then replace the worlds, the shot list and the score sections. Both rigs carried over unchanged.
+- Two characters in the same hoodie colour read as one at Shorts size. The "fit" Raka 2027 got a teal hoodie (`hoodFit`) and a teal subtitle pill.
+- Science explainer in the sitcom style: each fact gets its own world or diagram (orbit with a measuring tape, campfire analogy, snow vs beach on the same date, a tilting globe, a flashlight beam, a globe with the Sun swinging across for July). A character's deadpan reaction closes each beat.
+- Exaggerated diagrams need an on-screen disclaimer ("*lonjongnya dilebih-lebihkan"). Say it in the description too.
+- Globe: an orthographic projection of rough lat/lon outlines (Africa, Europe, Asia, Australia, islands) gave a recognisable Earth in about 30 lines. A half-disc night side rotated toward the light direction works with any tilt.
+- Arrows that point left need their own arrowhead. The rightward `arrowR` helper drew a crossed head.
+- Labels under a zooming camera: anything near the floor ends up in the subtitle zone (y ≥ 1420) once the camera zooms. Put ground labels above the ground, and hide them while the camera is zoomed.
+- A "pop in" prop (snow cap) must scale the finished shape around an anchor. Scaling the points inside the shape drew a spike for the first frames.
+- Cut on the subtitle change, not before it: a hard cut 0.1 s before the previous cue ended put "Dingin bangeeet!" over the beach. Set cut times to the next line's start.
+- `[panting]` / `[shivering]` tags add 1–2 s of breathing before the words. Trim the mp3 (`ffmpeg -ss`) and shift its word timings in `words.json`.
+- 21 lines cost 633 credits. A 106 s render at 60 fps took 3.7 min; CRF 21 gave 36.8 MB.
