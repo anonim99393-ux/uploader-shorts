@@ -1,0 +1,20 @@
+CROSSUPLOAD - PAKET macOS (Apple Silicon M1/M2/M3/M4 dan Intel)
+================================================================
+
+1. Dobel-klik start.command
+2. Pertama kali: ketik password baru (huruf dan angka saja).
+   Kalau ditanya FFmpeg, ketik y lalu Enter.
+3. Browser terbuka otomatis ke http://localhost:3100
+   Login: email admin@local + password tadi.
+4. Jangan tutup jendela Terminal selama web dipakai.
+   Buka lagi kapan saja: dobel-klik start.command.
+
+Kalau macOS bilang "tidak bisa dibuka / Apple tidak bisa memverifikasi":
+  Buka Terminal, ketik:  xattr -cr   (pakai spasi di akhir)
+  lalu seret folder CrossUpload-Mac ke jendela Terminal, tekan Enter.
+  Setelah itu dobel-klik start.command lagi.
+
+Lupa password: hapus file .env (tersembunyi; tekan Cmd+Shift+. di Finder
+untuk melihatnya), lalu jalankan start.command lagi.
+
+Data (video, database, token) ada di folder "data" di sebelah start.command.

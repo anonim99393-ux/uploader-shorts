@@ -1,0 +1,72 @@
+name: Build CrossUpload (macOS)
+
+on:
+  push:
+    branches: [claude/awesome-feynman-fgpkh2]
+    paths:
+      - .github/workflows/build-crossupload-mac.yml
+      - packaging/mac/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ambil source CrossUpload
+        run: git clone --depth 1 https://github.com/AeNzs/Crossupload.git cu
+
+      - name: Build universal binary (Apple Silicon + Intel)
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cd cu
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+
+      - name: Susun paket
+        run: |
+          mkdir -p CrossUpload-Mac
+          lipo -create -output CrossUpload-Mac/crossupload \
+            cu/target/aarch64-apple-darwin/release/crossupload \
+            cu/target/x86_64-apple-darwin/release/crossupload
+          codesign --force -s - CrossUpload-Mac/crossupload
+          cp packaging/mac/* CrossUpload-Mac/
+          cp cu/LICENSE-MIT cu/LICENSE-APACHE CrossUpload-Mac/
+          chmod +x CrossUpload-Mac/crossupload CrossUpload-Mac/start.command
+          lipo -info CrossUpload-Mac/crossupload
+
+      - name: Tes jalan (login page harus 200)
+        run: |
+          cd CrossUpload-Mac
+          printf 'APP_PASSWORD=test123456\nAUTH_SECRET=%s\nTOKEN_ENCRYPTION_KEY=%s\n' \
+            "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+          ./crossupload & PID=$!
+          sleep 5
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3100/login)
+          kill $PID; rm -rf .env data
+          echo "HTTP $code"; test "$code" = 200
+
+      - name: Cek link download FFmpeg
+        run: |
+          for a in arm64 x86_64; do for t in ffmpeg ffprobe; do
+            curl -fsSL -o /tmp/$t-$a.zip "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$a/release/$t.zip"
+            unzip -o -q /tmp/$t-$a.zip -d /tmp/ff-$a && file /tmp/ff-$a/$t
+          done; done
+          /tmp/ff-arm64/ffmpeg -version | head -1
+
+      - name: Zip
+        run: ditto -c -k --keepParent CrossUpload-Mac CrossUpload-Mac.zip
+
+      - name: Publish release (tag tetap crossupload-mac)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete crossupload-mac --yes --cleanup-tag || true
+          gh release create crossupload-mac CrossUpload-Mac.zip \
+            --target "${{ github.sha }}" \
+            --title "CrossUpload untuk macOS" \
+            --notes "Universal (Apple Silicon + Intel). Extract, lalu dobel-klik start.command."
