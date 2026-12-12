@@ -10,16 +10,21 @@ The chat is found once from the bot's updates (the owner sends /start to the bot
 a newly found chat also writes <chat-file>.new so the workflow knows to save it. TELEGRAM_CHAT_ID, if set, wins.
 Standard library only.
 """
-import argparse, json, mimetypes, os, shutil, subprocess, sys, urllib.error, urllib.request, uuid
+import argparse, json, mimetypes, os, re, shutil, subprocess, sys, urllib.error, urllib.request, uuid
 
 API = os.environ.get('TELEGRAM_API', 'https://api.telegram.org')
 LIMIT = 50 * 1024 * 1024   # Bot API upload limit
 
 
 def call(method, fields=None, files=None, timeout=300):
-    token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
-    if not token:
+    raw = os.environ.get('TELEGRAM_BOT_TOKEN', '')
+    if not raw.strip():
         sys.exit('TELEGRAM_BOT_TOKEN is empty: add it as a repository secret.')
+    m = re.search(r'\d{6,}:[A-Za-z0-9_-]{30,}', raw)   # tolerate extra text pasted around the token
+    if not m:
+        sys.exit('TELEGRAM_BOT_TOKEN does not look like a bot token (digits, a colon, then about 35 letters). '
+                 'Copy it again from @BotFather (/mybots > your bot > API Token) and paste it into the secret.')
+    token = m.group(0)
     url = f'{API}/bot{token}/{method}'
     if files:
         b = uuid.uuid4().hex; body = bytearray()
@@ -40,6 +45,9 @@ def call(method, fields=None, files=None, timeout=300):
         try: out = json.load(e)
         except Exception: out = {'ok': False, 'description': f'HTTP {e.code}'}
     if not out.get('ok'):
+        if out.get('error_code') in (401, 404):
+            sys.exit('Telegram does not know this bot token (mistyped, or replaced with /revoke). Copy it again from '
+                     '@BotFather (/mybots > your bot > API Token) into the TELEGRAM_BOT_TOKEN secret.')
         sys.exit(f'Telegram {method} failed: {out.get("description", out)}')
     return out['result']
 
