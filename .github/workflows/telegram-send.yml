@@ -1,0 +1,56 @@
+name: Telegram - kirim video ke HP
+# Sends one video from the "videos" release to the owner's Telegram chat through their own bot.
+# With Telegram's "Save to Gallery" on, it lands in the phone gallery by itself.
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: 'Nama file video di release "videos" (contoh: liburan-januari-mi-shorts.mp4)'
+        required: true
+      caption:
+        description: 'Teks di bawah video (maks 1024 karakter)'
+        required: false
+        default: ''
+      text:
+        description: 'Pesan lanjutan, misalnya judul, deskripsi dan tags'
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency: telegram
+defaults:
+  run:
+    shell: bash   # -eo pipefail
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}   # optional; found from /start otherwise
+      GH_TOKEN: ${{ github.token }}
+      VIDEO: ${{ inputs.video }}
+      CAPTION: ${{ inputs.caption }}
+      TEXT: ${{ inputs.text }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the video and the saved chat
+        run: |
+          case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
+          [ -n "$TELEGRAM_BOT_TOKEN" ] || { echo "Isi dulu secret TELEGRAM_BOT_TOKEN (token dari @BotFather)."; exit 1; }
+          cd "$RUNNER_TEMP"
+          gh release download videos -R "$GITHUB_REPOSITORY" -p "$VIDEO"
+          if gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in chat.enc -out chat.txt || rm -f chat.txt
+          fi
+      - name: Send to Telegram
+        run: python3 tools/telegram_send.py "$RUNNER_TEMP/$VIDEO" --chat-file "$RUNNER_TEMP/chat.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remember the chat (encrypted with the bot token)
+        if: success()
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -f chat.txt.new ] || exit 0
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TELEGRAM_BOT_TOKEN -in chat.txt -out chat.enc
+          gh release upload videos chat.enc --clobber -R "$GITHUB_REPOSITORY"
+      - name: Take the sent video off the queue
+        if: success()
+        run: gh release delete-asset videos "$VIDEO" -y -R "$GITHUB_REPOSITORY"
