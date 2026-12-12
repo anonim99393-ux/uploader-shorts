@@ -190,3 +190,13 @@ under the right heading, and commit it.
 - When a prop is tipped to pour, compute the opening's rotated world position (x' = x cos − y sin, y' = x sin + y cos). Use it to start the falling particles; don't guess.
 - A face on the hero prop (sad when wet, happy when dry) gives a non-human object an arc. It costs almost nothing and reads at thumbnail size.
 - The template path held up: copy the last film, then splice header, poses, stations, expressions, titles and SFX. About 1 h and ~470 credits per video.
+
+## DBD Musim Hujan (Dec 2026)
+- Health tips: stick to official public-health guidance (Kemenkes "3M Plus": kuras + sikat, tutup, daur ulang/buang; egg → mosquito 7–10 days; Aedes active ≈08–10 and 15–17; warning signs → puskesmas/dokter; fever dropping on day 3–5 is the critical phase). Say "segera periksa", never give a treatment.
+- 12 lines into 11 stations: merge the two lines that share one prop (bak mandi: eggs, then scrub) into one long station. Keep each beat inside it on word times.
+- Zoom details with a magnifier `lens(x, y, r, k, inner)`; the inner draws in a fixed r=100 space and lens scales it. Tiny props (eggs 10 px, larvae) then read on a phone.
+- Zoomed eggs must not touch, or they read as one black worm: about 5 eggs, spaced ≥ 1.4× their length, with jittered height and angle.
+- Hanging props on a wall rail (shirts on hangers) need s ≥ .75 and a rail at y ≈ 690. At s .6 near y 640 they looked like a far-away sticker.
+- Ending shelf items should be ≥ .7 scale; at .5 they vanish beside the four people.
+- A stamp over a line chart goes in the empty space above the falling part of the curve, not over the curve.
+- A minor chord bed (Am–F–C–G) suits a serious health topic and still feels upbeat; resolve to C major on the ending.
