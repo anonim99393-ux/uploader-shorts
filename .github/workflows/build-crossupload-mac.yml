@@ -61,7 +61,7 @@ jobs:
             rm -rf /tmp/ff.zip /tmp/ffx
           }
           {
-            for a in arm64 x86_64; do for t in ffmpeg ffprobe; do
+            for a in arm64 amd64; do for t in ffmpeg ffprobe; do
               check "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$a/release/$t.zip"
             done; done
             check "https://evermeet.cx/ffmpeg/getrelease/zip"

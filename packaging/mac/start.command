@@ -46,7 +46,7 @@ else
     if command -v brew >/dev/null 2>&1; then
       brew install ffmpeg
     else
-      arch=$(uname -m); [ "$arch" = "x86_64" ] || arch=arm64
+      if [ "$(uname -m)" = "x86_64" ]; then arch=amd64; else arch=arm64; fi
       mkdir -p ffmpeg
       for t in ffmpeg ffprobe; do
         echo "Mengunduh $t ($arch)..."
