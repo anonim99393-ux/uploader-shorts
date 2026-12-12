@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Send a finished video to the owner's TikTok inbox as a draft (Content Posting API, "upload" mode).
+
+Standard library only. Runs in GitHub Actions; secrets come from the environment and are never printed.
+
+  python3 tools/tiktok_upload.py auth-url --client-key KEY --redirect URI
+  python3 tools/tiktok_upload.py connect --token-file tok.json          # env: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_CODE, TIKTOK_REDIRECT_URI
+  python3 tools/tiktok_upload.py draft VIDEO.mp4 --token-file tok.json  # env: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET
+  python3 tools/tiktok_upload.py status PUBLISH_ID --token-file tok.json
+
+The token file holds the OAuth tokens; the workflow keeps it encrypted between runs.
+"""
+import argparse, json, os, secrets, sys, time, urllib.error, urllib.parse, urllib.request
+
+API = os.environ.get('TIKTOK_API_BASE', 'https://open.tiktokapis.com')   # override only for local tests
+AUTH = 'https://www.tiktok.com/v2/auth/authorize/'
+SCOPES = 'user.info.basic,video.upload'
+MB = 1024 * 1024
+
+
+def die(msg):
+    print('ERROR: ' + msg, file=sys.stderr); sys.exit(1)
+
+
+def mask(*vals):
+    # hide secrets from GitHub Actions logs, even if something echoes them by mistake
+    if os.environ.get('GITHUB_ACTIONS'):
+        for v in vals:
+            if v: print('::add-mask::' + str(v))
+
+
+def env(name):
+    v = os.environ.get(name, '').strip()
+    if not v: die(f'{name} is not set')
+    return v
+
+
+def call(method, url, body=None, headers=None, form=False, timeout=120):
+    headers = dict(headers or {})
+    data = None
+    if body is not None:
+        if form:
+            data = urllib.parse.urlencode(body).encode(); headers['Content-Type'] = 'application/x-www-form-urlencoded'
+        else:
+            data = json.dumps(body).encode(); headers['Content-Type'] = 'application/json; charset=UTF-8'
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            raw = r.read()
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        try: j = json.loads(raw)
+        except Exception: die(f'{method} {url.split("?")[0]} -> HTTP {e.code}: {raw[:300]!r}')
+        return j
+    return json.loads(raw) if raw else {}
+
+
+def api_error(j, what):
+    # Content Posting API: {"data": ..., "error": {"code": "ok", ...}}; OAuth: {"error": "...", "error_description": "..."}
+    err = j.get('error')
+    if isinstance(err, dict):
+        if err.get('code') not in (None, '', 'ok'):
+            die(f'{what}: {err.get("code")} - {err.get("message")} (log_id {err.get("log_id")})')
+    elif err:
+        die(f'{what}: {err} - {j.get("error_description", "")}')
+
+
+def save_tokens(path, j):
+    mask(j.get('access_token'), j.get('refresh_token'))
+    now = int(time.time())
+    tok = {'access_token': j['access_token'], 'refresh_token': j['refresh_token'], 'open_id': j.get('open_id'),
+           'scope': j.get('scope'), 'access_expires_at': now + int(j.get('expires_in', 0)),
+           'refresh_expires_at': now + int(j.get('refresh_expires_in', 0))}
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f: json.dump(tok, f)
+    return tok
+
+
+def load_tokens(path):
+    if not os.path.exists(path): die(f'token file {path} not found: run the connect step first')
+    tok = json.load(open(path)); mask(tok.get('access_token'), tok.get('refresh_token'))
+    return tok
+
+
+def oauth(fields):
+    j = call('POST', API + '/v2/oauth/token/', fields, {'Cache-Control': 'no-cache'}, form=True)
+    api_error(j, 'token request'); return j
+
+
+def fresh_access(path):
+    """Refresh the access token every run (it lives 24 h); keep whatever refresh token TikTok returns."""
+    tok = load_tokens(path)
+    if tok['refresh_expires_at'] and tok['refresh_expires_at'] < time.time() + 86400:
+        die('refresh token is (almost) expired: run the connect step again')
+    j = oauth({'client_key': env('TIKTOK_CLIENT_KEY'), 'client_secret': env('TIKTOK_CLIENT_SECRET'),
+               'grant_type': 'refresh_token', 'refresh_token': tok['refresh_token']})
+    tok = save_tokens(path, j)
+    days = (tok['refresh_expires_at'] - time.time()) / 86400
+    print(f'access token refreshed; refresh token valid for {days:.0f} more days')
+    return tok['access_token']
+
+
+def cmd_auth_url(a):
+    q = {'client_key': a.client_key, 'scope': a.scopes, 'response_type': 'code', 'redirect_uri': a.redirect,
+         'state': secrets.token_urlsafe(12)}
+    print(AUTH + '?' + urllib.parse.urlencode(q))
+
+
+def cmd_connect(a):
+    code = urllib.parse.unquote(env('TIKTOK_CODE'))   # the callback page may hand over the raw, %-encoded value
+    mask(code)
+    j = oauth({'client_key': env('TIKTOK_CLIENT_KEY'), 'client_secret': env('TIKTOK_CLIENT_SECRET'), 'code': code,
+               'grant_type': 'authorization_code', 'redirect_uri': env('TIKTOK_REDIRECT_URI')})
+    tok = save_tokens(a.token_file, j)
+    print(f'connected. scopes: {tok["scope"]}')
+    if 'video.upload' not in (tok['scope'] or ''): die('the video.upload scope was not granted')
+
+
+def chunks_for(size):
+    # TikTok rules: a file under 5 MB, or up to 64 MB, may go in one chunk; otherwise chunks of 5-64 MB,
+    # count = floor(size / chunk) and the last chunk takes the remainder.
+    if size <= 64 * MB: return size, 1
+    c = 10 * MB; return c, size // c
+
+
+def cmd_draft(a):
+    path = a.video
+    if not os.path.isfile(path): die(f'{path} not found')
+    size = os.path.getsize(path)
+    access = fresh_access(a.token_file)
+    auth = {'Authorization': 'Bearer ' + access}
+    csize, n = chunks_for(size)
+    j = call('POST', API + '/v2/post/publish/inbox/video/init/',
+             {'source_info': {'source': 'FILE_UPLOAD', 'video_size': size, 'chunk_size': csize, 'total_chunk_count': n}}, auth)
+    api_error(j, 'init upload')
+    pid, url = j['data']['publish_id'], j['data']['upload_url']
+    print(f'publish_id {pid}: uploading {size / MB:.1f} MB in {n} chunk(s)')
+    with open(path, 'rb') as f:
+        for i in range(n):
+            start = i * csize; end = size - 1 if i == n - 1 else start + csize - 1
+            f.seek(start); part = f.read(end - start + 1)
+            req = urllib.request.Request(url, data=part, method='PUT', headers={
+                'Content-Type': 'video/mp4', 'Content-Length': str(len(part)), 'Content-Range': f'bytes {start}-{end}/{size}'})
+            try:
+                with urllib.request.urlopen(req, timeout=600) as r: code = r.status
+            except urllib.error.HTTPError as e:
+                die(f'chunk {i + 1}/{n} failed: HTTP {e.code} {e.read()[:300]!r}')
+            print(f'  chunk {i + 1}/{n} sent (HTTP {code})')
+    poll(pid, auth)
+
+
+def poll(pid, auth, tries=40):
+    last = None
+    for _ in range(tries):
+        j = call('POST', API + '/v2/post/publish/status/fetch/', {'publish_id': pid}, auth)
+        api_error(j, 'status')
+        d = j.get('data', {}); st = d.get('status')
+        if st != last: print('status: ' + str(st)); last = st
+        if st == 'SEND_TO_USER_INBOX':
+            print('DONE: the video is in the TikTok inbox. Open the TikTok notification to add the caption and post it.'); return
+        if st == 'PUBLISH_COMPLETE': print('DONE: published.'); return
+        if st == 'FAILED': die('TikTok rejected the upload: ' + str(d.get('fail_reason')))
+        time.sleep(float(os.environ.get("TT_POLL", 6)))
+    print('still processing; check again later with: status ' + pid)
+
+
+def cmd_status(a):
+    poll(a.publish_id, {'Authorization': 'Bearer ' + fresh_access(a.token_file)}, tries=1)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest='cmd', required=True)
+    x = s.add_parser('auth-url'); x.add_argument('--client-key', required=True); x.add_argument('--redirect', required=True); x.add_argument('--scopes', default=SCOPES)
+    x = s.add_parser('connect'); x.add_argument('--token-file', required=True)
+    x = s.add_parser('draft'); x.add_argument('video'); x.add_argument('--token-file', required=True)
+    x = s.add_parser('status'); x.add_argument('publish_id'); x.add_argument('--token-file', required=True)
+    a = p.parse_args()
+    {'auth-url': cmd_auth_url, 'connect': cmd_connect, 'draft': cmd_draft, 'status': cmd_status}[a.cmd](a)
+
+
+if __name__ == '__main__':
+    main()

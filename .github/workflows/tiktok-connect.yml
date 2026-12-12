@@ -1,0 +1,40 @@
+name: TikTok - connect account
+# One-time (and yearly) step: trade the code from tiktok-callback.html for tokens, then keep them encrypted
+# in the "tiktok" release. Secrets needed: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET.
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: 'Kode dari halaman tiktok-callback (sekali pakai, cepat kedaluwarsa)'
+        required: true
+permissions:
+  contents: write
+concurrency: tiktok-token
+defaults:
+  run:
+    shell: bash   # -eo pipefail
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    env:
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_REDIRECT_URI: ${{ vars.TIKTOK_REDIRECT_URI || 'https://anonim99393-ux.github.io/uploader-shorts/tiktok-callback.html' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exchange the code for tokens
+        env:
+          TIKTOK_CODE: ${{ inputs.code }}
+        run: |
+          echo "::add-mask::$TIKTOK_CODE"
+          python3 tools/tiktok_upload.py connect --token-file "$RUNNER_TEMP/tok.json"
+      - name: Store the tokens encrypted
+        run: |
+          cd "$RUNNER_TEMP"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TIKTOK_CLIENT_SECRET -in tok.json -out token.enc
+          rm -f tok.json
+          gh release view tiktok -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create tiktok -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "TikTok upload queue" --notes "Encrypted TikTok token and videos waiting to be sent as drafts. Managed by the TikTok workflows."
+          gh release upload tiktok token.enc --clobber -R "$GITHUB_REPOSITORY"
+          echo "TikTok account connected." >> "$GITHUB_STEP_SUMMARY"
