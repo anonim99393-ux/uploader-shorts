@@ -244,3 +244,9 @@ under the right heading, and commit it.
 - Cut on the subtitle change, not before it: a hard cut 0.1 s before the previous cue ended put "Dingin bangeeet!" over the beach. Set cut times to the next line's start.
 - `[panting]` / `[shivering]` tags add 1–2 s of breathing before the words. Trim the mp3 (`ffmpeg -ss`) and shift its word timings in `words.json`.
 - 21 lines cost 633 credits. A 106 s render at 60 fps took 3.7 min; CRF 21 gave 36.8 MB.
+
+## Telegram delivery (owner's phone)
+- After every finished video: `sh tools/telegram_queue.sh output/<name>.mp4 caption.txt text.txt` (bot @gabutproduktif_upload_bot, secrets TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID set).
+- Cloud sessions cannot create releases (403): the video rides a temporary `tg-queue` branch, the workflow deletes it after sending.
+- gh api POST bodies must be JSON (`--input -` + Content-Type), `-f` form fields get HTTP 415.
+- Another program polls this bot's updates, so finding the chat from /start does not work: rely on TELEGRAM_CHAT_ID. Max 50 MB per video.
