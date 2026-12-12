@@ -1,5 +1,6 @@
 #!/bin/sh
-# Send a finished video to the owner's phone through their Telegram bot: put it on the "videos" release, then start the workflow.
+# Send a finished video to the owner's phone through their Telegram bot: put it on the temporary "tg-queue" branch,
+# then start the workflow, which sends it and takes it off the branch (the branch is deleted once it is empty).
 #   sh tools/telegram_queue.sh output/some-video.mp4 [caption.txt] [text.txt]
 # caption.txt goes under the video (max 1024 chars); text.txt follows as a message (titles, description, tags).
 set -e
@@ -10,14 +11,15 @@ case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - on
 CAP=""; TXT=""
 [ -n "$2" ] && CAP=$(cat "$2")
 [ -n "$3" ] && TXT=$(cat "$3")
-ID=$(gh api "repos/$R/releases/tags/videos" --jq .id 2>/dev/null || true)
-if [ -z "$ID" ]; then
-  ID=$(gh api -X POST "repos/$R/releases" -f tag_name=videos -f name="Videos for Telegram" \
-    -f body="Queue for the Telegram workflow. Each video is removed once it is sent." -F prerelease=true --jq .id)
-fi
-for A in $(gh api "repos/$R/releases/$ID/assets?per_page=100" --jq ".[] | select(.name==\"$N\") | .id"); do
-  gh api -X DELETE "repos/$R/releases/assets/$A"; done
-gh api -X POST "https://uploads.github.com/repos/$R/releases/$ID/assets?name=$N" -H "Content-Type: video/mp4" --input "$F" --jq '"uploaded " + .name'
-gh api -X POST "repos/$R/actions/workflows/telegram-send.yml/dispatches" -f ref=main -f "inputs[video]=$N" \
-  -f "inputs[caption]=$CAP" -f "inputs[text]=$TXT"
+# Build a commit on top of tg-queue (or a new root commit) that adds queue/<name>, without touching the work tree.
+IDX=$(mktemp); rm -f "$IDX"; export GIT_INDEX_FILE="$IDX"
+if git fetch -q --depth 1 origin tg-queue 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+B=$(git hash-object -w "$F")
+git update-index --add --cacheinfo "100644,$B,queue/$N"
+T=$(git write-tree); rm -f "$IDX"; unset GIT_INDEX_FILE
+C=$(git commit-tree "$T" ${P:+-p "$P"} -m "Queue $N for Telegram")
+git push -q origin "$C:refs/heads/tg-queue"
+echo "uploaded $N to tg-queue"
+python3 -c 'import json,sys; print(json.dumps({"ref": "main", "inputs": {"video": sys.argv[1], "caption": sys.argv[2], "text": sys.argv[3]}}))' "$N" "$CAP" "$TXT" \
+  | gh api -X POST "repos/$R/actions/workflows/telegram-send.yml/dispatches" -H "Content-Type: application/json" --input -
 echo "queued $N -> https://github.com/$R/actions/workflows/telegram-send.yml"
