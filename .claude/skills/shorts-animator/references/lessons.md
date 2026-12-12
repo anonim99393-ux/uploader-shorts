@@ -211,3 +211,22 @@ under the right heading, and commit it.
 - Day counter on a big calendar page (12 → 90 with a shake past 31) shows "January feels like 90 days" in one prop.
 - Proportion bar (orange share growing into blue) explains "the holiday ate January's money" better than words. Make it ≥ 150 px tall with 50 px labels.
 - Music: drop the bed for the balance reveal, then switch the January stretch to minor chords with sparse marimba. Return to the major bed at the trick.
+
+## Resolusi 2027 (Sci-Fi Sitcom Toon, 91 s, 60 fps, Dec 2026)
+- First non-stick style. Setup: copy the demo's `toon.js` and change `W, H` to 1080×1920; write your own `chars.js`, `worlds.js` and `main.js`, and copy the
+  score's instrument half into `instr.py`. Use ES modules with `/core/lib.js` imports. `timeline.py` writes `timeline.js` (VO starts, subtitle chunks, beats), and `voice.py` writes `lips.js`.
+- Two characters = two ElevenLabs voices: Pratama (`q8qwd1jY2jS3AWOBeq25`) for the main character and Arya (`FL4swkpmqEDckTPKFxHV`, lower and relaxed) for the deadpan double.
+  18 lines cost 444 credits. The word timings are in `creative_get_flow_run_status` → `media[].words`, not in `generations[]`.
+- Subtitles with digits: map display chunks to spoken words explicitly, as (text, word count) per chunk, and assert that the sum equals the word count.
+  Proportional mapping misaligns when "2027" is spoken as 5 words.
+- Lip-sync without librosa: RMS → mouth open and spectral centroid → width at 24 Hz, computed with numpy from ffmpeg-decoded wav. The demo's `asr.py` (whisper) is not used: ElevenLabs only.
+- A model sheet at t ≥ 1000 in `render()` checks the characters before any shot is blocked (`still.mjs <proj> 1000`).
+- A random blink landed on the shock frame. Force `blink: false` on reaction beats.
+- A paper held up by the second character covered both faces. Props in a two-shot stay at chest height or below. The other character lowers or drops their own prop.
+- Board on the left, presenter on the right: a long pointer stick crossed the board content. Keep the presenter's hand outside the board and use a short stick that only touches the margin.
+- Bungee is wide: a stamp box needs ≈ 0.86 × size per character plus 80 px. At 0.68 × size, "1/2 BUKU" overflowed the frame.
+- Stamps go below the thing they judge, never on top (the "JANGAN!" stamp covered the ✗✗ boxes).
+- Mix: voice stems were 3 dB under the music until the voice was compressed (×2.2, thr .25, ratio 3) and the music set to ×0.3 with ducking.
+  Print voice/music/fx RMS for a few speech windows and aim for the music about 10–14 dB under the voice. Lift quiet cues (the bossa) with a section gain.
+- The punchline silence must be true silence: cut the music *and* its reverb tail, and drop the ambience. It measured −58.8 dB.
+- Boiling lines change every frame, so the 60 fps render was 60 MB. Re-encoding at CRF 21 (preset medium) gave 28 MB that looks the same, under the 50 MB Telegram bot limit.
