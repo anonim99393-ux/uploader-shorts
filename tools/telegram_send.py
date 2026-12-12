@@ -90,7 +90,8 @@ def main():
     if not chat:
         chat = find_chat()
         if not chat:
-            me = call('getMe')
+            me = call('getMe'); wh = call('getWebhookInfo')
+            print(f'webhook: {wh.get("url") or "none"}, pending updates: {wh.get("pending_update_count")}', file=sys.stderr)
             sys.exit(f'No chat yet: this token belongs to @{me.get("username")} ({me.get("first_name")}). Open that bot in Telegram, '
                      'press Start (or send /start), then run this again.')
         with open(a.chat_file, 'w') as f: f.write(chat)
