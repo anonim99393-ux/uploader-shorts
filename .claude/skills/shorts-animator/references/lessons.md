@@ -77,6 +77,7 @@ under the right heading, and commit it.
   gradient), "like the TikTok stick-figure videos". Keep the ink outlines. For
   Stick-figure Explainer, reuse `assets/stick-character.js` (`dressed()`,
   `LOOKS`). Arms must start at the shirt's shoulders, not the spine.
+- **Deliver the upload text in code blocks** (one block each: YouTube title, description, tags, TikTok caption, each pin comment), so the user can copy each with one tap on the phone. Plain markdown text is hard to copy.
 - **Every video ends with a come-back call to action**: one short line (voice
   + on screen) giving viewers a reason to return to the channel, tied to the
   topic, with the channel name "Gabut Produktif". Vary the wording.

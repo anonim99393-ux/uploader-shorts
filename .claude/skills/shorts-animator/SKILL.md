@@ -107,8 +107,10 @@ In the user's language, briefly:
 - style used, voice used, **credits spent** (before/after);
 - anything that fell back or didn't work, specifically;
 - ready-to-paste YouTube **title**, **description** (with hashtags, #shorts
-  first) and **tags** (comma-separated, no `#`), each in its own code block,
-  plus a pinned-comment question.
+  first) and **tags** (comma-separated, no `#`), the TikTok **caption** (with
+  hashtags) and each **pinned comment** — every one in its own code block, so
+  the user can copy it with one tap on the phone. Never as plain text: the user
+  had to ask for the boxes again.
 
 Send to the owner's phone automatically: once the Telegram bot is set up
 (secret `TELEGRAM_BOT_TOKEN`, workflow `telegram-send.yml` on main), run
