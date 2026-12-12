@@ -1,11 +1,11 @@
 name: Telegram - kirim video ke HP
-# Sends one video from the "videos" release to the owner's Telegram chat through their own bot.
+# Sends one video from the temporary "tg-queue" branch to the owner's Telegram chat through their own bot.
 # With Telegram's "Save to Gallery" on, it lands in the phone gallery by itself.
 on:
   workflow_dispatch:
     inputs:
       video:
-        description: 'Nama file video di release "videos" (contoh: liburan-januari-mi-shorts.mp4)'
+        description: 'Nama file video di branch "tg-queue" (folder queue/) (contoh: liburan-januari-mi-shorts.mp4)'
         required: true
       caption:
         description: 'Teks di bawah video (maks 1024 karakter)'
@@ -38,7 +38,8 @@ jobs:
           case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
           [ -n "$TELEGRAM_BOT_TOKEN" ] || { echo "Isi dulu secret TELEGRAM_BOT_TOKEN (token dari @BotFather)."; exit 1; }
           cd "$RUNNER_TEMP"
-          gh release download videos -R "$GITHUB_REPOSITORY" -p "$VIDEO"
+          git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin tg-queue
+          git -C "$GITHUB_WORKSPACE" show "FETCH_HEAD:queue/$VIDEO" > "$VIDEO"
           if gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in chat.enc -out chat.txt || rm -f chat.txt
           fi
@@ -50,7 +51,19 @@ jobs:
           cd "$RUNNER_TEMP"
           [ -f chat.txt.new ] || exit 0
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TELEGRAM_BOT_TOKEN -in chat.txt -out chat.enc
+          gh release view videos -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create videos -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "Telegram chat" --notes "Holds the owner's chat id, encrypted with the bot token."
           gh release upload videos chat.enc --clobber -R "$GITHUB_REPOSITORY"
       - name: Take the sent video off the queue
         if: success()
-        run: gh release delete-asset videos "$VIDEO" -y -R "$GITHUB_REPOSITORY"
+        run: |
+          git fetch -q --depth 1 origin tg-queue
+          if [ -z "$(git ls-tree --name-only FETCH_HEAD queue/ | grep -vxF "queue/$VIDEO")" ]; then
+            git push -q origin --delete tg-queue
+          else
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
+            git read-tree FETCH_HEAD && git update-index --force-remove "queue/$VIDEO"
+            T=$(git write-tree)
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p FETCH_HEAD -m "Sent $VIDEO")
+            git push -q origin "$C:refs/heads/tg-queue"
+          fi
