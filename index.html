@@ -9,21 +9,28 @@
 <body>
 <header><a class="brand" href="index.html">Uploader Shorts</a><nav><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></nav></header>
 <main>
-<span class="badge">Uses YouTube API Services</span>
+<span class="badge">Uses YouTube API Services</span> <span class="badge">Uses TikTok Content Posting API</span>
 <h1>Uploader Shorts</h1>
 <p class="muted">A private upload tool for one creator&apos;s own educational channel.</p>
-<p>Uploader Shorts is a small command-line tool that uploads short educational science videos, written, animated and narrated by the channel owner, to the owner&apos;s own YouTube channel, and schedules when each one is published.</p>
-<h2>What it does</h2>
+<p>Uploader Shorts is a small private tool that uploads short educational and how-to videos, written, animated and narrated by the channel owner, to the owner&apos;s own YouTube channel and TikTok account.</p>
+<h2>What it does on YouTube</h2>
 <ul>
 <li>Signs in with Google (OAuth 2.0) using only the <code>youtube.upload</code> permission.</li>
 <li>Uploads a finished video file with its title, description, tags and scheduled publish time.</li>
 <li>Nothing else: it does not read, collect, store or analyze any other YouTube data.</li>
 </ul>
+<h2>What it does on TikTok</h2>
+<ul>
+<li>Signs in with TikTok (Login Kit, OAuth 2.0) using only the <code>user.info.basic</code> and <code>video.upload</code> permissions.</li>
+<li>Sends a finished video to the owner&apos;s TikTok inbox as a draft. The owner then writes the caption, chooses who can see it and posts it in the TikTok app; the tool never publishes anything by itself.</li>
+<li>Nothing else: it does not read, collect, store or analyze any other TikTok data.</li>
+</ul>
+<p><a href="tiktok-callback.html">Connect TikTok</a> (owner only).</p>
 <h2>Who can use it</h2>
 <p>It is used only by the channel owner. It is not a public service, it is not sold, and it has no other users.</p>
 <h2>Policies</h2>
-<p>Read the <a href="privacy.html">Privacy Policy</a> and the <a href="terms.html">Terms of Service</a>. By using this tool you also agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>.</p>
+<p>Read the <a href="privacy.html">Privacy Policy</a> and the <a href="terms.html">Terms of Service</a>. By using this tool you also agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and the <a href="https://www.tiktok.com/legal/page/global/terms-of-service/en">TikTok Terms of Service</a>.</p>
 </main>
-<footer>Uploader Shorts uses YouTube API Services. · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></footer>
+<footer>Uploader Shorts uses YouTube API Services and the TikTok Content Posting API. · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a> · <a href="https://www.tiktok.com/legal/page/global/terms-of-service/en">TikTok Terms of Service</a></footer>
 </body>
 </html>

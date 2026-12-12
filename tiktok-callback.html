@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect TikTok · Uploader Shorts</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.box { background: #f2f2f7; border-radius: 12px; padding: 16px; word-break: break-all; font: 15px/1.5 ui-monospace, Menlo, monospace; }
+button, .btn { display: inline-block; margin-top: 12px; padding: 10px 18px; border: 0; border-radius: 999px; background: #0b57d0; color: #fff; font-size: 16px; text-decoration: none; cursor: pointer; }
+input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 16px; border: 1px solid #c7c7cc; border-radius: 10px; }
+.err { color: #b3261e; }
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">Uploader Shorts</a><nav><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></nav></header>
+<main>
+<h1>Connect TikTok</h1>
+<p class="muted">Owner-only page. Sambungkan akun TikTok pemilik channel ke Uploader Shorts.</p>
+
+<section id="start" hidden>
+<h2>1. Open TikTok sign-in</h2>
+<p>Client Key of the TikTok app (not the secret) · <em>Client Key aplikasi TikTok (bukan Client Secret)</em>:</p>
+<input id="key" autocomplete="off" placeholder="Client Key">
+<button id="go">Sign in with TikTok</button>
+<p class="muted">Permissions asked: <code>user.info.basic</code>, <code>video.upload</code> (send videos to your TikTok inbox as drafts).</p>
+</section>
+
+<section id="done" hidden>
+<h2>2. Copy this code · <em>Salin kode ini</em></h2>
+<div class="box" id="code"></div>
+<button id="copy">Copy · Salin</button>
+<h2>3. Finish on GitHub · <em>Selesaikan di GitHub</em></h2>
+<p>Open the workflow, tap <strong>Run workflow</strong>, paste the code and run it within a few minutes. · <em>Buka workflow, ketuk <strong>Run workflow</strong>, tempel kodenya, lalu jalankan dalam beberapa menit.</em></p>
+<a class="btn" href="https://github.com/anonim99393-ux/uploader-shorts/actions/workflows/tiktok-connect.yml">Open “TikTok - connect account”</a>
+</section>
+
+<section id="fail" hidden>
+<h2 class="err">TikTok sign-in did not finish</h2>
+<p id="why"></p>
+<a class="btn" href="tiktok-callback.html">Try again · Coba lagi</a>
+</section>
+</main>
+<footer><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="https://www.tiktok.com/legal/page/global/terms-of-service/en">TikTok Terms of Service</a></footer>
+<script>
+const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const REDIRECT = location.origin + location.pathname;
+if (q.get('error')) {
+  $('fail').hidden = false; $('why').textContent = q.get('error') + (q.get('error_description') ? ': ' + q.get('error_description') : '');
+} else if (q.get('code')) {
+  $('done').hidden = false; $('code').textContent = q.get('code');
+  history.replaceState(null, '', REDIRECT);   // keep the code out of the browser history
+  $('copy').onclick = () => navigator.clipboard.writeText($('code').textContent).then(() => { $('copy').textContent = 'Copied ✓ · Tersalin ✓'; });
+} else {
+  $('start').hidden = false; $('key').value = localStorage.getItem('tiktokClientKey') || '';
+  $('go').onclick = () => {
+    const key = $('key').value.trim(); if (!key) return;
+    localStorage.setItem('tiktokClientKey', key);
+    const st = crypto.getRandomValues(new Uint32Array(2)).join('');
+    location.href = 'https://www.tiktok.com/v2/auth/authorize/?' + new URLSearchParams({
+      client_key: key, scope: 'user.info.basic,video.upload', response_type: 'code', redirect_uri: REDIRECT, state: st });
+  };
+}
+</script>
+</body>
+</html>

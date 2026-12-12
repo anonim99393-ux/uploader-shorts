@@ -10,35 +10,41 @@
 <header><a class="brand" href="index.html">Uploader Shorts</a><nav><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></nav></header>
 <main>
 <h1>Privacy Policy</h1>
-<p class="muted">Last updated: December 11, 2026</p>
-<p>This Privacy Policy explains how Uploader Shorts (&quot;the tool&quot;) handles information. The tool is a private command-line program used only by its owner to upload their own videos to their own YouTube channel.</p>
+<p class="muted">Last updated: December 12, 2026</p>
+<p>This Privacy Policy explains how Uploader Shorts (&quot;the tool&quot;) handles information. The tool is a private command-line program used only by its owner to upload their own videos to their own YouTube channel and TikTok account.</p>
 <h2>YouTube API Services</h2>
 <p>The tool uses YouTube API Services. By using the tool, you agree to be bound by the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. How Google handles your data is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+<h2>TikTok</h2>
+<p>The tool uses the TikTok Content Posting API and Login Kit. By using the tool, you agree to the <a href="https://www.tiktok.com/legal/page/global/terms-of-service/en">TikTok Terms of Service</a>. How TikTok handles your data is described in the <a href="https://www.tiktok.com/legal/page/row/privacy-policy/en">TikTok Privacy Policy</a>.</p>
 <h2>Information the tool accesses</h2>
 <ul>
 <li><strong>Google sign-in authorization.</strong> When you sign in, Google gives the tool an OAuth 2.0 token with the <code>https://www.googleapis.com/auth/youtube.upload</code> scope. This only allows uploading videos to your channel.</li>
-<li><strong>The videos and text you choose to upload.</strong> The video file, title, description, tags and publish time that you provide are sent directly to YouTube.</li>
+<li><strong>TikTok sign-in authorization.</strong> When you sign in with TikTok, TikTok gives the tool an access token and a refresh token with the <code>user.info.basic</code> and <code>video.upload</code> scopes. These only allow the tool to identify your account and send videos to your TikTok inbox as drafts.</li>
+<li><strong>The videos and text you choose to upload.</strong> The video file, title, description, tags and publish time that you provide are sent directly to YouTube. Video files sent to TikTok go to your TikTok inbox as drafts; you add the caption and post them yourself in the TikTok app.</li>
 </ul>
-<p>The tool does not request or read your YouTube channel data, viewing history, comments, analytics, contacts or any other personal information.</p>
+<p>The tool does not request or read your YouTube or TikTok profile data beyond the basic account identifier, nor your videos, viewing history, comments, followers, analytics, messages, contacts or any other personal information.</p>
 <h2>How information is used</h2>
 <p>The authorization token is used only to upload your videos and set their details. Nothing is used for advertising, profiling or any other purpose.</p>
 <h2>Storage</h2>
-<p>The authorization token is stored only on your own computer, in a file readable only by your user account. It is never sent anywhere except to Google&apos;s servers when uploading. The tool has no server or database of its own and keeps no copies of your videos or data.</p>
+<p>The Google authorization token is stored only on your own computer, in a file readable only by your user account. It is never sent anywhere except to Google&apos;s servers when uploading.</p>
+<p>The TikTok tokens are used by the tool&apos;s private automation in the owner&apos;s GitHub repository (GitHub Actions). Between runs they are kept only in encrypted form (AES-256), and the key is held in the repository&apos;s GitHub Actions secrets, which only the owner can access. They are never sent anywhere except to TikTok&apos;s servers. Videos waiting to be sent are held briefly in the same repository and removed once TikTok has received them.</p>
+<p>The tool has no server or database of its own.</p>
 <h2>Sharing</h2>
-<p>The tool does not share, sell or transfer any information to third parties. Videos and their details are sent only to YouTube, at your request.</p>
+<p>The tool does not share, sell or transfer any information to third parties. Videos and their details are sent only to YouTube and TikTok, at your request.</p>
 <h2>Cookies and tracking</h2>
 <p>The tool uses no cookies, analytics or tracking. This website also uses none.</p>
 <h2>Revoking access and deleting data</h2>
 <ul>
 <li>You can revoke the tool&apos;s access at any time on the <a href="https://security.google.com/settings/security/permissions">Google security settings page</a>.</li>
-<li>To delete all data the tool stores, delete the folder <code>~/.config/yt-uploader</code> on your computer. Once deleted, no data held by the tool remains anywhere.</li>
-<li>Videos already uploaded to YouTube are managed in YouTube Studio and are governed by YouTube&apos;s own policies.</li>
+<li>You can revoke the tool&apos;s TikTok access at any time in the TikTok app: Settings and privacy, Security and permissions, Apps and services permissions.</li>
+<li>To delete all data the tool stores, delete the folder <code>~/.config/yt-uploader</code> on your computer and delete the <code>tiktok</code> release (with its encrypted token file) in the GitHub repository. Once deleted, no data held by the tool remains anywhere.</li>
+<li>Videos already uploaded are managed in YouTube Studio or the TikTok app and are governed by those platforms&apos; own policies.</li>
 </ul>
 <h2>Changes</h2>
 <p>If this policy changes, the updated version will be posted on this page with a new date.</p>
 <h2>Contact</h2>
 <p>Questions about this policy can be sent through the <a href="https://github.com/anonim99393-ux/uploader-shorts/issues">project&apos;s GitHub page</a>.</p>
 </main>
-<footer>Uploader Shorts uses YouTube API Services. · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></footer>
+<footer>Uploader Shorts uses YouTube API Services and the TikTok Content Posting API. · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a> · <a href="https://www.tiktok.com/legal/page/global/terms-of-service/en">TikTok Terms of Service</a></footer>
 </body>
 </html>

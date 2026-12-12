@@ -1,0 +1,43 @@
+name: TikTok - send video to drafts
+# Sends one video from the "tiktok" release to the owner's TikTok inbox (draft); the owner adds the caption and posts it in the app.
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: 'Nama file video di release "tiktok" (contoh: sepatu-basah-shorts.mp4)'
+        required: true
+permissions:
+  contents: write
+concurrency: tiktok-token
+defaults:
+  run:
+    shell: bash   # -eo pipefail
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    env:
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      VIDEO: ${{ inputs.video }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the token and the video
+        run: |
+          case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
+          cd "$RUNNER_TEMP"
+          gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc -p "$VIDEO"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in token.enc -out tok.json
+      - name: Send to TikTok drafts
+        run: python3 tools/tiktok_upload.py draft "$RUNNER_TEMP/$VIDEO" --token-file "$RUNNER_TEMP/tok.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the refreshed token
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 -c "import json,sys; assert json.load(open(sys.argv[1]))['refresh_token']" tok.json 2>/dev/null || exit 0
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TIKTOK_CLIENT_SECRET -in tok.json -out token.enc
+          rm -f tok.json
+          gh release upload tiktok token.enc --clobber -R "$GITHUB_REPOSITORY"
+      - name: Take the sent video off the queue
+        if: success()
+        run: gh release delete-asset tiktok "$VIDEO" -y -R "$GITHUB_REPOSITORY"
