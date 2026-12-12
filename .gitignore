@@ -1,0 +1,5 @@
+output/
+work/
+.claude/skills/shorts-animator-workspace/
+__pycache__/
+*.pyc

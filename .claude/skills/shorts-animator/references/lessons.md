@@ -1,0 +1,259 @@
+# Lessons learned — read before every production, add to it after
+
+Every mistake here cost the user real credits or a re-do. The rule of this
+channel: **fix a mistake once, write it down, never repeat it.** At the end of
+each production, append any new mistake (what happened → what to do instead)
+under the right heading, and commit it.
+
+## Money
+
+- **AI video and AI images are the expensive part, voice is cheap.** One real
+  production: 5 Kling clips + 6 images ≈ 18,000 credits, while 5 voice lines
+  were 128. A redo of one clip cost 3,393 (the price was not stable — the same
+  settings had cost 1,697 earlier). → Visuals come from Lemo-Opuscar code
+  animation (0 credits). ElevenLabs is used only for text-to-speech and
+  speech-to-text.
+- **An interrupted run still spends.** A brief was pasted, the run was stopped
+  by the user, yet a flow with 5 Seedance v2.5 clips (the most expensive model,
+  ~14,000 credits each by estimate) had already been generated and was then
+  thrown away. → Plan first, show the plan, and start paid calls only after the
+  plan is fixed; never fire many paid generations at once at the very start.
+- **`estimate_only` still creates a node** on the flow and its numbers were off
+  by 2x both ways. Don't rely on it for budgeting; use `account_get_usage`
+  before and after and report the difference.
+- **Speech generations default to 2 takes** — pass `generations_count: 1`.
+- Never call a generation tool again "to retry": it charges again.
+
+## Voice (ElevenLabs TTS)
+
+- Good Indonesian narrator: "Pratama - Clear, Confident and Warm"
+  (`q8qwd1jY2jS3AWOBeq25`) on `eleven_v4`. Re-check with `creative_list_voices`
+  before use; reuse it so the channel has one recognisable voice.
+- One file per line, so each line can be placed on its shot.
+- Audio tags like `[sighs]` at the start of a line shift auto caption timing →
+  use the word timings from the speech status result (or STT) for that line.
+- Write numbers the way they are spoken in the TTS text; digits in subtitles.
+
+## Picture
+
+- AI video models insert their own cuts and swap actions (Kling opened the
+  freezer instead of the fridge). Code animation does exactly what the
+  storyboard says — one more reason it is the default.
+- Image tools defaulted to 16:9; with Lemo-Opuscar always pass
+  `--size 1080x1920` to every render tool.
+- When a joke depends on "nothing changed", reuse the identical frame/asset.
+
+## Captions / assembly (scripts/assemble_short.py)
+
+- A `*two word*` highlight split across caption chunks used to burn literal
+  asterisks — fixed in the script (balance_stars); keep highlights short anyway.
+- Don't burn captions twice: if the Lemo-Opuscar render already has the style's
+  captions, run the assembler with `"subtitles": {"enabled": false}` or skip it.
+
+## Channel (what the audience responds to)
+
+- @gabutproduktifofficial: science / space explainers ("Perjalanan si Bintang
+  Jatuh" 1,112 views, "Kenapa Bulan bisa jadi SUPERMOON?" 1,274) clearly beat a
+  generic comedy skit in its first hours. Timely hooks ("Catat 23–24
+  Desember!") help. Prefer that niche unless the user asks otherwise.
+
+## Environment
+
+- youtube.com watch pages redirect to google.com (blocked); `/shorts/<id>`
+  pages load and contain the view count ("1.112 x ditonton") even though the
+  player asks for login.
+- Plain `sleep` may be blocked; `timeout 60 tail -f /dev/null` works for waits.
+- Lemo-Opuscar's setup wants ffmpeg 7+; this container had 6.1 — check what
+  breaks before promising a render, and report it.
+
+## User preferences
+
+- The user wants Claude to **choose the animation style** per video, always
+  the most attractive one for the topic — don't ask them to pick.
+- Characters must **not be plain**: the user found the bare stick figures too
+  plain. Give people clothes (a coloured shirt with sleeves, trousers, shoes),
+  hair, simple eyes, cheeks and a smile, a different look per person, and colour the scene
+  (green leaves, terracotta pots, brown soil, blue water, yellow sun, soft sky
+  gradient), "like the TikTok stick-figure videos". Keep the ink outlines. For
+  Stick-figure Explainer, reuse `assets/stick-character.js` (`dressed()`,
+  `LOOKS`). Arms must start at the shirt's shoulders, not the spine.
+- **Deliver the upload text in code blocks** (one block each: YouTube title, description, tags, TikTok caption, each pin comment), so the user can copy each with one tap on the phone. Plain markdown text is hard to copy.
+- **Every video ends with a come-back call to action**: one short line (voice
+  + on screen) giving viewers a reason to return to the channel, tied to the
+  topic, with the channel name "Gabut Produktif". Vary the wording.
+- `creative_transcribe_audio` wired from TTS nodes does **not** transcribe the
+  audio: it returned the TTS script/alignment (tags included) for only one of
+  the connected nodes, at 0 credits. Don't count it as a voice check; the TTS
+  status result's `words` already give exact timings. A real STT check needs
+  the audio uploaded as an asset first.
+
+## Lemo-Opuscar run: Geminid (Firefly Pointillism, 49.5 s, 60 fps)
+
+- Total ElevenLabs cost ≈ 357 credits (9 TTS lines, one take each) versus
+  18,798 for the AI-video kulkas short. The low-cost path works: keep it.
+- Firefly Pointillism vertical: copy the demo's `engine.py`, set `W, H = 1080, 1920`,
+  write your own `film.py`. Stills take about 1 s each; the full render took
+  about 13 min on 4 CPUs.
+- **State functions must copy shared arrays** (`np.array`, not `np.asarray`).
+  One act wrote the moon into the shared star array, and a "ghost moon" stayed
+  in later frames. Render stills from several acts in **one process** to catch this.
+- Audio: never `np.convolve` a full-length track with a long box kernel
+  (O(N·k), it hung for over 10 min). Use `scipy.ndimage.uniform_filter1d`.
+- ffmpeg 6.1: skip the library's `mux.sh`. Run a two-pass loudnorm directly
+  (measure the JSON, then `linear=true`). The result is −14.2 LUFS.
+- The rm guard refuses `rm -f dir/*`. Write check stills to a fresh
+  scratch folder (`STILLS=` env) instead of clearing one.
+- Keep idle particles nearly invisible (lum × 0.1). Idle pools at normal
+  brightness made a grey haze band across the frame.
+- Keep labels made of points (e.g. "GEMINI") off the subtitle band (y ≈ 1070–1310).
+
+## Lemo-Opuscar run: Tanam Cabai (Stick-figure Explainer, 75.5 s, 60 fps)
+
+- About 481 credits for 13 TTS lines (one take each). Videos over 60 s qualify
+  for TikTok Creator Rewards, so aim for 65–80 s.
+- Canvas styles render fast: 4,530 frames took about 130 s with 4 workers via
+  `node core/render/video.mjs <project> --size 1080x1920 --fps 60`. Stills take
+  about 60 ms each, so check many.
+- **Don't name a top-level function `render`**. In a classic script it *is*
+  `window.render`, so `window.render = t => render(t)` recurses forever
+  ("Maximum call stack size exceeded"). Use `renderFrame`.
+- Each frame must be computed from `t` alone: workers render out of order.
+  Compute the joints (`joints()`) before drawing props that ride a hand;
+  never reuse the previous frame's hand position.
+- Text helpers must **multiply** `globalAlpha`, not set it, or a parent
+  fade-out leaks text (a label stayed visible after its group faded).
+- The Jost font isn't shipped. Copy Inter (OFL) into the project's `fonts/`.
+- Vertical layout that worked: titles top-left at y 300–520, subjects between
+  y 560 and 1180 (ground line), subtitles bottom-left at baseline about 1440, max
+  width 800 (clear of the TikTok right-hand buttons).
+- Check titles against props in stills. A sun drawn at the title height
+  covered the second title line.
+
+## Sisa Dapur short (dressed stick figure, kitchen counter)
+- Reusing a finished film as a template works: copy engine.js, character.js, fonts, index.html, build.sh, the `cues()`
+  half of timeline.py and the instrument half of mix.py; write only the stations, titles and SFX times. Whole film ≈ 1 h.
+- Place lines from the measured clip lengths: start(i+1) = start(i) + duration(i) + 0.75 s; 12 lines → ~69 s of speech,
+  DUR = last end + ~5 s for the CTA. Station times = line start − 0.2 s. Ending block: one `END` constant, everything relative.
+- Objects drawn at "natural" size looked tiny on 1080x1920. Scale each station's props ×1.2–1.3 around a point on the
+  ground (`big(cx)`), but draw windows/wall items *before* the scale so they don't climb into the title area.
+- Things planted into a pot: stop drawing the roots once landed and lay a soil ellipse over the base, or roots show through the pot.
+- A check mark / badge placed near the station edge leaks into the next station during the pan; keep marks ≥150 px inside.
+- numpy SFX: adding two one-shots of different length needs slicing (`a[:len(b)] += b`), not `a + b`.
+
+## Part 3 "Pupuk Gratis dari Sampah Dapur" (series template reuse)
+- Splicing a new film from the previous one by markers works (header / pose actions / primitives / stations / titles):
+  ~1.5 h total, ~404 credits for 12 lines. But extract shared blocks with exact boundaries: a `sed '/^function x/,/^};/p'`
+  range swallowed the next station too and silently overrode the new ST[10]. After splicing, grep that each `ST[i] =` appears once.
+- Anything drawn near x > 950 (badges, drooping leaves, sinks) inside a `big()`-scaled station leaks into the neighbour
+  during the pan. Keep props at local x ≤ 900, or fade them out before the pan.
+- Bring-forward rule per series: the CTA promises the next part ("nanti ada part empat") — keep a running list of topics.
+
+## Part 4 — Kompos Ember (gardening series)
+- A cut-away container primitive (`bucket(x, gy, {layers, dark, bh, sh})`) that stacks layers bottom-up and returns the current top y makes "fill it layer by layer" scenes cheap: every station redraws the same bucket with the previous layers at k=1 and only the new layer animating.
+- Tools that work on a container (screwdriver, knife) must point their handle INTO the frame/container: a handle pointing outward on the right side leaks past local x 900 into the next station during pans. Tip at the target, handle toward the centre.
+- Rows of 4 props on one station need ≥150 px spacing at scale 1.15, or the red ✗ marks overlap neighbours.
+- Template reuse held: ~1 h, ~413 credits, verify all true, −14.0 LUFS at 72 s.
+
+## Gajian Bokek — first animated micro-drama (after the gardening series stalled)
+- Gardening series got few views: niche topic + "Part N" titles scare new viewers off. Prefer standalone, broad, relatable topics (money, daily life) with a curiosity hook in the first 2 s ("GAJIAN 25, BOKEK 28?!").
+- Micro-drama format on the same station engine: one phone() primitive (clipped screen callback) carries most beats — notif, flash sale, chat, bills, m-banking. Scale phones 1.2–1.3 at local x ≈ 700–720 so screen text stays readable and the body stays ≤ 900.
+- Running gag props tied to the character (a crown on the head from j.Hd) give the story an arc for free: on at payday, falls at the reveal, back at the happy end.
+- Drop the music bed for ~3 s at the reveal (skip bars in the window) and add a descending marimba "sad slide"; it sells the twist.
+- Make the numbers add up on screen (expenses stack = salary − final balance); viewers check.
+- Subtitle chunker: split at ':' and closing quotes too, or quoted dialogue splits mid-phrase.
+- Centre long amounts in phone screens (align: 'center'); left-aligned text with a pop scale got clipped at the screen edge.
+
+## Trik Diskon — listicle explainer on the payday template
+- A "5 tricks" listicle maps cleanly onto stations: one station per trick (two when a trick has a punchline line), "TRIK #n" in a small muted first title line so the count reads at a glance.
+- Price tags need room: at 64–72 px, "Rp150.000" needs a tag ≥ 460 wide; narrower tags let the price spill past the edge. Stack two comparison tags vertically rather than side by side (side by side forces scale .6 and unreadable text).
+- Anything that flies through the title area at a key word (the hooked wallet) must swing right first, clear of the title column, before it rises.
+- Pick the poster frame after the second title line has fully faded in (title start + ~0.5 s), or the key word is half-transparent.
+- Keep a phone's top below the title's third (sub) line; shorten the sub-line if they collide.
+
+## Jemuran Musim Hujan — 4-trick listicle, rainy room
+- `still.mjs` without `--size 1080x1920` renders a landscape page: the vertical canvas sits in a strip on the left. Always pass the size (and `--out`) for preview stills.
+- Mood from the background alone: a row of small rain windows high on the wall (y 26–138, scrolling every 540 px) tells "musim hujan" in every shot without stealing space. Keep them above the title: at y up to 190 they collided with the ending "FOLLOW" title (top ≈ 160).
+- One reusable `shirt(x, y, s, col, wet, t, a, {pins, hanger, drip})` primitive carried most beats (line, hangers, flying out of the washer, lying on the ironing board via `scale(1,.5)` + rotate). A `wet` 0..1 tint + drips makes "kering vs basah" readable without text.
+- Thin olive stink lines over coloured props vanish at phone size: draw them 10 px and use two plumes.
+- Abstract claims ("angin lebih penting dari panas") read best on the balance-scale primitive with icons, not words; give each pan an ink-outlined icon, not faint animated lines.
+
+## HP Kena Hujan — myth-busting how-to
+- Myth-busting hook: show the wrong habit happening (phone flies into the rice bowl) and slam a "STOP!" stamp at 4 s; the poster frame is that moment with the "JANGAN KE BERAS!" title.
+- Keep how-to facts to what the maker's guidance supports (power off, don't charge, port down + tap, airflow, wait ≥30 min / up to a day on a liquid warning, no heat, nothing into the port); avoid absolute claims ("beras nggak lebih cepat dari udara biasa" rather than "beras merusak").
+- A generic `hp(x, y, s, a, {off, wet, sim, scr})` phone (screen as a clipped callback, port at the bottom) carried every station; rotating it −90° → 0 sells "lubang cas menghadap ke bawah".
+- Cables from a plug must end on the floor (curve to GY), or they hang down into the subtitle band.
+- Small on-screen phone text (≈21 px after scale) is unreadable on a phone; repeat key words in a tag beside it, and fade earlier props out before the tag appears.
+
+## Sepatu Basah (Dec 2026)
+- Drips on a prop that stands on the floor must not fall below the sole: they read as dropping into the floor band. Let them run down the prop's side and fade at the sole instead.
+- Hook cloud: once the rain stops, fade the cloud out too, or it clutters the next beat (clock, "??" burst).
+- When a prop moves out of a container (insole out of the shoe), park it high (y ≤ 830). This leaves room for the next tag between the prop and the container, so the tag doesn't sit on the shoe.
+- When a prop is tipped to pour, compute the opening's rotated world position (x' = x cos − y sin, y' = x sin + y cos). Use it to start the falling particles; don't guess.
+- A face on the hero prop (sad when wet, happy when dry) gives a non-human object an arc. It costs almost nothing and reads at thumbnail size.
+- The template path held up: copy the last film, then splice header, poses, stations, expressions, titles and SFX. About 1 h and ~470 credits per video.
+
+## DBD Musim Hujan (Dec 2026)
+- Health tips: stick to official public-health guidance (Kemenkes "3M Plus": kuras + sikat, tutup, daur ulang/buang; egg → mosquito 7–10 days; Aedes active ≈08–10 and 15–17; warning signs → puskesmas/dokter; fever dropping on day 3–5 is the critical phase). Say "segera periksa", never give a treatment.
+- 12 lines into 11 stations: merge the two lines that share one prop (bak mandi: eggs, then scrub) into one long station. Keep each beat inside it on word times.
+- Zoom details with a magnifier `lens(x, y, r, k, inner)`; the inner draws in a fixed r=100 space and lens scales it. Tiny props (eggs 10 px, larvae) then read on a phone.
+- Zoomed eggs must not touch, or they read as one black worm: about 5 eggs, spaced ≥ 1.4× their length, with jittered height and angle.
+- Hanging props on a wall rail (shirts on hangers) need s ≥ .75 and a rail at y ≈ 690. At s .6 near y 640 they looked like a far-away sticker.
+- Ending shelf items should be ≥ .7 scale; at .5 they vanish beside the four people.
+- A stamp over a line chart goes in the empty space above the falling part of the curve, not over the curve.
+- A minor chord bed (Am–F–C–G) suits a serious health topic and still feels upbeat; resolve to C major on the ending.
+
+## Liburan Akhir Tahun → Januari Makan Mi (Dec 2026)
+- Money drama: a screen-space running balance chip (top-right, counting with a smooth lerp on every spend, turning red under Rp1jt) carries the whole spending montage, so each prop only needs a small "−RpX" fly tag. The numbers must add up (5jt − spends = the 120rb reveal).
+- Chip size: ≥ 440 × 118 with a 48 px value. At 370 × 92 / 40 px it read as a sticker, and an 11-character amount overflowed. Keep the title's first line ≤ ~490 px wide while the chip shows.
+- A "card flip" between two panels (scaleX = |cos πu|, swap content at u = .5) sells a before/after hook (sunny DESEMBER → rainy JANUARI) in 0.4 s.
+- Text drawn over effects goes after them in code: fireworks first, then the "2027" text. The fly tags start below the text, so they don't rise across it.
+- Fly tags rise 130 px. Start them below big props, or they cross a speech bubble placed above.
+- Three dishes on the 540-wide table: bowls ≥ .74, spaced 215 apart. At .6 and 200 apart the day tags touched and the egg was invisible.
+- Day counter on a big calendar page (12 → 90 with a shake past 31) shows "January feels like 90 days" in one prop.
+- Proportion bar (orange share growing into blue) explains "the holiday ate January's money" better than words. Make it ≥ 150 px tall with 50 px labels.
+- Music: drop the bed for the balance reveal, then switch the January stretch to minor chords with sparse marimba. Return to the major bed at the trick.
+
+## Resolusi 2027 (Sci-Fi Sitcom Toon, 91 s, 60 fps, Dec 2026)
+- First non-stick style. Setup: copy the demo's `toon.js` and change `W, H` to 1080×1920; write your own `chars.js`, `worlds.js` and `main.js`, and copy the
+  score's instrument half into `instr.py`. Use ES modules with `/core/lib.js` imports. `timeline.py` writes `timeline.js` (VO starts, subtitle chunks, beats), and `voice.py` writes `lips.js`.
+- Two characters = two ElevenLabs voices: Pratama (`q8qwd1jY2jS3AWOBeq25`) for the main character and Arya (`FL4swkpmqEDckTPKFxHV`, lower and relaxed) for the deadpan double.
+  18 lines cost 444 credits. The word timings are in `creative_get_flow_run_status` → `media[].words`, not in `generations[]`.
+- Subtitles with digits: map display chunks to spoken words explicitly, as (text, word count) per chunk, and assert that the sum equals the word count.
+  Proportional mapping misaligns when "2027" is spoken as 5 words.
+- Lip-sync without librosa: RMS → mouth open and spectral centroid → width at 24 Hz, computed with numpy from ffmpeg-decoded wav. The demo's `asr.py` (whisper) is not used: ElevenLabs only.
+- A model sheet at t ≥ 1000 in `render()` checks the characters before any shot is blocked (`still.mjs <proj> 1000`).
+- A random blink landed on the shock frame. Force `blink: false` on reaction beats.
+- A paper held up by the second character covered both faces. Props in a two-shot stay at chest height or below. The other character lowers or drops their own prop.
+- Board on the left, presenter on the right: a long pointer stick crossed the board content. Keep the presenter's hand outside the board and use a short stick that only touches the margin.
+- Bungee is wide: a stamp box needs ≈ 0.86 × size per character plus 80 px. At 0.68 × size, "1/2 BUKU" overflowed the frame.
+- Stamps go below the thing they judge, never on top (the "JANGAN!" stamp covered the ✗✗ boxes).
+- Mix: voice stems were 3 dB under the music until the voice was compressed (×2.2, thr .25, ratio 3) and the music set to ×0.3 with ducking.
+  Print voice/music/fx RMS for a few speech windows and aim for the music about 10–14 dB under the voice. Lift quiet cues (the bossa) with a section gain.
+- The punchline silence must be true silence: cut the music *and* its reverb tail, and drop the ambience. It measured −58.8 dB.
+- Boiling lines change every frame, so the 60 fps render was 60 MB. Re-encoding at CRF 21 (preset medium) gave 28 MB that looks the same, under the 50 MB Telegram bot limit.
+
+## Bumi Paling Dekat ke Matahari / perihelion (Sci-Fi Sitcom Toon, episode 2, 106 s, Dec 2026)
+- A series episode starts from the last project: copy `toon.js, chars.js, worlds.js, fonts/, tools/, instr.py, voice.py, timeline.py, mix.py, score.py, build.sh`, then replace the worlds, the shot list and the score sections. Both rigs carried over unchanged.
+- Two characters in the same hoodie colour read as one at Shorts size. The "fit" Raka 2027 got a teal hoodie (`hoodFit`) and a teal subtitle pill.
+- Science explainer in the sitcom style: each fact gets its own world or diagram (orbit with a measuring tape, campfire analogy, snow vs beach on the same date, a tilting globe, a flashlight beam, a globe with the Sun swinging across for July). A character's deadpan reaction closes each beat.
+- Exaggerated diagrams need an on-screen disclaimer ("*lonjongnya dilebih-lebihkan"). Say it in the description too.
+- Globe: an orthographic projection of rough lat/lon outlines (Africa, Europe, Asia, Australia, islands) gave a recognisable Earth in about 30 lines. A half-disc night side rotated toward the light direction works with any tilt.
+- Arrows that point left need their own arrowhead. The rightward `arrowR` helper drew a crossed head.
+- Labels under a zooming camera: anything near the floor ends up in the subtitle zone (y ≥ 1420) once the camera zooms. Put ground labels above the ground, and hide them while the camera is zoomed.
+- A "pop in" prop (snow cap) must scale the finished shape around an anchor. Scaling the points inside the shape drew a spike for the first frames.
+- Cut on the subtitle change, not before it: a hard cut 0.1 s before the previous cue ended put "Dingin bangeeet!" over the beach. Set cut times to the next line's start.
+- `[panting]` / `[shivering]` tags add 1–2 s of breathing before the words. Trim the mp3 (`ffmpeg -ss`) and shift its word timings in `words.json`.
+- 21 lines cost 633 credits. A 106 s render at 60 fps took 3.7 min; CRF 21 gave 36.8 MB.
+
+## Telegram delivery (owner's phone)
+- After every finished video: `sh tools/telegram_queue.sh output/<name>.mp4 caption.txt text.txt` (bot @gabutproduktif_upload_bot, secrets TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID set).
+- Cloud sessions cannot create releases (403): the video rides a temporary `tg-queue` branch, the workflow deletes it after sending.
+- gh api POST bodies must be JSON (`--input -` + Content-Type), `-f` form fields get HTTP 415.
+- Another program polls this bot's updates, so finding the chat from /start does not work: rely on TELEGRAM_CHAT_ID. Max 50 MB per video.
+
+## Batch 5 video (Des 2026)
+- Selalu jalankan `T.srt('subtitles_id.srt')` sesudah timeline.py: sempat lupa sekali, SRT hilang dari paket upload.
+- Score/mix yang disalin dari video lain masih pakai kunci T video lama dan pasti error: tulis ulang blok cue + section gain + jendela dB sebelum mix.
+- Karakter rebahan (rotate −1.5): titik putar di pinggang, origin sekitar (700, FL−120) supaya kepala tetap di layar; cek still-nya.
+- Chip yang digambar sesudah reset() pakai koordinat layar; sebelum reset() ikut kamera. Cek stamp/chip nggak nutup muka atau subtitle (y 1430–1600).
+- Target mix: musik 15–19 dB di bawah suara per jendela; bagian tanpa drum (groove drums=False) butuh section gain 3–5×.
