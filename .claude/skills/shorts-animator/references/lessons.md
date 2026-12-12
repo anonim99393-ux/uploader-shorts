@@ -250,3 +250,10 @@ under the right heading, and commit it.
 - Cloud sessions cannot create releases (403): the video rides a temporary `tg-queue` branch, the workflow deletes it after sending.
 - gh api POST bodies must be JSON (`--input -` + Content-Type), `-f` form fields get HTTP 415.
 - Another program polls this bot's updates, so finding the chat from /start does not work: rely on TELEGRAM_CHAT_ID. Max 50 MB per video.
+
+## Batch 5 video (Des 2026)
+- Selalu jalankan `T.srt('subtitles_id.srt')` sesudah timeline.py: sempat lupa sekali, SRT hilang dari paket upload.
+- Score/mix yang disalin dari video lain masih pakai kunci T video lama dan pasti error: tulis ulang blok cue + section gain + jendela dB sebelum mix.
+- Karakter rebahan (rotate −1.5): titik putar di pinggang, origin sekitar (700, FL−120) supaya kepala tetap di layar; cek still-nya.
+- Chip yang digambar sesudah reset() pakai koordinat layar; sebelum reset() ikut kamera. Cek stamp/chip nggak nutup muka atau subtitle (y 1430–1600).
+- Target mix: musik 15–19 dB di bawah suara per jendela; bagian tanpa drum (groove drums=False) butuh section gain 3–5×.
