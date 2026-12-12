@@ -200,3 +200,14 @@ under the right heading, and commit it.
 - Ending shelf items should be ≥ .7 scale; at .5 they vanish beside the four people.
 - A stamp over a line chart goes in the empty space above the falling part of the curve, not over the curve.
 - A minor chord bed (Am–F–C–G) suits a serious health topic and still feels upbeat; resolve to C major on the ending.
+
+## Liburan Akhir Tahun → Januari Makan Mi (Dec 2026)
+- Money drama: a screen-space running balance chip (top-right, counting with a smooth lerp on every spend, turning red under Rp1jt) carries the whole spending montage, so each prop only needs a small "−RpX" fly tag. The numbers must add up (5jt − spends = the 120rb reveal).
+- Chip size: ≥ 440 × 118 with a 48 px value. At 370 × 92 / 40 px it read as a sticker, and an 11-character amount overflowed. Keep the title's first line ≤ ~490 px wide while the chip shows.
+- A "card flip" between two panels (scaleX = |cos πu|, swap content at u = .5) sells a before/after hook (sunny DESEMBER → rainy JANUARI) in 0.4 s.
+- Text drawn over effects goes after them in code: fireworks first, then the "2027" text. The fly tags start below the text, so they don't rise across it.
+- Fly tags rise 130 px. Start them below big props, or they cross a speech bubble placed above.
+- Three dishes on the 540-wide table: bowls ≥ .74, spaced 215 apart. At .6 and 200 apart the day tags touched and the egg was invisible.
+- Day counter on a big calendar page (12 → 90 with a shake past 31) shows "January feels like 90 days" in one prop.
+- Proportion bar (orange share growing into blue) explains "the holiday ate January's money" better than words. Make it ≥ 150 px tall with 50 px labels.
+- Music: drop the bed for the balance reveal, then switch the January stretch to minor chords with sparse marimba. Return to the major bed at the trick.
