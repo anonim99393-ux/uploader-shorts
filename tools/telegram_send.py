@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Send one finished video to the owner's own Telegram chat through their bot.
+
+With Telegram's "Save to Gallery" setting on, the video lands in the phone gallery by itself.
+
+  TELEGRAM_BOT_TOKEN=... python3 tools/telegram_send.py video.mp4 --chat-file chat.txt
+  Optional env: CAPTION (under the video, max 1024 chars), TEXT (a follow-up message, e.g. titles and tags).
+
+The chat is found once from the bot's updates (the owner sends /start to the bot), then kept in --chat-file;
+a newly found chat also writes <chat-file>.new so the workflow knows to save it. Standard library only.
+"""
+import argparse, json, mimetypes, os, shutil, subprocess, sys, urllib.error, urllib.request, uuid
+
+API = os.environ.get('TELEGRAM_API', 'https://api.telegram.org')
+LIMIT = 50 * 1024 * 1024   # Bot API upload limit
+
+
+def call(method, fields=None, files=None, timeout=300):
+    token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
+    if not token:
+        sys.exit('TELEGRAM_BOT_TOKEN is empty: add it as a repository secret.')
+    url = f'{API}/bot{token}/{method}'
+    if files:
+        b = uuid.uuid4().hex; body = bytearray()
+        for k, v in (fields or {}).items():
+            body += f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+        for k, path in files.items():
+            name = os.path.basename(path); ct = mimetypes.guess_type(name)[0] or 'application/octet-stream'
+            body += f'--{b}\r\nContent-Disposition: form-data; name="{k}"; filename="{name}"\r\nContent-Type: {ct}\r\n\r\n'.encode()
+            with open(path, 'rb') as fh: body += fh.read()
+            body += b'\r\n'
+        body += f'--{b}--\r\n'.encode()
+        req = urllib.request.Request(url, data=bytes(body), headers={'Content-Type': f'multipart/form-data; boundary={b}'})
+    else:
+        req = urllib.request.Request(url, data=json.dumps(fields or {}).encode(), headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r: out = json.load(r)
+    except urllib.error.HTTPError as e:
+        try: out = json.load(e)
+        except Exception: out = {'ok': False, 'description': f'HTTP {e.code}'}
+    if not out.get('ok'):
+        sys.exit(f'Telegram {method} failed: {out.get("description", out)}')
+    return out['result']
+
+
+def find_chat():
+    """The private chat that most recently wrote to the bot (the owner, right after /start)."""
+    ups = call('getUpdates', {'allowed_updates': ['message']})
+    for u in reversed(ups):
+        m = u.get('message') or {}
+        if (m.get('chat') or {}).get('type') == 'private':
+            return str(m['chat']['id'])
+    return None
+
+
+def probe(path):
+    if not shutil.which('ffprobe'): return {}
+    try:
+        r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration',
+                            '-of', 'json', path], capture_output=True, text=True, check=True)
+        d = json.loads(r.stdout); s = d['streams'][0]
+        return {'width': s['width'], 'height': s['height'], 'duration': round(float(d['format']['duration']))}
+    except Exception:
+        return {}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('video'); ap.add_argument('--chat-file', required=True)
+    a = ap.parse_args()
+    if os.path.getsize(a.video) > LIMIT:
+        sys.exit('The video is over 50 MB, the Telegram bot upload limit.')
+    chat = open(a.chat_file).read().strip() if os.path.exists(a.chat_file) else ''
+    if not chat:
+        chat = find_chat()
+        if not chat:
+            sys.exit('No chat yet: open your bot in Telegram, press Start (or send /start), then run this again.')
+        with open(a.chat_file, 'w') as f: f.write(chat)
+        open(a.chat_file + '.new', 'w').close()
+        call('sendMessage', {'chat_id': chat, 'text': '✅ Terhubung! Mulai sekarang video yang sudah jadi dikirim ke sini.\n'
+                             'Supaya otomatis masuk galeri: Telegram → Settings → Data and Storage → Save to Gallery / Save to Photos → '
+                             'nyalakan Private Chats (ukuran video maks: 50 MB).'})
+    cap = os.environ.get('CAPTION', '').strip()
+    if len(cap) > 1024: cap = cap[:1021] + '...'
+    fields = {'chat_id': chat, 'supports_streaming': 'true', **probe(a.video)}
+    if cap: fields['caption'] = cap
+    r = call('sendVideo', fields, {'video': a.video}, timeout=600)
+    print(f'- sent `{os.path.basename(a.video)}` ({os.path.getsize(a.video) / 1e6:.1f} MB) as message {r["message_id"]}')
+    text = os.environ.get('TEXT', '').strip()
+    while text:
+        part, text = text[:4000], text[4000:]
+        call('sendMessage', {'chat_id': chat, 'text': part, 'disable_web_page_preview': True})
+    if os.environ.get('TEXT', '').strip(): print('- sent the upload text')
+
+
+if __name__ == '__main__':
+    main()

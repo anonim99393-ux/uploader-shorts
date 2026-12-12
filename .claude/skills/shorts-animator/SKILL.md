@@ -110,5 +110,13 @@ In the user's language, briefly:
   first) and **tags** (comma-separated, no `#`), each in its own code block,
   plus a pinned-comment question.
 
+Send to the owner's phone automatically: once the Telegram bot is set up
+(secret `TELEGRAM_BOT_TOKEN`, workflow `telegram-send.yml` on main), run
+`sh tools/telegram_queue.sh output/<name>.mp4 caption.txt text.txt` without
+being asked. caption.txt holds the TikTok caption and text.txt holds the YouTube
+title, description and tags. With Telegram's "Save to Gallery" on, the video
+reaches the gallery. If the run fails, give the reason; the file tool copy still
+stands.
+
 Then append new lessons to `references/lessons.md`. Keep `work/` and
 `output/` out of git commits (large media) unless the user asks.
