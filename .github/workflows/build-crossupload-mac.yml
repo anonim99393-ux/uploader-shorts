@@ -50,13 +50,23 @@ jobs:
           kill $PID; rm -rf .env data
           echo "HTTP $code"; test "$code" = 200
 
-      - name: Cek link download FFmpeg
+      - name: Cek link download FFmpeg (tidak menghentikan build)
         run: |
-          for a in arm64 x86_64; do for t in ffmpeg ffprobe; do
-            curl -fsSL -o /tmp/$t-$a.zip "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$a/release/$t.zip"
-            unzip -o -q /tmp/$t-$a.zip -d /tmp/ff-$a && file /tmp/ff-$a/$t
-          done; done
-          /tmp/ff-arm64/ffmpeg -version | head -1
+          check() {
+            if curl -fsSL --retry 2 -o /tmp/ff.zip "$1" && unzip -o -q /tmp/ff.zip -d /tmp/ffx; then
+              echo "OK   $1 -> $(file -b /tmp/ffx/* | head -1 | cut -c1-60)"
+            else
+              echo "FAIL $1"
+            fi
+            rm -rf /tmp/ff.zip /tmp/ffx
+          }
+          {
+            for a in arm64 x86_64; do for t in ffmpeg ffprobe; do
+              check "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$a/release/$t.zip"
+            done; done
+            check "https://evermeet.cx/ffmpeg/getrelease/zip"
+            check "https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip"
+          } | tee ffcheck.txt
 
       - name: Zip
         run: ditto -c -k --keepParent CrossUpload-Mac CrossUpload-Mac.zip
@@ -69,4 +79,7 @@ jobs:
           gh release create crossupload-mac CrossUpload-Mac.zip \
             --target "${{ github.sha }}" \
             --title "CrossUpload untuk macOS" \
-            --notes "Universal (Apple Silicon + Intel). Extract, lalu dobel-klik start.command."
+            --notes "Universal (Apple Silicon + Intel). Extract, lalu dobel-klik start.command.
+
+          Cek link FFmpeg saat build:
+          $(cat ffcheck.txt)"

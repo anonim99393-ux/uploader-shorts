@@ -54,6 +54,17 @@ else
           "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$arch/release/$t.zip" \
           && unzip -o -q "ffmpeg/$t.zip" -d ffmpeg && rm -f "ffmpeg/$t.zip"
       done
+      # Cadangan: evermeet.cx (build Intel; di Apple Silicon jalan lewat Rosetta)
+      if [ ! -x ./ffmpeg/ffmpeg ] || [ ! -x ./ffmpeg/ffprobe ]; then
+        echo "Mencoba sumber cadangan..."
+        if [ "$(uname -m)" = "arm64" ] && ! /usr/bin/pgrep -q oahd; then
+          softwareupdate --install-rosetta --agree-to-license
+        fi
+        curl -fL --progress-bar -o ffmpeg/ffmpeg.zip "https://evermeet.cx/ffmpeg/getrelease/zip" \
+          && unzip -o -q ffmpeg/ffmpeg.zip -d ffmpeg && rm -f ffmpeg/ffmpeg.zip
+        curl -fL --progress-bar -o ffmpeg/ffprobe.zip "https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip" \
+          && unzip -o -q ffmpeg/ffprobe.zip -d ffmpeg && rm -f ffmpeg/ffprobe.zip
+      fi
       chmod +x ffmpeg/ffmpeg ffmpeg/ffprobe 2>/dev/null
       xattr -dr com.apple.quarantine ffmpeg 2>/dev/null
       if [ -x ./ffmpeg/ffmpeg ] && [ -x ./ffmpeg/ffprobe ]; then
