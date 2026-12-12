@@ -7,7 +7,8 @@ With Telegram's "Save to Gallery" setting on, the video lands in the phone galle
   Optional env: CAPTION (under the video, max 1024 chars), TEXT (a follow-up message, e.g. titles and tags).
 
 The chat is found once from the bot's updates (the owner sends /start to the bot), then kept in --chat-file;
-a newly found chat also writes <chat-file>.new so the workflow knows to save it. Standard library only.
+a newly found chat also writes <chat-file>.new so the workflow knows to save it. TELEGRAM_CHAT_ID, if set, wins.
+Standard library only.
 """
 import argparse, json, mimetypes, os, shutil, subprocess, sys, urllib.error, urllib.request, uuid
 
@@ -45,7 +46,13 @@ def call(method, fields=None, files=None, timeout=300):
 
 def find_chat():
     """The private chat that most recently wrote to the bot (the owner, right after /start)."""
-    ups = call('getUpdates', {'allowed_updates': ['message']})
+    try:
+        ups = call('getUpdates', {'allowed_updates': ['message']})
+    except SystemExit as e:
+        if 'onflict' in str(e):   # another program (e.g. a Claude Telegram channel) is polling this bot
+            sys.exit('This bot is being read by another program, so its chat cannot be found here. '
+                     'Use a separate bot for uploads, or add your chat id as the secret TELEGRAM_CHAT_ID.')
+        raise
     for u in reversed(ups):
         m = u.get('message') or {}
         if (m.get('chat') or {}).get('type') == 'private':
@@ -70,7 +77,8 @@ def main():
     a = ap.parse_args()
     if os.path.getsize(a.video) > LIMIT:
         sys.exit('The video is over 50 MB, the Telegram bot upload limit.')
-    chat = open(a.chat_file).read().strip() if os.path.exists(a.chat_file) else ''
+    chat = os.environ.get('TELEGRAM_CHAT_ID', '').strip()
+    if not chat and os.path.exists(a.chat_file): chat = open(a.chat_file).read().strip()
     if not chat:
         chat = find_chat()
         if not chat:
