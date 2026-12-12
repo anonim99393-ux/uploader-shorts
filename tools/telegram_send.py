@@ -85,7 +85,11 @@ def main():
     a = ap.parse_args()
     if os.path.getsize(a.video) > LIMIT:
         sys.exit('The video is over 50 MB, the Telegram bot upload limit.')
-    chat = os.environ.get('TELEGRAM_CHAT_ID', '').strip()
+    raw = os.environ.get('TELEGRAM_CHAT_ID', '')
+    m = re.search(r'-?\d{5,}', raw)   # tolerate "Id: 123456789" pasted whole
+    chat = m.group(0) if m else ''
+    if raw.strip():
+        print(f'TELEGRAM_CHAT_ID: {len(chat)} digits found' + (' (extra text ignored)' if chat != raw.strip() else ''), file=sys.stderr)
     if not chat and os.path.exists(a.chat_file): chat = open(a.chat_file).read().strip()
     if not chat:
         chat = find_chat()
