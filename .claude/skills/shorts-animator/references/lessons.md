@@ -257,3 +257,12 @@ under the right heading, and commit it.
 - Karakter rebahan (rotate −1.5): titik putar di pinggang, origin sekitar (700, FL−120) supaya kepala tetap di layar; cek still-nya.
 - Chip yang digambar sesudah reset() pakai koordinat layar; sebelum reset() ikut kamera. Cek stamp/chip nggak nutup muka atau subtitle (y 1430–1600).
 - Target mix: musik 15–19 dB di bawah suara per jendela; bagian tanpa drum (groove drums=False) butuh section gain 3–5×.
+
+## Long-form "Terdampar 7 Hari" (paper pop-up, 16:9, 8:11)
+- Audio over full length (20M+ samples): never np.convolve with long kernels (hung 30+ min). Use scipy.ndimage uniform_filter1d / maximum_filter1d for ducking and speech envelopes.
+- Point lights in a miniature (book-scale) scene: intensity must suit the scale (fireLight .5 washed out evenings; .006 was right).
+- Check stills of every close/two shot for occlusion (props or the other kid blocking the speaker) before the long render.
+- Movement keys must all have the same arity (a 3-element key among 4-element ones gave NaN = one white frame).
+- Music-only sections get lost under a voice-ducked mix: add per-section music gains, then measure RMS per section.
+- CPU render (SwiftShader) 1080p30 ≈ 3.3 s/frame/worker; 8 min with 4 workers ≈ 2.9 h. Plan the time.
+- 8-min 1080p master ≈ 270 MB; Telegram bot limit is 50 MB, so long videos go via SendUserFile only (user's choice).
