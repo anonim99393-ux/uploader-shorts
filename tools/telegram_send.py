@@ -90,7 +90,9 @@ def main():
     if not chat:
         chat = find_chat()
         if not chat:
-            sys.exit('No chat yet: open your bot in Telegram, press Start (or send /start), then run this again.')
+            me = call('getMe')
+            sys.exit(f'No chat yet: this token belongs to @{me.get("username")} ({me.get("first_name")}). Open that bot in Telegram, '
+                     'press Start (or send /start), then run this again.')
         with open(a.chat_file, 'w') as f: f.write(chat)
         open(a.chat_file + '.new', 'w').close()
         call('sendMessage', {'chat_id': chat, 'text': '✅ Terhubung! Mulai sekarang video yang sudah jadi dikirim ke sini.\n'
