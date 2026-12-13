@@ -287,3 +287,12 @@ under the right heading, and commit it.
 - Collisions to check in stills: a stamp near the frame edge, arrows across stamps, number labels in the fan, fists over the busts' heads, bells/burst over a label, big headers (≥170 px) wider than 1000 px. Hide busts during a diagram beat rather than squeeze the diagram.
 - verify_short.py contact-sheet labels can be off from the real frame time (a 50.8 s label showed ~55 s). Check sync by extracting frames with ffmpeg -ss before blaming the render.
 - Render was fast: 2437 frames, 3 workers, 100 s. 15 TTS lines cost 627 credits. Folk strum G–D–Em–C at 104 bpm, music ≈ 11 dB under the voice.
+
+## Jari Keriput (Mid-century Cartoon, 73.5 s, 24 fps, Dec 2026)
+- Style pick: Rubber Hose is greyscale-only, which breaks the "colourful characters" rule → Mid-century Cartoon (flat colour, off-register cels) fit instead. Check a style's palette rules against the channel rules before promising it.
+- The midcentury demo's music uses the library sampler (instruments not downloaded here). Don't fetch them: a cool-jazz combo from `instr.py` (vibes Charleston comping, walking `bass(cut=520)`, `brush` + `ride`, `theremin` as a soft flute) at 132 bpm swing sounds right and costs nothing.
+- Vertical layout that worked without collisions: stage art y 110–1000, caption card centred at y ≈1090 (≤2 lines, speaker-coloured stars), presenter busts behind a desk (heads 1180–1400, desk top 1462). Nothing important in the bottom UI zone, and the right bust kept at x ≤ 960 (clear of the like/comment column).
+- Busts made from the engine's primitives (hoodie torso, hood roll, drawstrings, headband tails flapping on twos) plus `drawHand` arms with poses rest/point/hand/wave/shrug, eased per line. Mouth flaps from the word timings. Cheap and reads well.
+- Collisions found in stills: a long "finger pointing down" drawn after the title covered the title → start it off-frame and draw the title after. Labels drawn at the finger base got crossed by its outline → put labels above where the shape begins.
+- Hook-scene water at partial alpha showed the hand's sleeve rectangle under the caption; use opaque water (alpha 1) wherever something is meant to be "under" it.
+- Credits: 453 (13 TTS lines, no STT pass: the TTS word timings were enough).
