@@ -23,7 +23,7 @@ input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 16px
 <p>Client Key of the TikTok app (not the secret) · <em>Client Key aplikasi TikTok (bukan Client Secret)</em>:</p>
 <input id="key" autocomplete="off" placeholder="Client Key">
 <button id="go">Sign in with TikTok</button>
-<p class="muted">Permissions asked: <code>user.info.basic</code>, <code>video.upload</code> (send videos to your TikTok inbox as drafts).</p>
+<p class="muted">Permissions asked: <code>user.info.basic</code>, <code>video.upload</code>, <code>video.publish</code> (post the owner’s finished videos to their own TikTok account, or send them to the inbox as drafts).</p>
 </section>
 
 <section id="done" hidden>
@@ -58,7 +58,7 @@ if (q.get('error')) {
     localStorage.setItem('tiktokClientKey', key);
     const st = crypto.getRandomValues(new Uint32Array(2)).join('');
     location.href = 'https://www.tiktok.com/v2/auth/authorize/?' + new URLSearchParams({
-      client_key: key, scope: 'user.info.basic,video.upload', response_type: 'code', redirect_uri: REDIRECT, state: st });
+      client_key: key, scope: 'user.info.basic,video.upload,video.publish', response_type: 'code', redirect_uri: REDIRECT, state: st });
   };
 }
 </script>

@@ -1,0 +1,51 @@
+name: TikTok - post video
+# Posts one video from the "tiktok" release straight to the owner's TikTok, with its caption (<video>.caption.txt).
+# Privacy comes from the repo variable TIKTOK_PRIVACY: SELF_ONLY until TikTok has audited the app, then PUBLIC_TO_EVERYONE.
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: 'Nama file video di release "tiktok" (contoh: sepatu-basah-shorts.mp4)'
+        required: true
+permissions:
+  contents: write
+concurrency: tiktok-token
+defaults:
+  run:
+    shell: bash   # -eo pipefail
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    env:
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY || 'SELF_ONLY' }}
+      GH_TOKEN: ${{ github.token }}
+      VIDEO: ${{ inputs.video }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the token, the video and its caption
+        run: |
+          case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
+          cd "$RUNNER_TEMP"
+          gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc -p "$VIDEO"
+          gh release download tiktok -R "$GITHUB_REPOSITORY" -p "$VIDEO.caption.txt" || : > "$VIDEO.caption.txt"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in token.enc -out tok.json
+      - name: Post to TikTok
+        run: |
+          echo "privacy: $TIKTOK_PRIVACY" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/tiktok_upload.py post "$RUNNER_TEMP/$VIDEO" --caption-file "$RUNNER_TEMP/$VIDEO.caption.txt" \
+            --privacy "$TIKTOK_PRIVACY" --token-file "$RUNNER_TEMP/tok.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the refreshed token
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 -c "import json,sys; assert json.load(open(sys.argv[1]))['refresh_token']" tok.json 2>/dev/null || exit 0
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TIKTOK_CLIENT_SECRET -in tok.json -out token.enc
+          rm -f tok.json
+          gh release upload tiktok token.enc --clobber -R "$GITHUB_REPOSITORY"
+      - name: Take the posted video off the queue
+        if: success()
+        run: |
+          gh release delete-asset tiktok "$VIDEO" -y -R "$GITHUB_REPOSITORY"
+          gh release delete-asset tiktok "$VIDEO.caption.txt" -y -R "$GITHUB_REPOSITORY" || true

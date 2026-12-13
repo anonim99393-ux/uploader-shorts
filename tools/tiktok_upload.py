@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Send a finished video to the owner's TikTok inbox as a draft (Content Posting API, "upload" mode).
+"""Send a finished video to the owner's TikTok: posted directly with its caption ("post"), or to the inbox as a draft ("draft").
 
 Standard library only. Runs in GitHub Actions; secrets come from the environment and are never printed.
 
   python3 tools/tiktok_upload.py auth-url --client-key KEY --redirect URI
   python3 tools/tiktok_upload.py connect --token-file tok.json          # env: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_CODE, TIKTOK_REDIRECT_URI
   python3 tools/tiktok_upload.py draft VIDEO.mp4 --token-file tok.json  # env: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET
+  python3 tools/tiktok_upload.py post VIDEO.mp4 --caption-file cap.txt --privacy SELF_ONLY --token-file tok.json
+
+Direct posting needs the video.publish scope. Until TikTok has audited the app, it only accepts SELF_ONLY (private).
   python3 tools/tiktok_upload.py status PUBLISH_ID --token-file tok.json
 
 The token file holds the OAuth tokens; the workflow keeps it encrypted between runs.
@@ -14,7 +17,7 @@ import argparse, json, os, secrets, sys, time, urllib.error, urllib.parse, urlli
 
 API = os.environ.get('TIKTOK_API_BASE', 'https://open.tiktokapis.com')   # override only for local tests
 AUTH = 'https://www.tiktok.com/v2/auth/authorize/'
-SCOPES = 'user.info.basic,video.upload'
+SCOPES = 'user.info.basic,video.upload,video.publish'
 MB = 1024 * 1024
 
 
@@ -114,6 +117,7 @@ def cmd_connect(a):
     tok = save_tokens(a.token_file, j)
     print(f'connected. scopes: {tok["scope"]}')
     if 'video.upload' not in (tok['scope'] or ''): die('the video.upload scope was not granted')
+    if 'video.publish' not in (tok['scope'] or ''): print('note: video.publish not granted - direct posting will not work, drafts will')
 
 
 def chunks_for(size):
@@ -123,15 +127,13 @@ def chunks_for(size):
     c = 10 * MB; return c, size // c
 
 
-def cmd_draft(a):
-    path = a.video
+def send_file(path, init_url, extra, auth):
+    """Start an upload at init_url, PUT the file in chunks, return the publish_id."""
     if not os.path.isfile(path): die(f'{path} not found')
     size = os.path.getsize(path)
-    access = fresh_access(a.token_file)
-    auth = {'Authorization': 'Bearer ' + access}
     csize, n = chunks_for(size)
-    j = call('POST', API + '/v2/post/publish/inbox/video/init/',
-             {'source_info': {'source': 'FILE_UPLOAD', 'video_size': size, 'chunk_size': csize, 'total_chunk_count': n}}, auth)
+    body = dict(extra, source_info={'source': 'FILE_UPLOAD', 'video_size': size, 'chunk_size': csize, 'total_chunk_count': n})
+    j = call('POST', init_url, body, auth)
     api_error(j, 'init upload')
     pid, url = j['data']['publish_id'], j['data']['upload_url']
     print(f'publish_id {pid}: uploading {size / MB:.1f} MB in {n} chunk(s)')
@@ -146,7 +148,28 @@ def cmd_draft(a):
             except urllib.error.HTTPError as e:
                 die(f'chunk {i + 1}/{n} failed: HTTP {e.code} {e.read()[:300]!r}')
             print(f'  chunk {i + 1}/{n} sent (HTTP {code})')
-    poll(pid, auth)
+    return pid
+
+
+def cmd_draft(a):
+    auth = {'Authorization': 'Bearer ' + fresh_access(a.token_file)}
+    poll(send_file(a.video, API + '/v2/post/publish/inbox/video/init/', {}, auth), auth)
+
+
+def cmd_post(a):
+    caption = open(a.caption_file, encoding='utf-8').read().strip() if a.caption_file else ''
+    if len(caption) > 2200: die(f'caption is {len(caption)} characters; TikTok allows 2200')
+    auth = {'Authorization': 'Bearer ' + fresh_access(a.token_file)}
+    j = call('POST', API + '/v2/post/publish/creator_info/query/', {}, auth)
+    api_error(j, 'creator info')
+    info = j.get('data', {})
+    opts = info.get('privacy_level_options') or []
+    print(f'account @{info.get("creator_username")}; privacy options: {", ".join(opts)}; max {info.get("max_video_post_duration_sec")} s')
+    if a.privacy not in opts: die(f'privacy {a.privacy} is not allowed for this account (allowed: {", ".join(opts)})')
+    post_info = {'title': caption, 'privacy_level': a.privacy, 'is_aigc': a.ai_label,
+                 'disable_comment': bool(info.get('comment_disabled')), 'disable_duet': bool(info.get('duet_disabled')),
+                 'disable_stitch': bool(info.get('stitch_disabled'))}
+    poll(send_file(a.video, API + '/v2/post/publish/video/init/', {'post_info': post_info}, auth), auth)
 
 
 def poll(pid, auth, tries=40):
@@ -174,9 +197,13 @@ def main():
     x = s.add_parser('auth-url'); x.add_argument('--client-key', required=True); x.add_argument('--redirect', required=True); x.add_argument('--scopes', default=SCOPES)
     x = s.add_parser('connect'); x.add_argument('--token-file', required=True)
     x = s.add_parser('draft'); x.add_argument('video'); x.add_argument('--token-file', required=True)
+    x = s.add_parser('post'); x.add_argument('video'); x.add_argument('--token-file', required=True)
+    x.add_argument('--caption-file'); x.add_argument('--privacy', default='SELF_ONLY',
+                   choices=['SELF_ONLY', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'PUBLIC_TO_EVERYONE'])
+    x.add_argument('--no-ai-label', dest='ai_label', action='store_false', help='do not mark the post as AI-generated')
     x = s.add_parser('status'); x.add_argument('publish_id'); x.add_argument('--token-file', required=True)
     a = p.parse_args()
-    {'auth-url': cmd_auth_url, 'connect': cmd_connect, 'draft': cmd_draft, 'status': cmd_status}[a.cmd](a)
+    {'auth-url': cmd_auth_url, 'connect': cmd_connect, 'draft': cmd_draft, 'post': cmd_post, 'status': cmd_status}[a.cmd](a)
 
 
 if __name__ == '__main__':
