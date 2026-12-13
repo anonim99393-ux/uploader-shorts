@@ -326,3 +326,12 @@ under the right heading, and commit it.
 - Synth music at ×0.32 sat only 2–4 dB under the voice. ×0.11 with ducking gave 11–13 dB under. Print the RMS per window every time.
 - scipy is not installed in a fresh container: `pip install scipy` before the mix.
 - 10 TTS lines = 341 credits. Render 1,650 frames with 4 workers = 62 s; CRF 21 gave 15 MB.
+
+## 3 Trik HP (Game Show series ep. 2, 54.5 s, Dec 2026)
+- A series episode from the previous film: copy `film/` and `mix.py`, then replace the `L=[...]` word list in timeline.py, the `// ---------- film ----------` block in index.html and the SFX block in mix.py. Together with stills, that took about 25 min.
+- Subtitle chunker: split into sentences first, then balance each sentence into ⌈len/25⌉ chunks. A greedy "4 words / 19 chars" split left orphans ("kali.", "Tap,") and joined pieces across sentences.
+- Chips with long labels ("Android: QUICK TAP") ran off the right edge. Put the platform in a small caption above the chip and keep the chip label ≤ 10 characters.
+- A wide prop (sofa 760 px) between the two characters covered their heads. Scale it to ≈0.74 around its centre so it fits x 300–780.
+- Hide the previous telop when a judgement word pops at a nearby height ("CEKREK!" under "TOMBOL RAHASIA!").
+- Facts to keep accurate: Back Tap = iPhone 8+/iOS 14+, Quick Tap = Pixel ("beberapa Android"), Find My Device is now **Find Hub**. Play Sound rings even on silent, but only if the phone is on and online.
+- 10 TTS lines = 339 credits.
