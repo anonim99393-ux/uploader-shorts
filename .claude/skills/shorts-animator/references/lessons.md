@@ -314,3 +314,12 @@ under the right heading, and commit it.
 - 12 TTS lines = 553 credits. Render 2,016 frames with 3 workers ≈ 3.6 min.
 - Telegram: owner wants every upload text item as its **own message** (title separate from description, etc.). text.txt items split by a line `===`;
   first item = order list. telegram_send.py splits on it; telegram_queue.sh dispatches the workflow on the current branch if it's on origin.
+
+## Kenapa Kucing Suka Menggeram (Crayon Picture Book, Des 2026)
+- Gaya: crayon-book (kucing abu "Mochi" + lengan hoodie oranye Raka). Engine gl.js/crayon.js/rig.js dari demo: cukup ganti `W,H` jadi 1080x1920 di gl.js & crayon.js, CAM = identitas (540,960,1).
+- Font demo cuma OFL txt — ttf harus diunduh sendiri dari raw.githubusercontent.com/google/fonts (Patrick Hand, Gaegu Bold).
+- Render software WebGL: 84 dtk ≈ 10 menit (3 worker). Jalankan render di background, kerjakan mix sambil nunggu.
+- Tekstur kertas + boil 12 fps bikin file gede: CRF 25 = 88 MB. **CRF 31 = 40 MB** dan masih tajam. master.sh sekarang baca `CRF=` env.
+- `ukulele` butuh paket freepats (416 MB), sampler auto-download — makan waktu & disk.
+- Headline frame pertama: kasih t0 = -1 supaya sudah utuh di frame 0 (hook).
+- Kredit TTS 12 baris ≈ 538.
