@@ -314,3 +314,15 @@ under the right heading, and commit it.
 - 12 TTS lines = 553 credits. Render 2,016 frames with 3 workers ≈ 3.6 min.
 - Telegram: owner wants every upload text item as its **own message** (title separate from description, etc.). text.txt items split by a line `===`;
   first item = order list. telegram_send.py splits on it; telegram_queue.sh dispatches the workflow on the current branch if it's on origin.
+
+## 3 Trik Jarang Orang Tahu (Rhythm Game Show, 55 s, 30 fps, Dec 2026)
+- Game Show style fits a "3 tips" listicle: one round card per tip (RONDE n + topic, 1 s, jingle + flash), one set colour per round (sky stripes / pink dots / lime stripes / navy sunburst for the CTA). Cards cover the stage, so they also hide prop swaps.
+- Fresh container: `work/` is empty. A canvas film written from scratch (own `index.html` with `window.render`, `window.DUR`, `window.READY`) took ~40 min. That's quicker than learning the demo's SVG engine for a short.
+- `video.mjs` needs `window.DUR`. Without it, it stops with "window.DUR must be a positive number".
+- Never put a white flash on the cut at t=0: frame 1 (the hook) came out washed out. Characters must also stand in place at t=0, not drop in from the sky.
+- Dialer screen: white keys on a white screen were invisible. Make the phone background a function of the mode.
+- Hook stickers at the sides overlap the characters' raised arms. Keep the hook props in the centre column (x 370–710).
+- Fallen props (a battery tipped −90°) grow sideways: keep their centre ≤ 630 when the right character stands at x 885.
+- Synth music at ×0.32 sat only 2–4 dB under the voice. ×0.11 with ducking gave 11–13 dB under. Print the RMS per window every time.
+- scipy is not installed in a fresh container: `pip install scipy` before the mix.
+- 10 TTS lines = 341 credits. Render 1,650 frames with 4 workers = 62 s; CRF 21 gave 15 MB.
