@@ -296,3 +296,21 @@ under the right heading, and commit it.
 - Collisions found in stills: a long "finger pointing down" drawn after the title covered the title → start it off-frame and draw the title after. Labels drawn at the finger base got crossed by its outline → put labels above where the shape begins.
 - Hook-scene water at partial alpha showed the hand's sleeve rectangle under the caption; use opaque water (alpha 1) wherever something is meant to be "under" it.
 - Credits: 453 (13 TTS lines, no STT pass: the TTS word timings were enough).
+
+## Kenapa Kucing Suka Kotak (Pop Art, 84 s, 24 fps, Dec 2026)
+- Pop Art vertical: copy only `engine/pop.js` from the demo and call `createPop(canvas, {W:1080, H:1920})`; write your own cat.js (subjects) + main.js.
+  Posters are page = screen at cam {x:540, y:960, zoom:1}. Layout that worked: reason label top-left y 150–400, subject y 450–1250, subtitle slip
+  bottom edge at y 1425 (Archivo Black 56 px, ≤2 balanced lines, width ≤ 900). Nothing that must be read below y ~1250.
+- Style has "no acting characters": the cat works as the *printed subject* (blink, look, sink into the box, drop and squash), not as an actor.
+- Repetition is the style's meaning: a wall of identical cat-in-box prints = "it's every cat"; the ending wall with one odd tile (cat in the fake square) + CTA label.
+- Native moves used: stamped copies (S2), push into a tile + card flip, plate-by-plate print (`present({mask})`), dots as data (stress / heat front),
+  through the counter of the "0" in "2021". Card-turn midpoints show the dark desk for 2–3 frames: fine at speed, ugly on a contact sheet.
+- Bug: a "show n items" helper clamped to 1 (`clamp(x)` defaults to 0..1) so only 1 of 4 Kanizsa discs appeared. Pass the max: `clamp(x, 0, 4)`.
+- Text printed at y ≥ 1300 hides behind the subtitle slip; heat lines drawn over a head cover the ears. Check stills of every shot at final size.
+- Kanizsa illusion reads best with *no* fill in the square: knocking the square to clean paper made a visible drawn square and killed the illusion.
+- Instruments: `sh tools/fetch.sh instruments vsco2ce|vcsl|karoryfer` downloads from GitHub releases (allowed host, CC0), ~3 min. Then the demo's
+  lounge score (vibes, marimba, jazz bass, conga, shaker, claps, muted trumpet) works with `core/audio/sampler.py`. Section gains got music 10–14 dB under voice.
+- File size: ffmpeg `noise` grain on top of the shader's own paper texture made 86 MB; no grain + CRF 25 = 33 MB (Telegram limit 50 MB). Don't add grain to Pop Art.
+- 12 TTS lines = 553 credits. Render 2,016 frames with 3 workers ≈ 3.6 min.
+- Telegram: owner wants every upload text item as its **own message** (title separate from description, etc.). text.txt items split by a line `===`;
+  first item = order list. telegram_send.py splits on it; telegram_queue.sh dispatches the workflow on the current branch if it's on origin.

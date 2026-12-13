@@ -2,7 +2,9 @@
 # Send a finished video to the owner's phone through their Telegram bot: put it on the temporary "tg-queue" branch,
 # then start the workflow, which sends it and takes it off the branch (the branch is deleted once it is empty).
 #   sh tools/telegram_queue.sh output/some-video.mp4 [caption.txt] [text.txt]
-# caption.txt goes under the video (max 1024 chars); text.txt follows as a message (titles, description, tags).
+# caption.txt goes under the video (max 1024 chars); text.txt follows as messages: a line of === between items
+# (YouTube title, description, tags, TikTok caption, pins) sends each item as its own message, easy to copy.
+# REF: the branch whose workflow + scripts run (default: the current branch if it is on origin, else main).
 set -e
 F="$1"; [ -f "$F" ] || { echo "usage: $0 video.mp4 [caption.txt] [text.txt]" >&2; exit 1; }
 R=${REPO:-anonim99393-ux/uploader-shorts}; N=$(basename "$F")
@@ -20,6 +22,8 @@ T=$(git write-tree); rm -f "$IDX"; unset GIT_INDEX_FILE
 C=$(git commit-tree "$T" ${P:+-p "$P"} -m "Queue $N for Telegram")
 git push -q origin "$C:refs/heads/tg-queue"
 echo "uploaded $N to tg-queue"
-python3 -c 'import json,sys; print(json.dumps({"ref": "main", "inputs": {"video": sys.argv[1], "caption": sys.argv[2], "text": sys.argv[3]}}))' "$N" "$CAP" "$TXT" \
+REF=${REF:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null)}
+git ls-remote --exit-code -q origin "refs/heads/$REF" >/dev/null 2>&1 || REF=main
+python3 -c 'import json,sys; print(json.dumps({"ref": sys.argv[4], "inputs": {"video": sys.argv[1], "caption": sys.argv[2], "text": sys.argv[3]}}))' "$N" "$CAP" "$TXT" "$REF" \
   | gh api -X POST "repos/$R/actions/workflows/telegram-send.yml/dispatches" -H "Content-Type: application/json" --input -
 echo "queued $N -> https://github.com/$R/actions/workflows/telegram-send.yml"
