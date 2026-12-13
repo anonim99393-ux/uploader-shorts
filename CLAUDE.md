@@ -1,0 +1,39 @@
+# CLAUDE.md — aturan tetap channel Gabut Produktif
+
+Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut Produktif**
+(YouTube @gabutproduktifofficial + TikTok). Baca ini di awal tiap sesi.
+
+## A. Ngobrol sama owner
+- Balas pakai bahasa Indonesia santai (gua/lu/bro), singkat dan jelas.
+- Bikin video: pakai skill `shorts-animator` (`.claude/skills/shorts-animator/`), baca
+  `references/lessons.md` dulu, dan jalan sampai MP4 jadi — jangan cuma kasih tutorial.
+- Belajar dari kesalahan: tiap selesai video, tambahkan pelajaran baru ke `references/lessons.md`.
+
+## B. Produksi video
+- ElevenLabs **hanya** untuk TTS dan STT. Tidak boleh image/video/musik/SFX ElevenLabs (mahal).
+  Cek `account_get_usage` sebelum dan sesudah, laporkan selisih credit.
+- Suara: Raka = Pratama `q8qwd1jY2jS3AWOBeq25`; Raka 2027 = Arya `FL4swkpmqEDckTPKFxHV`;
+  model `eleven_v4`, `generations_count` 1, angka ditulis seperti diucapkan.
+- Animasi dibuat dengan kode pakai Lemo-Opuscar. Claude yang pilih gaya, dan gaya harus
+  **beda-beda** antar video (cek lessons.md gaya apa yang sudah dipakai). Hindari gaya ✦.
+- Tokoh pakai baju dan **berwarna**: Raka = hoodie oranye; Raka 2027 = hoodie teal + ikat kepala merah.
+  Jangan meniru tokoh/judul karya orang lain; tidak ada kredit LemoLab di film.
+- Hook muncul di detik pertama; tiap video **ditutup CTA ke "Gabut Produktif"** yang nyambung ke topik.
+- Vertikal 1080x1920, subtitle besar di atas zona UI bawah (y < ~1440), −14 LUFS.
+- Musik & SFX dibuat di kode (gratis). Fakta dicek dulu dan sumber ditulis di deskripsi.
+- Cek wajib: `verify_short.py` lolos semua + lihat frame-nya sendiri sebelum bilang selesai.
+
+## C. Pengiriman (setelah tiap video)
+1. Kirim ke Telegram: `sh tools/telegram_queue.sh output/<nama>.mp4 caption.txt text.txt` (file < 50 MB).
+2. Kirim file ke owner lewat SendUserFile.
+3. Kasih paket metadata, **tiap item di code block sendiri**: judul YouTube, deskripsi (#shorts di depan),
+   tags, caption TikTok, pin comment YouTube, pin comment TikTok, catatan label AI, credit terpakai.
+4. Tambah lessons, commit, push.
+(Video panjang boleh cuma SendUserFile kalau owner minta.)
+
+## D. Git & keamanan
+- Email dan data pribadi owner tidak boleh dikirim ke layanan luar.
+- Jangan pernah minta owner menempel token/API key di chat. Token Telegram & chat id cuma di
+  GitHub secrets; key lain lewat secret environment (form aman).
+- `output/` dan `work/` tidak di-commit (media besar).
+- Kerja di branch `claude/...` sesi; PR hanya kalau diminta. Jangan tulis ID model di commit/artefak.
