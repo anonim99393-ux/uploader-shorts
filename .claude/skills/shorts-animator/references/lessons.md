@@ -276,3 +276,14 @@ under the right heading, and commit it.
 - Synth music sat ~25 dB under the voice; gain ×2.4 brought it to ~-36 dB vs voice -23 dB. Measure per-section RMS.
 - loudnorm with TP -1 still gave -0.7 dBFS after AAC; use TP -2.
 - Subtitles in a paper chip, 74 px, y ≤ 1420 read well on phone.
+
+## Solstis 22 Des (Silkscreen Travel Poster, 101.5 s, 24 fps, Dec 2026)
+- Check `work/` for earlier videos on the same topic before pitching: "solstis" was already covered (siang 12 jam, perihelion). A new angle (word origin, the walking sunrise point, Newgrange/Stonehenge) avoided a repeat.
+- Silkscreen vertical: copy only `engine/silk.js` from the demo; write your own film.js with `lay(name, path, color)` / `txt(name, paint, color, box)` helpers keyed to named pulls (t0, dur). Posters 1080×1920: header in the sky (y 100–520), art to y 1230, a dark 215 px info band = subtitle strip (y 1230–1445), art continues below it.
+- A tall dark band down to the bottom (1230–1920) looked heavy and empty; keep the band a strip and let the scene continue below it.
+- Print every poster's band at its first frame. A band printed 1.4 s late left the subtitle floating over the art.
+- Busts rising from below the band showed under the strip during transitions: clip people to y < band bottom.
+- Pre-print the hook poster at negative times (sky, sun, "22 DES", question) so frame 1 already reads.
+- Collisions to check in stills: a stamp near the frame edge, arrows across stamps, number labels in the fan, fists over the busts' heads, bells/burst over a label, big headers (≥170 px) wider than 1000 px. Hide busts during a diagram beat rather than squeeze the diagram.
+- verify_short.py contact-sheet labels can be off from the real frame time (a 50.8 s label showed ~55 s). Check sync by extracting frames with ffmpeg -ss before blaming the render.
+- Render was fast: 2437 frames, 3 workers, 100 s. 15 TTS lines cost 627 credits. Folk strum G–D–Em–C at 104 bpm, music ≈ 11 dB under the voice.
