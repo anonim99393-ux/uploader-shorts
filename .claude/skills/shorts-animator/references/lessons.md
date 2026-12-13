@@ -335,3 +335,10 @@ under the right heading, and commit it.
 - Hide the previous telop when a judgement word pops at a nearby height ("CEKREK!" under "TOMBOL RAHASIA!").
 - Facts to keep accurate: Back Tap = iPhone 8+/iOS 14+, Quick Tap = Pixel ("beberapa Android"), Find My Device is now **Find Hub**. Play Sound rings even on silent, but only if the phone is on and online.
 - 10 TTS lines = 339 credits.
+
+## 3 Trik Dapur (Game Show series ep. 3, 51 s, Dec 2026)
+- Series template held: copy the film, swap the word list, the film block and the SFX block, ~20 min plus 330 credits. Episodes cost 330–340 credits each.
+- Counters and cutting boards drawn wide (x 160–920) at y ≈ 860–960 cover the characters' heads. Any prop near head height (y 800–960) must stay within x 300–780.
+- Big diagrams (the tongue) scale ×0.78 around the centre so they clear both characters. Keep labels under the props ≤ 520 px wide.
+- Character-attached effects (tears, fire on the head) are cheap: compute the head y from the bean's hop (`ry − 272`) and draw them after the bean.
+- Peel reveal: stop drawing the cracks once the shell slides off, or the "peeled" egg still looks cracked.
