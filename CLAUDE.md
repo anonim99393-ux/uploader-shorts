@@ -30,10 +30,14 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Di text.txt tiap item dipisah baris `===` → tiap item jadi **pesan Telegram sendiri** tanpa label di dalamnya
    (pesan pertama = daftar urutan; lalu judul YT, deskripsi YT, tags YT, caption TikTok, pin YT, pin TikTok),
    supaya owner bisa langsung salin satu-satu ke kotak teksnya.
-2. Kirim file ke owner lewat SendUserFile.
-3. Kasih paket metadata, **tiap item di code block sendiri**: judul YouTube, deskripsi (#shorts di depan),
+2. Kirim ke TikTok: `sh tools/tiktok_queue.sh output/<nama>.mp4 tiktok_caption.txt` → langsung diposting
+   dengan caption itu (workflow `tiktok-post.yml`, label konten AI menyala). Privasi ikut variabel repo
+   `TIKTOK_PRIVACY`: `SELF_ONLY` sampai app lolos audit TikTok, lalu owner ganti ke `PUBLIC_TO_EVERYONE`.
+   Lewati langkah ini kalau akun TikTok belum disambungkan (workflow `tiktok-connect.yml`).
+3. Kirim file ke owner lewat SendUserFile.
+4. Kasih paket metadata, **tiap item di code block sendiri**: judul YouTube, deskripsi (#shorts di depan),
    tags, caption TikTok, pin comment YouTube, pin comment TikTok, catatan label AI, credit terpakai.
-4. Tambah lessons, commit, push.
+5. Tambah lessons, commit, push.
 (Video panjang boleh cuma SendUserFile kalau owner minta.)
 
 ## D. Git & keamanan
