@@ -4,7 +4,8 @@
 With Telegram's "Save to Gallery" setting on, the video lands in the phone gallery by itself.
 
   TELEGRAM_BOT_TOKEN=... python3 tools/telegram_send.py video.mp4 --chat-file chat.txt
-  Optional env: CAPTION (under the video, max 1024 chars), TEXT (a follow-up message, e.g. titles and tags).
+  Optional env: CAPTION (under the video, max 1024 chars), TEXT (follow-up messages, e.g. titles and tags;
+  a line of '===' splits it into separate messages, one per item).
 
 The chat is found once from the bot's updates (the owner sends /start to the bot), then kept in --chat-file;
 a newly found chat also writes <chat-file>.new so the workflow knows to save it. TELEGRAM_CHAT_ID, if set, wins.
@@ -109,11 +110,14 @@ def main():
     if cap: fields['caption'] = cap
     r = call('sendVideo', fields, {'video': a.video}, timeout=600)
     print(f'- sent `{os.path.basename(a.video)}` ({os.path.getsize(a.video) / 1e6:.1f} MB) as message {r["message_id"]}')
-    text = os.environ.get('TEXT', '').strip()
-    while text:
-        part, text = text[:4000], text[4000:]
-        call('sendMessage', {'chat_id': chat, 'text': part, 'disable_web_page_preview': True})
-    if os.environ.get('TEXT', '').strip(): print('- sent the upload text')
+    # TEXT may hold several items split by a line of '===' (title, description, tags, captions...):
+    # each item goes as its own message, so on the phone each one copies on its own into the right text box.
+    items = [x.strip() for x in re.split(r'(?m)^\s*={3,}\s*$', os.environ.get('TEXT', '')) if x.strip()]
+    for text in items:
+        while text:
+            part, text = text[:4000], text[4000:]
+            call('sendMessage', {'chat_id': chat, 'text': part, 'disable_web_page_preview': True})
+    if items: print(f'- sent the upload text as {len(items)} message(s)')
 
 
 if __name__ == '__main__':
