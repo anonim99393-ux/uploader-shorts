@@ -78,6 +78,7 @@ under the right heading, and commit it.
   Stick-figure Explainer, reuse `assets/stick-character.js` (`dressed()`,
   `LOOKS`). Arms must start at the shirt's shoulders, not the spine.
 - **Deliver the upload text in code blocks** (one block each: YouTube title, description, tags, TikTok caption, each pin comment), so the user can copy each with one tap on the phone. Plain markdown text is hard to copy.
+- **Ending (owner rule, Dec 2026):** after the come-back CTA, always add "Jangan lupa like, komen, share, dan subscribe!" (voice + icons on screen). All four words are required.
 - **Every video ends with a come-back call to action**: one short line (voice
   + on screen) giving viewers a reason to return to the channel, tied to the
   topic, with the channel name "Gabut Produktif". Vary the wording.
@@ -314,3 +315,31 @@ under the right heading, and commit it.
 - 12 TTS lines = 553 credits. Render 2,016 frames with 3 workers ≈ 3.6 min.
 - Telegram: owner wants every upload text item as its **own message** (title separate from description, etc.). text.txt items split by a line `===`;
   first item = order list. telegram_send.py splits on it; telegram_queue.sh dispatches the workflow on the current branch if it's on origin.
+
+## 3 Trik Jarang Orang Tahu (Rhythm Game Show, 55 s, 30 fps, Dec 2026)
+- Game Show style fits a "3 tips" listicle: one round card per tip (RONDE n + topic, 1 s, jingle + flash), one set colour per round (sky stripes / pink dots / lime stripes / navy sunburst for the CTA). Cards cover the stage, so they also hide prop swaps.
+- Fresh container: `work/` is empty. A canvas film written from scratch (own `index.html` with `window.render`, `window.DUR`, `window.READY`) took ~40 min. That's quicker than learning the demo's SVG engine for a short.
+- `video.mjs` needs `window.DUR`. Without it, it stops with "window.DUR must be a positive number".
+- Never put a white flash on the cut at t=0: frame 1 (the hook) came out washed out. Characters must also stand in place at t=0, not drop in from the sky.
+- Dialer screen: white keys on a white screen were invisible. Make the phone background a function of the mode.
+- Hook stickers at the sides overlap the characters' raised arms. Keep the hook props in the centre column (x 370–710).
+- Fallen props (a battery tipped −90°) grow sideways: keep their centre ≤ 630 when the right character stands at x 885.
+- Synth music at ×0.32 sat only 2–4 dB under the voice. ×0.11 with ducking gave 11–13 dB under. Print the RMS per window every time.
+- scipy is not installed in a fresh container: `pip install scipy` before the mix.
+- 10 TTS lines = 341 credits. Render 1,650 frames with 4 workers = 62 s; CRF 21 gave 15 MB.
+
+## 3 Trik HP (Game Show series ep. 2, 54.5 s, Dec 2026)
+- A series episode from the previous film: copy `film/` and `mix.py`, then replace the `L=[...]` word list in timeline.py, the `// ---------- film ----------` block in index.html and the SFX block in mix.py. Together with stills, that took about 25 min.
+- Subtitle chunker: split into sentences first, then balance each sentence into ⌈len/25⌉ chunks. A greedy "4 words / 19 chars" split left orphans ("kali.", "Tap,") and joined pieces across sentences.
+- Chips with long labels ("Android: QUICK TAP") ran off the right edge. Put the platform in a small caption above the chip and keep the chip label ≤ 10 characters.
+- A wide prop (sofa 760 px) between the two characters covered their heads. Scale it to ≈0.74 around its centre so it fits x 300–780.
+- Hide the previous telop when a judgement word pops at a nearby height ("CEKREK!" under "TOMBOL RAHASIA!").
+- Facts to keep accurate: Back Tap = iPhone 8+/iOS 14+, Quick Tap = Pixel ("beberapa Android"), Find My Device is now **Find Hub**. Play Sound rings even on silent, but only if the phone is on and online.
+- 10 TTS lines = 339 credits.
+
+## 3 Trik Dapur (Game Show series ep. 3, 51 s, Dec 2026)
+- Series template held: copy the film, swap the word list, the film block and the SFX block, ~20 min plus 330 credits. Episodes cost 330–340 credits each.
+- Counters and cutting boards drawn wide (x 160–920) at y ≈ 860–960 cover the characters' heads. Any prop near head height (y 800–960) must stay within x 300–780.
+- Big diagrams (the tongue) scale ×0.78 around the centre so they clear both characters. Keep labels under the props ≤ 520 px wide.
+- Character-attached effects (tears, fire on the head) are cheap: compute the head y from the bean's hop (`ry − 272`) and draw them after the bean.
+- Peel reveal: stop drawing the cracks once the shell slides off, or the "peeled" egg still looks cracked.
