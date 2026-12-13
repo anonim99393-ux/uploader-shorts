@@ -266,3 +266,13 @@ under the right heading, and commit it.
 - Music-only sections get lost under a voice-ducked mix: add per-section music gains, then measure RMS per section.
 - CPU render (SwiftShader) 1080p30 ≈ 3.3 s/frame/worker; 8 min with 4 workers ≈ 2.9 h. Plan the time.
 - 8-min 1080p master ≈ 270 MB; Telegram bot limit is 50 MB, so long videos go via SendUserFile only (user's choice).
+
+## Bau Hujan (ipad-sketch, Tablet Sketch Explainer, vertical)
+- ipad-sketch vertical: one tall page (DW 1300 × DH 5300) with a gesture camera; offset subject placement by ~190/z so content isn't top-heavy.
+- The page buffer (DH) must cover the lowest mark (CTA card), or PEN throws a typed-array length error.
+- Composite ImageData cached per size leaked memory → render OOM ("Target crashed"). Keep ONE cached ImageData, use 3 workers.
+- Start the first title mark at t=-0.3 so frame 1 already shows the hook.
+- Caveat font: github.com raw gave 403; raw.githubusercontent.com works.
+- Synth music sat ~25 dB under the voice; gain ×2.4 brought it to ~-36 dB vs voice -23 dB. Measure per-section RMS.
+- loudnorm with TP -1 still gave -0.7 dBFS after AAC; use TP -2.
+- Subtitles in a paper chip, 74 px, y ≤ 1420 read well on phone.
