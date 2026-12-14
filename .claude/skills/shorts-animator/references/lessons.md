@@ -350,3 +350,10 @@ under the right heading, and commit it.
 - The CTA and the like/comment/share/subscribe ending stay, but the wording follows the topic (ask a specific question to get comments) and the placement and visuals change from video to video.
 - Vary the voice (two-character dialogue), the pacing and emotion, and the length (15–60 s).
 - Before each video, write down its format here so the rotation can be checked.
+
+## Format idea from the owner: "How is X built?" (Dec 2026)
+- The reference was a TikTok from another creator, 2 min, flat vector, about how giant bridges are built. Take **only the format** (no art, character, title or wording from it).
+- Flow: a hook question with the finished thing shown up front → a primitive version (logs) → fails (KRAK!) → a better material → still has limits (slow, weak) → new tech arrives step by step, with a small label chip for each stage → a challenge (rain, load) → the solution (dampers, sensors) → recap: what each part does → closing question "what should we take apart next?", which brings in comments and next-topic ideas.
+- Why it works: the same setting is built up gradually, so viewers keep watching to see it finished. Each stage is short (2–4 s). Fail moments keep the tension up.
+- Topic ideas: skyscraper, dam, tunnel under the sea, airplane, phone, road, house, ship. For Shorts aim for 50–60 s (fewer stages) and make the 2-min version a long video (watch hours count).
+- Gabut Produktif twist: Raka (orange hoodie) is the builder, and Raka 2027 can show up as the "engineer from the future". Pick a style from Lemo-Opuscar that has not been used yet, not flat vector like the reference.

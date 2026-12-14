@@ -24,7 +24,9 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - **Anti "konten massal" (biar aman review YPP):**
   - Maksimal 2–3 video/hari; jangan 2 video berturut-turut dengan format yang sama.
   - Gilir format: skit Raka, mitos vs fakta, tebak-tebakan, dialog Raka vs Raka 2027,
-    eksperimen "kalau X terjadi…", countdown "3 hal…". Catat format tiap video di lessons.md.
+    eksperimen "kalau X terjadi…", countdown "3 hal…", **"Gimana X dibangun?"**
+    (evolusi bertahap: versi sederhana → gagal → solusi lebih canggih → hasil raksasa; penonton
+    disapa "lu", Raka yang membangun; tutup dengan "bangunan/benda apa lagi yang mau kita bedah?"). Catat format tiap video di lessons.md.
   - CTA & ajakan like/komen/share/subscribe tetap wajib, tapi kalimat disesuaikan isi video
     (mis. pertanyaan spesifik buat komen), posisi/gaya visual divariasikan — bukan template.
   - Variasikan suara (sering pakai dialog 2 tokoh), tempo/emosi, dan durasi (15–60 detik).
