@@ -343,3 +343,13 @@ under the right heading, and commit it.
 - Big diagrams (the tongue) scale ×0.78 around the centre so they clear both characters. Keep labels under the props ≤ 520 px wide.
 - Character-attached effects (tears, fire on the head) are cheap: compute the head y from the bean's hop (`ry − 272`) and draw them after the bean.
 - Peel reveal: stop drawing the cracks once the shell slides off, or the "peeled" egg still looks cracked.
+
+## 3 Trik Musim Hujan (Game Show series ep. 4, 76.9 s, 30 fps, Dec 2026)
+- Fresh container again: no earlier film on disk. To keep the series quick, source now saved in `series/game-show/` (copy to work/<slug>/, film/src.html) (small text: src.html, timeline.py, mix.py; no media). Writing it from scratch took ~45 min.
+- Lemo-Opuscar fonts: link `/core/fonts/fonts.css` and use `Fredoka 700`. `video.mjs` with 4 workers rendered 2,306 frames in 74 s.
+- Caption chunker at 26 chars/chunk left orphans ("Tiga trik", "biar nggak"). Use ⌈len/40⌉ chunks per sentence and wrap to 2 lines at 880 px.
+- Characters ×1.15 around their feet cover the centre column above y ~560 at the sides. CTA icons must go in a 2×2 grid at x 440/640 (y 640/900), not in a row of 4.
+- Music at ×0.30 was only 5 dB under the voice; ×0.08 with ducking gave 7–10 dB under.
+- verify_short's contact sheet labelled a later frame as 00:00:00; check frame 0 with ffmpeg `select=eq(n\,0)` before trusting it.
+- `tiktok_queue.sh` → 404 on release `tiktok`: the TikTok account isn't connected yet (run tiktok-connect.yml). Skipped.
+- 12 TTS lines = 470 credits.
