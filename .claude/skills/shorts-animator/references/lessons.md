@@ -343,3 +343,14 @@ under the right heading, and commit it.
 - Big diagrams (the tongue) scale ×0.78 around the centre so they clear both characters. Keep labels under the props ≤ 520 px wide.
 - Character-attached effects (tears, fire on the head) are cheap: compute the head y from the bean's hop (`ry − 272`) and draw them after the bean.
 - Peel reveal: stop drawing the cracks once the shell slides off, or the "peeled" egg still looks cracked.
+
+## Batch 3 video sekaligus: HP Panas Mudik (Neon Tubes), Nasi Sisa (Paper Cut-out), Grup WA Keluarga (Comic Halftone) — Des 2026
+- Kit kanvas siap pakai sekarang ada di `templates/canvas-kit/` (lib.js: Raka rig berbaju + subtitle + endIcons, timeline.py, mix.py, plus film-*.js per gaya). `work/` hilang tiap container baru, jadi mulai dari kit ini: copy lib.js + index.html, tulis film.js saja. Satu kit, tiga gaya beda cukup dengan ganti `S.shape/S.line/S.sub/S.badge` (neon glow, kertas + bayangan + gerak "on twos", tinta tebal + halftone).
+- 3 video dalam satu sesi ≈ 2 jam, 978 credit (24 klip TTS). Baris yang sama persis ("Jangan lupa like, komen, share, dan subscribe!") cukup dibuat sekali dan dipakai ulang di video lain.
+- `creative_get_flow_run_status` maksimal 20 session_ids per panggilan; hasil besar disimpan ke file tool-results, sisanya ada inline. Simpan URL + `words` ke file segera.
+- Waktu kata dari TTS sudah cukup buat subtitle; STT dilewati (hemat ~100–150 credit) karena teks sama persis dengan naskah.
+- Judul baris 2 bisa kepanjangan ("JANGAN MAIN + NGECAS"): kecilkan font otomatis sampai lebar ≤ 940 px.
+- Teks CTA jangan ditaruh di kolom tokoh: taruh di sebelah kanan (x ≥ 440) atau di atas kepala.
+- loudnorm sekali jalan kasih −14.5 s/d −15.0 LUFS; tambah `volume=+0.5..1dB,alimiter=limit=0.79` lalu ukur ulang → −14.1, peak −1.2 dBFS.
+- Musik hasil synth: neon synthwave butuh gain ×1.7 biar ~12 dB di bawah suara; pluck/kertas dan komedi ×1.0–1.1 sudah 10–13 dB.
+- Release `tiktok` belum ada = akun TikTok belum disambung → langkah TikTok dilewati.
