@@ -343,3 +343,10 @@ under the right heading, and commit it.
 - Big diagrams (the tongue) scale ×0.78 around the centre so they clear both characters. Keep labels under the props ≤ 520 px wide.
 - Character-attached effects (tears, fire on the head) are cheap: compute the head y from the bean's hop (`ry − 272`) and draw them after the bean.
 - Peel reveal: stop drawing the cracks once the shell slides off, or the "peeled" egg still looks cracked.
+
+## Channel strategy: avoiding the "mass-produced" look (Dec 2026)
+- About 10 uploads a day were getting ±64 views each. Volume is not the bottleneck, and the same AI pattern at high volume risks a YPP rejection under the inauthentic-content policy even after the numbers are met.
+- From now on: 2–3 videos a day at most, and rotate formats (skit, myth vs fact, quiz, Raka vs Raka 2027 dialogue, "what if" experiment, countdown). Never run the same format twice in a row.
+- The CTA and the like/comment/share/subscribe ending stay, but the wording follows the topic (ask a specific question to get comments) and the placement and visuals change from video to video.
+- Vary the voice (two-character dialogue), the pacing and emotion, and the length (15–60 s).
+- Before each video, write down its format here so the rotation can be checked.

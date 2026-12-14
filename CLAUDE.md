@@ -21,6 +21,13 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - Hook muncul di detik pertama; tiap video **ditutup CTA ke "Gabut Produktif"** yang nyambung ke topik,
   **lalu ajakan "Jangan lupa like, komen, share, dan subscribe!"** (suara + teks di layar, ikon 👍💬↗🔔).
   Kalimat penutup boleh divariasikan sedikit, tapi keempatnya (like, komen, share, subscribe) wajib ada.
+- **Anti "konten massal" (biar aman review YPP):**
+  - Maksimal 2–3 video/hari; jangan 2 video berturut-turut dengan format yang sama.
+  - Gilir format: skit Raka, mitos vs fakta, tebak-tebakan, dialog Raka vs Raka 2027,
+    eksperimen "kalau X terjadi…", countdown "3 hal…". Catat format tiap video di lessons.md.
+  - CTA & ajakan like/komen/share/subscribe tetap wajib, tapi kalimat disesuaikan isi video
+    (mis. pertanyaan spesifik buat komen), posisi/gaya visual divariasikan — bukan template.
+  - Variasikan suara (sering pakai dialog 2 tokoh), tempo/emosi, dan durasi (15–60 detik).
 - Vertikal 1080x1920, subtitle besar di atas zona UI bawah (y < ~1440), −14 LUFS.
 - Musik & SFX dibuat di kode (gratis). Fakta dicek dulu dan sumber ditulis di deskripsi.
 - Cek wajib: `verify_short.py` lolos semua + lihat frame-nya sendiri sebelum bilang selesai.
