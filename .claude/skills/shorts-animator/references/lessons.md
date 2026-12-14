@@ -343,3 +343,12 @@ under the right heading, and commit it.
 - Big diagrams (the tongue) scale ×0.78 around the centre so they clear both characters. Keep labels under the props ≤ 520 px wide.
 - Character-attached effects (tears, fire on the head) are cheap: compute the head y from the bean's hop (`ry − 272`) and draw them after the bean.
 - Peel reveal: stop drawing the cracks once the shell slides off, or the "peeled" egg still looks cracked.
+
+## Gimana Kertas Dibuat? (Assembly-Line Diagram, 84.5 s, 30 fps, Dec 2026) — seri "Gimana X Dibuat?"
+- Assembly-Line Diagram cocok untuk "cara pembuatan": siluet vertikal (batang pohon) berisi ruangan bertingkat, 1 stasiun per tahap, kamera turun per lantai (SH 1400 px per stasiun, ruangan y 330–1200, tiket subtitle y ~1300). Ditulis dari nol di canvas tanpa engine demo: ~45 menit.
+- Font gaya (Big Shoulders Display + Archivo) diambil dari raw.githubusercontent.com/google/fonts (`ofl/bigshouldersdisplay`, `ofl/archivo`).
+- Benda yang jalan di belt (kayu) harus di-clip ke dalam ruangan, kalau tidak nongol di dinding/kolom sebelah.
+- Pull-back seluruh pabrik di z 0.36 bikin kolom terlalu sempit; z 0.5 sambil menyapu dari stasiun terakhir ke pertama ("perjalanan dari pohon") lebih terbaca.
+- Baris ikon like/komen/share/subscribe ditaruh di bawah (y ~1000–1200), bukan di tengah, supaya tidak menutup muka Raka.
+- Kata-kata TTS dari status ElevenLabs cukup untuk subtitle; STT tidak dipakai. 12 baris = 569 credit.
+- TikTok: release `tiktok` belum ada (404) → akun TikTok belum disambung, langkah TikTok dilewati.
