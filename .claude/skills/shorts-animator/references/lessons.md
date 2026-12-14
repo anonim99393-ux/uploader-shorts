@@ -357,3 +357,15 @@ under the right heading, and commit it.
 - Why it works: the same setting is built up gradually, so viewers keep watching to see it finished. Each stage is short (2–4 s). Fail moments keep the tension up.
 - Topic ideas: skyscraper, dam, tunnel under the sea, airplane, phone, road, house, ship. For Shorts aim for 50–60 s (fewer stages) and make the 2-min version a long video (watch hours count).
 - Gabut Produktif twist: Raka (orange hoodie) is the builder, and Raka 2027 can show up as the "engineer from the future". Pick a style from Lemo-Opuscar that has not been used yet, not flat vector like the reference.
+
+## Gimana Bendungan Raksasa Dibangun? (Isometric Picture Book, format "Gimana X dibangun?", 59.8 s, 30 fps, Dec 2026)
+- Format: "Gimana X dibangun?" (episode 1). Style: Isometric Picture Book, used for the first time. Raka: orange hoodie. Raka 2027: teal hoodie + red headband, both seen from behind, as the style requires.
+- A canvas film written from scratch in ~45 min. Helpers: `P(x,y,z)` iso projection with a camera {fx,fy,fz,s,cy}, `box()` with three tones (top/+y/+x), and a `state(t)` that returns the build progress at any moment. Every stage is drawn from that, so the hook (the finished dam) reuses the final state for free.
+- Cut-away: the near bank is left out, so the y = +YW plane shows the section (dam trapezoid, soil/rock layers, grout curtain, cooling pipes, pressure arrows). This makes construction stages very readable.
+- Floor type anchored in world coordinates kept running off the frame. Anchor it in **screen coordinates** (around 640–800, 440–520) and cap the projected width at ≤ 560 px. Floor type is drawn before the canyon, so the dam covers it: keep it on the upper-right bank.
+- People on the far bank went off the top of the frame (behind the step chip) in the close-up shots. Move them near the dam (x ≈ 4–14) for zoomed cameras.
+- A stat card ("125 th") and floor type with the same number are redundant: pick one.
+- The verify sheet's timestamps were about 2 s off from the real frames. Check exact frames with `select='eq(n,N)'`.
+- The TikTok step was skipped: the `tiktok` release doesn't exist yet, so the account isn't connected. Telegram worked (dispatch is allowed even though GET actions/variables gets 403).
+- 11 TTS lines (9 Pratama, 2 Arya) = 438 credits. Render: 1,794 frames with 4 workers = 51 s; CRF 21 gave 9.4 MB.
+- Facts: the Hoover Dam was poured in blocks with cold-water pipes inside. A single pour would have needed about 125 years to cool (USBR). Diversion tunnel + cofferdam first, digging down to bedrock, grout curtain; gravity dams are wide at the base because water pressure rises with depth.
