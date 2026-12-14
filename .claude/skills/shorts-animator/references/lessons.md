@@ -353,3 +353,12 @@ under the right heading, and commit it.
 - verify_short's contact sheet labelled a later frame as 00:00:00; check frame 0 with ffmpeg `select=eq(n\,0)` before trusting it.
 - `tiktok_queue.sh` → 404 on release `tiktok`: the TikTok account isn't connected yet (run tiktok-connect.yml). Skipped.
 - 12 TTS lines = 470 credits.
+
+## Payung Ajaib (Crayon Picture Book, 60.3 s, 24 fps, Dec 2026) — first story cartoon
+- Owner asked for a story cartoon "like a reel" (Instagram link). instagram.com is blocked here: say so, ask what it looks like, and offer an original story meanwhile.
+- 3 voices from the library, no voice design: narrator Sakti `GxAvlmKY3bJOEnkjjXy9`, Raka Andrilogy `kUref9v5w8THFTYYPwQI`, Nenek Aya `7VAl75blhtcpYyFkVPFm`. Mixing voices costs nothing extra. 12 lines = 284 credits. Voice design always costs credits (3 previews per call); the owner said no.
+- Crayon look in plain Canvas 2D (no shader): hatch-fill clipped polygons + jittered double outline, boil seed = floor(t*12), then `destination-out` a precomputed paper-tooth alpha canvas over the art layer so wax skips the valleys. One multiply wash (blue rain sky) that recedes for the rainbow. Source: `series/crayon-story/`.
+- Fonts: Patrick Hand + Gaegu downloaded from fonts.googleapis.com/fonts.gstatic.com (allowed hosts) into film/fonts.
+- Subtitle colour per speaker (narrator indigo, Raka orange, Nenek teal) reads well without names.
+- Draw the rainbow/sun **before** the characters (first pass covered them). Base zoom 1.2 for the story: at zoom 1 everything sat small in the top half.
+- Crayon boil + grain made a 73 MB file at CRF 22. Re-encode with `-crf 24 -maxrate 5M -bufsize 10M` → 38 MB (Telegram limit 50 MB).
