@@ -48,6 +48,15 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - Kerja di branch `claude/...` sesi; PR hanya kalau diminta. Jangan tulis ID model di commit/artefak.
 
 ## E. Skill animasi tambahan
-- `vendor/claude-animation-skills` (artemnovitckii) di-link ke `.claude/skills/` (ps2, sims, roblox, vox, kurzgesagt, low-poly, dll.).
+- `vendor/claude-animation-skills` (artemnovitckii) di-link ke `.claude/skills/` (ps2, sims, roblox, minecraft, vox,
+  kurzgesagt, low-poly, anthropic, dan-koe, stick-figure, zach-3d-films, map-route, breakdown, graph, minimalistic-graphics).
   Di container baru jalankan dulu `bash tools/setup_animation_skills.sh`. Output skill ini tanpa suara —
-  narasi/musik/SFX tetap lewat alur shorts-animator. Hindari meniru karakter/judul game/merek aslinya.
+  narasi/musik/SFX tetap lewat alur shorts-animator.
+- **Wajib dipakai bergiliran** bareng Lemo-Opuscar biar channel nggak itu-itu doang. Gaya game/merek (PS2, Sims,
+  Roblox, Minecraft, Kurzgesagt, Vox, Zack D.) **boleh dipakai sebagai gaya visual** asal: tokohnya tetap Raka/Raka 2027
+  (hoodie berwarna), tanpa logo, nama game, karakter, HUD bertuliskan judul asli, atau teks seperti "MISSION PASSED"/
+  "Sims" — ganti dengan teks sendiri (mis. "MISI BERES!").
+- **Campur gaya dalam satu video**: tiap video pakai 2–3 gaya yang nyambung ke isi (mis. hook gaya game PS2 → penjelasan
+  gaya kertas kolase → angka pakai graph → CTA). Transisi antar gaya dibuat jelas (whip/glitch/sobek kertas).
+- Catat kombinasi gaya tiap video di `references/lessons.md`; video berikutnya jangan pakai kombinasi yang sama
+  dan gaya pembuka harus beda dari video sebelumnya.
