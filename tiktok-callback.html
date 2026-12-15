@@ -58,7 +58,7 @@ if (q.get('error')) {
     localStorage.setItem('tiktokClientKey', key);
     const st = crypto.getRandomValues(new Uint32Array(2)).join('');
     location.href = 'https://www.tiktok.com/v2/auth/authorize/?' + new URLSearchParams({
-      client_key: key, scope: 'user.info.basic,video.upload,video.publish', response_type: 'code', redirect_uri: REDIRECT, state: st });
+      client_key: key, scope: 'user.info.basic,video.upload,video.publish', response_type: 'code', redirect_uri: REDIRECT, disable_auto_auth: '1', state: st });
   };
 }
 </script>
