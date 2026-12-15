@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch the token, the video and its caption
         run: |
+          VIDEO=$(printf '%s' "$VIDEO" | LC_ALL=C tr -cd 'A-Za-z0-9._-')   # drop spaces and invisible characters pasted along
+          echo "VIDEO=$VIDEO" >> "$GITHUB_ENV"
           case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
           cd "$RUNNER_TEMP"
           gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc
