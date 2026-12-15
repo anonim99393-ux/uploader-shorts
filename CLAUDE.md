@@ -56,7 +56,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
   Roblox, Minecraft, Kurzgesagt, Vox, Zack D.) **boleh dipakai sebagai gaya visual** asal: tokohnya tetap Raka/Raka 2027
   (hoodie berwarna), tanpa logo, nama game, karakter, HUD bertuliskan judul asli, atau teks seperti "MISSION PASSED"/
   "Sims" — ganti dengan teks sendiri (mis. "MISI BERES!").
-- **Campur gaya dalam satu video**: tiap video pakai 2–3 gaya yang nyambung ke isi (mis. hook gaya game PS2 → penjelasan
-  gaya kertas kolase → angka pakai graph → CTA). Transisi antar gaya dibuat jelas (whip/glitch/sobek kertas).
-- Catat kombinasi gaya tiap video di `references/lessons.md`; video berikutnya jangan pakai kombinasi yang sama
-  dan gaya pembuka harus beda dari video sebelumnya.
+- **Satu video = satu gaya.** Tiap video pilih SATU gaya saja (dari animation-skills atau Lemo-Opuscar) yang paling cocok
+  sama topiknya. Jangan campur beberapa gaya dalam satu video.
+- Catat gaya tiap video di `references/lessons.md`; video berikutnya harus pakai gaya yang beda dari video sebelumnya
+  (rotasi, biar channel nggak itu-itu doang).
