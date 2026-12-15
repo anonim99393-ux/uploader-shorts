@@ -343,3 +343,11 @@ under the right heading, and commit it.
 - Big diagrams (the tongue) scale ×0.78 around the centre so they clear both characters. Keep labels under the props ≤ 520 px wide.
 - Character-attached effects (tears, fire on the head) are cheap: compute the head y from the bean's hop (`ry − 272`) and draw them after the bean.
 - Peel reveal: stop drawing the cracks once the shell slides off, or the "peeled" egg still looks cracked.
+
+## 4 Fakta Random (campur gaya animation-skills, 64.8 s, Dec 2026)
+- Kombinasi gaya: kurzgesagt (hook) → graph gelap → breakdown 3D → low-poly → minecraft + end card. Jangan ulang kombinasi/pembuka ini.
+- Klip 3D (WebGL) di container tanpa GPU lambat: breakdown/low-poly/minecraft ~7 menit tiap klip kalau 4 dirender paralel. Vox (meja kertas, shader berat) >30 menit dan kena batas background → gagal. Render 3D maksimal 2 paralel, timeout panjang, dan hindari vox kecuali ada waktu; gaya 2D (graph, kurzgesagt, dan-koe, minimalistic) jadi dalam ~10 detik.
+- Klip skill cuma ~4–5 detik: pakai klipnya untuk baris pertama tiap fakta, lalu frame terakhir (`ffmpeg -sseof`) sebagai scene image zoom untuk baris penjelas. Klip 4,5 dtk menutupi ~15 dtk narasi.
+- Teks bawaan klip (caption low-poly di y≈1300, Moon label kurz y≈1340) bentrok dengan subtitle (margin_v 560). Isi `lines` kosong/pendek di spec, atau hapus pakai `delogo`.
+- Ikon 👍💬↗🔔 untuk end card: `npm pack emoji-datasource-twitter` → PNG di img/twitter/64 (1f44d, 1f4ac, 2197-fe0f, 1f514). Container tidak punya font emoji.
+- 10 baris TTS = 423 credit. scipy perlu `pip install scipy` dulu.
