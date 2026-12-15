@@ -46,3 +46,8 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
   GitHub secrets; key lain lewat secret environment (form aman).
 - `output/` dan `work/` tidak di-commit (media besar).
 - Kerja di branch `claude/...` sesi; PR hanya kalau diminta. Jangan tulis ID model di commit/artefak.
+
+## E. Skill animasi tambahan
+- `vendor/claude-animation-skills` (artemnovitckii) di-link ke `.claude/skills/` (ps2, sims, roblox, vox, kurzgesagt, low-poly, dll.).
+  Di container baru jalankan dulu `bash tools/setup_animation_skills.sh`. Output skill ini tanpa suara —
+  narasi/musik/SFX tetap lewat alur shorts-animator. Hindari meniru karakter/judul game/merek aslinya.
