@@ -343,3 +343,13 @@ under the right heading, and commit it.
 - Big diagrams (the tongue) scale ×0.78 around the centre so they clear both characters. Keep labels under the props ≤ 520 px wide.
 - Character-attached effects (tears, fire on the head) are cheap: compute the head y from the bean's hop (`ry − 272`) and draw them after the bean.
 - Peel reveal: stop drawing the cracks once the shell slides off, or the "peeled" egg still looks cracked.
+
+## Suara di Rekaman (Risograph Print, 78 s, 24 fps, Dec 2026)
+- **Keep a topic list.** The owner had already covered every idea of a first pitch (petir, kembang api, resolusi, listrik statis, Geminid, trik musim hujan) and `work/` is empty in a fresh container. Topics done so far: kulkas, Geminid, tanam cabai, sisa dapur, pupuk, kompos, gajian bokek, trik diskon, jemuran, HP kena hujan, sepatu basah, DBD, liburan akhir tahun, resolusi 2027, perihelion, solstis, bau hujan, jari keriput, kucing kotak, 3 trik (umum/HP/dapur), suara di rekaman. Add each new one here and check this list before pitching. Ask the owner for anything off-list.
+- Risograph vertical: copy `riso.js` + `draw.js` from the demo, set `W, H = 1080, 1920` in draw.js, write one `main.js` with `window.render/DUR/READY`. Plates: teal `#00838A` / fluoro orange `#FF7477` / yellow `#FFE800`. Raka hoodie = orange+yellow solid, Raka 2027 = teal (+.25 yellow), headband = orange + .45 teal. Fonts: `tools/fonts.sh` from the demo (raw.githubusercontent works).
+- Layout that worked: title top-left y 200–420 (Jost 76 + Bricolage ≤150 with an orange overprint double-hit, auto-fit to 920 px), art y 560–1240, paper-knockout subtitle strip with bottom at y 1425 (Jost 700 64 px, speaker-colour tab), teal halftone floor below.
+- Halftone + boiling grain is heavy: CRF 21 gave 135 MB for 78 s. Two-pass at 4.3 Mbit/s (`-preset slow`) gave 43.8 MB and still looks clean. Plan a bitrate, not a CRF, for this style.
+- Render speed: the WebGL print shader at 1080×1920 took 7 min for 1,880 frames with 4 workers (≈0.9 s/frame/worker). Slower than plain canvas styles.
+- Labels next to a profile head: right-align at x ≤ 1020 (left-aligned "TULANG TENGKORAK" from x 700 ran off frame). Labels near the throat/shoulders sit in the vibration rings; put them above the head.
+- Ending icons in a row at y ≈ 640 collide with raised waving arms. Drop the wave in the like/subscribe beat.
+- Two-colour mix check: music ×0.11 sat 23 dB under the voice; ×0.3 with ducking gave ~15 dB under. 13 TTS lines = 517 credits (usage endpoint lagged and still showed the old count right after).
