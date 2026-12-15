@@ -1,21 +1,29 @@
 #!/bin/sh
-# Queue a finished video for TikTok: put it (and its caption) on the "tiktok" release, then start a workflow.
+# Queue a finished video for TikTok: put it (and its caption) on the temporary "tt-queue" branch, then start a workflow,
+# which sends it and takes it off the branch (the branch is deleted once it is empty).
 #   sh tools/tiktok_queue.sh output/some-video.mp4 caption.txt   -> posts it directly (tiktok-post.yml)
 #   sh tools/tiktok_queue.sh output/some-video.mp4                -> sends it to the TikTok inbox as a draft (tiktok-draft.yml)
+# NO_RUN=1: only queue it; the owner starts the workflow by hand (e.g. to record a demo).
+# REF: the branch whose workflow + scripts run (default: the current branch if it is on origin, else main).
 set -e
 F="$1"; C="$2"; [ -f "$F" ] || { echo "usage: $0 video.mp4 [caption.txt]" >&2; exit 1; }
 [ -z "$C" ] || [ -f "$C" ] || { echo "caption file $C not found" >&2; exit 1; }
 R=${REPO:-anonim99393-ux/uploader-shorts}; N=$(basename "$F")
 case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - only" >&2; exit 1;; esac
-ID=$(gh api "repos/$R/releases/tags/tiktok" --jq .id)   # the release is created by the connect workflow
-put() {   # put FILE NAME TYPE: replace any asset of that name
-  for A in $(gh api "repos/$R/releases/$ID/assets?per_page=100" --jq ".[] | select(.name==\"$2\") | .id"); do
-    gh api -X DELETE "repos/$R/releases/assets/$A"; done
-  gh api -X POST "https://uploads.github.com/repos/$R/releases/$ID/assets?name=$2" -H "Content-Type: $3" --input "$1" --jq '"uploaded " + .name'
-}
-put "$F" "$N" video/mp4
+# Build a commit on top of tt-queue (or a new root commit) that adds queue/<name>, without touching the work tree.
+IDX=$(mktemp); rm -f "$IDX"; export GIT_INDEX_FILE="$IDX"
+if git fetch -q --depth 1 origin tt-queue 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+git update-index --add --cacheinfo "100644,$(git hash-object -w "$F"),queue/$N"
 if [ -n "$C" ]; then
-  put "$C" "$N.caption.txt" "text/plain; charset=utf-8"; W=tiktok-post.yml
+  git update-index --add --cacheinfo "100644,$(git hash-object -w "$C"),queue/$N.caption.txt"; W=tiktok-post.yml
 else W=tiktok-draft.yml; fi
-gh api -X POST "repos/$R/actions/workflows/$W/dispatches" -f ref=main -f "inputs[video]=$N"
+T=$(git write-tree); rm -f "$IDX"; unset GIT_INDEX_FILE
+CM=$(git commit-tree "$T" ${P:+-p "$P"} -m "Queue $N for TikTok")
+git push -q origin "$CM:refs/heads/tt-queue"
+echo "uploaded $N to tt-queue"
+[ -z "$NO_RUN" ] || { echo "not started: run https://github.com/$R/actions/workflows/$W with video $N"; exit 0; }
+REF=${REF:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null)}
+git ls-remote --exit-code -q origin "refs/heads/$REF" >/dev/null 2>&1 || REF=main
+python3 -c 'import json,sys; print(json.dumps({"ref": sys.argv[2], "inputs": {"video": sys.argv[1]}}))' "$N" "$REF" \
+  | gh api -X POST "repos/$R/actions/workflows/$W/dispatches" -H "Content-Type: application/json" --input -
 echo "queued $N -> https://github.com/$R/actions/workflows/$W"
