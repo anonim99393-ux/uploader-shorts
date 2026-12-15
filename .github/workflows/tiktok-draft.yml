@@ -1,10 +1,10 @@
 name: TikTok - send video to drafts
-# Sends one video from the "tiktok" release to the owner's TikTok inbox (draft); the owner adds the caption and posts it in the app.
+# Sends one video from the temporary "tt-queue" branch to the owner's TikTok inbox (draft); the owner adds the caption and posts it in the app.
 on:
   workflow_dispatch:
     inputs:
       video:
-        description: 'Nama file video di release "tiktok" (contoh: sepatu-basah-shorts.mp4)'
+        description: 'Nama file video di branch "tt-queue" (folder queue/) (contoh: sepatu-basah-shorts.mp4)'
         required: true
 permissions:
   contents: write
@@ -26,7 +26,9 @@ jobs:
         run: |
           case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
           cd "$RUNNER_TEMP"
-          gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc -p "$VIDEO"
+          gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc
+          git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin tt-queue
+          git -C "$GITHUB_WORKSPACE" show "FETCH_HEAD:queue/$VIDEO" > "$VIDEO"
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in token.enc -out tok.json
       - name: Send to TikTok drafts
         run: python3 tools/tiktok_upload.py draft "$RUNNER_TEMP/$VIDEO" --token-file "$RUNNER_TEMP/tok.json" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -40,4 +42,14 @@ jobs:
           gh release upload tiktok token.enc --clobber -R "$GITHUB_REPOSITORY"
       - name: Take the sent video off the queue
         if: success()
-        run: gh release delete-asset tiktok "$VIDEO" -y -R "$GITHUB_REPOSITORY"
+        run: |
+          git fetch -q --depth 1 origin tt-queue
+          if [ -z "$(git ls-tree --name-only FETCH_HEAD queue/ | grep -vxF -e "queue/$VIDEO" -e "queue/$VIDEO.caption.txt")" ]; then
+            git push -q origin --delete tt-queue
+          else
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
+            git read-tree FETCH_HEAD && git update-index --force-remove "queue/$VIDEO" "queue/$VIDEO.caption.txt"
+            T=$(git write-tree)
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p FETCH_HEAD -m "Sent $VIDEO")
+            git push -q origin "$C:refs/heads/tt-queue"
+          fi
