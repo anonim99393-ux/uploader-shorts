@@ -343,3 +343,13 @@ under the right heading, and commit it.
 - Big diagrams (the tongue) scale ×0.78 around the centre so they clear both characters. Keep labels under the props ≤ 520 px wide.
 - Character-attached effects (tears, fire on the head) are cheap: compute the head y from the bean's hop (`ry − 272`) and draw them after the bean.
 - Peel reveal: stop drawing the cracks once the shell slides off, or the "peeled" egg still looks cracked.
+
+## Makan atau Sarjana? (Risograph Print, 61 s, 30 fps, Dec 2026)
+- News-reaction topic (a President's viral quote): check the news first (date, place, exact words, context), show the quote only as on-screen text with "— name, date", add a small "Kutipan dari pemberitaan media · ilustrasi" line, never imitate the person's voice or likeness, keep the tone neutral (explain the context and the criticism, don't mock), and put the news links in the description.
+- Risograph from scratch in Canvas2D (no demo needed, ~45 min): three plate canvases (orange / teal / red) whose alpha is ink density; each shape knocks out all plates and then fills its spec `[o,t,r]`. A per-pixel print pass does halftone (cosine spot, 7.5 px, angles 15/45/75), grain, pinholes, a feed streak, misregistration jittered on twos, and multiplies onto warm paper. Dark ink = teal + red overprint. Rendering 1,830 frames with 4 workers took 193 s.
+- Hoodie colours map straight onto the inks (Raka = orange plate, Raka 2027 = teal, headband = red), so the characters stay colourful within a three-ink style.
+- Header lines with a highlight block need extra space above them (≈0.32 × size), or the block covers the smaller line above ("KONTEKSNYA:" over "PANGAN").
+- A prop that falls from a head must land flat on the floor, not end up rotated 90°. On its side it read as a black glitch beside the body.
+- Prop rows between two busts: keep their bottoms ≤ y 850 and labels ≤ y 815 when the heads sit around y 975. Labels at y 900 went behind the heads.
+- Mix: compressor + limiter before a two-pass linear loudnorm. Linear loudnorm alone stopped at −15.8 LUFS (TP-limited), so add the last dB with `volume`. Music ×0.25 sat 12–15 dB under the voice.
+- 11 TTS lines = 375 credits. The account had only ~1,330 credits left at the start: check the balance before planning a long script.
