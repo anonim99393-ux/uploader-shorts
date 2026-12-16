@@ -363,3 +363,11 @@ under the right heading, and commit it.
 - Balance scale: compute both pan positions first and draw the beam between them; rotating the beam separately had the heavy side going *up*.
 - Jumping character: the jump height + raised arms reach ~y 350; keep the title above y 260 in that shot.
 - Music synth ×0.14 with ducking = 12–13 dB under the voice. Two-pass linear loudnorm landed at −15.2; +1.2 dB `volume` + limiter → −14.0.
+
+## Bulan Hilang (Colored-Pencil look in Canvas2D, 55.5 s, 30 fps, Dec 2026)
+- "3 hal" + "nomor 3 paling serem" in the hook = a countdown that holds viewers to the end. 8 lines = 366 credits; the account is now at ~240 credits — next video needs the monthly reset or a top-up.
+- Pencil look without three.js: draw flat fills into canvas A and outlines/text into canvas L. Composite: paper → A multiply at .55 → (A masked by a precomputed white hatch-stroke canvas, destination-in) multiply twice → L → paper multiply .6. Three hatch masks swapped at 12 fps = boil. 4,200 patches per mask; 1,500 left camouflage-like gaps.
+- Anything drawn with `sh()` (fills to A) inside a transform applied only to L lands in the wrong place (the fire icon vanished). Draw icons inside an L-only transform with L fills.
+- A meter bar drawn on A under a tag box on L gets hidden by the tag. Draw UI bars on L.
+- Boiling hatch at 30 fps made a 131 MB file. Re-encode `-crf 30 -preset slow -tune grain` → 45.8 MB, still clean (under the Telegram 50 MB limit). Next time: boil at 8 fps or fewer hatch strokes on big backgrounds.
+- Caveat font: raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf. Caveat bold 74 px on a cream tag reads well as subtitles.
