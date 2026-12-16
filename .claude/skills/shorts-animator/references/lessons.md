@@ -353,3 +353,13 @@ under the right heading, and commit it.
 - Prop rows between two busts: keep their bottoms ≤ y 850 and labels ≤ y 815 when the heads sit around y 975. Labels at y 900 went behind the heads.
 - Mix: compressor + limiter before a two-pass linear loudnorm. Linear loudnorm alone stopped at −15.8 LUFS (TP-limited), so add the last dB with `volume`. Music ×0.25 sat 12–15 dB under the voice.
 - 11 TTS lines = 375 credits. The account had only ~1,330 credits left at the start: check the balance before planning a long script.
+
+## Kalau 8 Miliar Orang Lompat (Scale Zoom Explainer / flat-space-explainer, 52.5 s, 30 fps, Dec 2026)
+- Retention format: a "what if" question as the hook + "tonton sampai habis, jawabannya bikin kaget" in line 1, the answer held back to ~30 s, then a joke twist ("yang kerasa cuma gedebuknya") before the CTA. Keep it ~50 s.
+- Credits were low (955 left). 8 short lines = 348 credits (~1 credit per character). Remaining after: ~607 — warn the owner before the next video.
+- Flat Scale Zoom in Canvas2D from scratch (~30 min): night ground, `shadedCirc` (one shade step), `halo` (two hard rings), next-stop `ring`, `rise` (word rises through a clip), a circle-wipe "through the ring" between scenes (0.45 s, yellow edge), corner readout "LEBAR PANDANG". Render 1,575 frames / 4 workers = 40 s; 5 MB at CRF 21.
+- Jost font: raw.githubusercontent.com/google/fonts/main/ofl/jost/Jost%5Bwght%5D.ttf.
+- Raka's hood drawn as a full circle behind the lower head read as an orange beard. Put the hood circle behind the top of the head and add a small collar ellipse at the neck.
+- Balance scale: compute both pan positions first and draw the beam between them; rotating the beam separately had the heavy side going *up*.
+- Jumping character: the jump height + raised arms reach ~y 350; keep the title above y 260 in that shot.
+- Music synth ×0.14 with ducking = 12–13 dB under the voice. Two-pass linear loudnorm landed at −15.2; +1.2 dB `volume` + limiter → −14.0.
