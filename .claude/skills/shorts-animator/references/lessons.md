@@ -371,3 +371,12 @@ under the right heading, and commit it.
 - A meter bar drawn on A under a tag box on L gets hidden by the tag. Draw UI bars on L.
 - Boiling hatch at 30 fps made a 131 MB file. Re-encode `-crf 30 -preset slow -tune grain` → 45.8 MB, still clean (under the Telegram 50 MB limit). Next time: boil at 8 fps or fewer hatch strokes on big backgrounds.
 - Caveat font: raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf. Caveat bold 74 px on a cream tag reads well as subtitles.
+
+## Lubang Tembus Bumi (Blueprint look in Canvas2D, 29 s, 30 fps, Dec 2026)
+- A low-credit Short works: 5 lines = 194 credits for a 29 s video. Keep the hook as three short sentences ("Lubang tembus Bumi dari Jakarta. Lu lompat. Berapa lama?") and end on a twist that makes viewers rewatch ("bolak-balik selamanya").
+- Blueprint from scratch (~25 min): blue ground + 40/200 px grid, double title-block frame, a scale note in the corner, white draw-on arcs/lines, dimension line, info boxes (timer + speedometer) driven by one physics value (simple harmonic fall: p = (1−cos πφ)/2, v = v_max·sin πφ).
+- Reuse the flat Raka rig from an earlier film by extracting `function raka … x.restore();}` with sed plus its colour table. Rotate it by π for a head-down fall.
+- Every element of the hook (hole, pins, layers, question) must be fully drawn at t = 0. A "draw-on" intro left frame 1 nearly empty.
+- Keep counters consistent with the narration: say "± 40 menit" and count to 40, not the model's 42 (explain the 38–42 range in the description).
+- Labels under a bottom pin collide with info boxes. Put the pin label centred under the pin, between the boxes.
+- Mix landed at −13.4; a −0.6 dB `volume` pass (video copy) fixed it to −14.0.
