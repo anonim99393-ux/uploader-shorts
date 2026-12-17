@@ -10,10 +10,11 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - Belajar dari kesalahan: tiap selesai video, tambahkan pelajaran baru ke `references/lessons.md`.
 
 ## B. Produksi video
-- ElevenLabs **hanya** untuk TTS dan STT. Tidak boleh image/video/musik/SFX ElevenLabs (mahal).
-  Cek `account_get_usage` sebelum dan sesudah, laporkan selisih credit.
-- Suara: Raka = Pratama `q8qwd1jY2jS3AWOBeq25`; Raka 2027 = Arya `FL4swkpmqEDckTPKFxHV`;
-  model `eleven_v4`, `generations_count` 1, angka ditulis seperti diucapkan.
+- TTS dan STT pakai **Gemini** (host `generativelanguage.googleapis.com`, sudah tersambung lewat proxy), **bukan ElevenLabs lagi**
+  (owner minta 17 Des 2026, langganan ElevenLabs mau dibatalkan). TTS: `gemini-2.5-flash-preview-tts`; STT: `gemini-3.5-flash-lite`.
+  Jalankan per kalimat satu-satu (paralel kena 429). Tidak ada image/video/musik/SFX AI berbayar.
+- Suara: Raka = Gemini "Puck" (disetujui owner). Raka 2027 = pilih suara Gemini lain yang lebih berat/santai, sebut di laporan.
+  Satu file per kalimat, angka ditulis seperti diucapkan.
 - Animasi dibuat dengan kode pakai Lemo-Opuscar. Claude yang pilih gaya, dan gaya harus
   **beda-beda** antar video (cek lessons.md gaya apa yang sudah dipakai). Hindari gaya ✦.
 - Tokoh pakai baju dan **berwarna**: Raka = hoodie oranye; Raka 2027 = hoodie teal + ikat kepala merah.
