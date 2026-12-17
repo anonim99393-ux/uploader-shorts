@@ -353,3 +353,8 @@ under the right heading, and commit it.
 - Prop rows between two busts: keep their bottoms ≤ y 850 and labels ≤ y 815 when the heads sit around y 975. Labels at y 900 went behind the heads.
 - Mix: compressor + limiter before a two-pass linear loudnorm. Linear loudnorm alone stopped at −15.8 LUFS (TP-limited), so add the last dB with `volume`. Music ×0.25 sat 12–15 dB under the voice.
 - 11 TTS lines = 375 credits. The account had only ~1,330 credits left at the start: check the balance before planning a long script.
+
+## Gemini TTS (2026-12-17)
+- ElevenLabs credit ran out; voice switched to Gemini TTS (`tools/gemini_tts.py`, model gemini-3.8-flash-tts; gemini-2.5-flash is gone for new users).
+- Style direction written in Indonesian gets read aloud. Use an English prefix: `Say in a <style> tone, in Indonesian: <text>`. systemInstruction is rejected (400).
+- Raka = Puck, Raka 2027 = Orus. Gemini STT gives text only, no word timings.
