@@ -382,3 +382,10 @@ under the right heading, and commit it.
 - Fact sites (NASA, ESA, Wikipedia) are blocked here; WebSearch works for checking. Gemini google_search grounding hit 429.
 - Long render: 14,153 frames, 4 workers, 8 min. CRF 23 = 73 MB (over Telegram 50 MB) → CRF 28 + `-tune animation` = 40 MB. verify_short.py flags 16:9 as a resolution fail; that's expected for long-form.
 - TikTok failed again with `unaudited_client_can_only_post_to_private_accounts` although it posted an hour earlier: the account was public again. Check privacy before posting.
+
+## Bawang (Chalkboard, Canvas2D, 48 s, Dec 2026)
+- One request with gemini-3.1-flash-tts-preview for all 10 lines: clean, hook 4.5 s, STT of the whole chunk matched word for word. 3.1 is a good default when 3.8-flash is out of quota.
+- Chalkboard from scratch (~30 min): draw chalk on an ink canvas (2 jittered passes, dash-offset draw-on), then knock out specks with a `destination-out` noise pattern shifted on twos; board = green slate + soft smudges + chalk tray. Caveat font via raw.githubusercontent works for handwriting. 1,462 frames in 44 s.
+- Fact check changed the script: "chill the onion" is contested (Cornell 2025 found chilled onions spray *more* droplets); the supported tips are a sharp knife + slow cuts. Search before writing tips.
+- Gas wisps rising through a label made it unreadable: stop the effect before the label writes on.
+- finish.sh's +1.1 dB landed at −13.2 LUFS on a louder voice track; measure, then trim with `volume` to −14.0.
