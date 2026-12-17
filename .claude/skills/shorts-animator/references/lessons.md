@@ -369,3 +369,4 @@ under the right heading, and commit it.
 - en.wikipedia.org is blocked from this environment; facts couldn't be fetched — tell the owner the sources were not opened.
 - TikTok post failed: `unaudited_client_can_only_post_to_private_accounts`. Until the app passes audit, the TikTok account itself must be private.
 - Owner heard the hook as "a different language": the lite TTS model slurred and dragged line 1. → Listen to/STT the hook first; re-made it with gemini-2.5-flash-preview-tts ("Say quickly, …"): 4.1 s, clear. When the hook's length changes, move every hook beat (stamp, arrow, SFX) with it.
+- TikTok works once the account is private (privacy SELF_ONLY). A one-off `internal_error` from TikTok's status check passed on a single retry ~30 s later.
