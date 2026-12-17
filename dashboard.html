@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dashboard Upload — Uploader Shorts</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:16px 0;background:#fff}
+  label{display:block;font-weight:600;margin:12px 0 4px}
+  input[type=text],input[type=password],textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit}
+  textarea{min-height:90px}
+  .row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+  .chk{font-weight:400;display:flex;gap:6px;align-items:center;margin:6px 0}
+  button{padding:12px 20px;border:0;border-radius:8px;background:#ff7a00;color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+  button.sec{background:#555;font-size:.85rem;padding:8px 12px}
+  button:disabled{opacity:.5;cursor:wait}
+  #log{white-space:pre-wrap;font-family:monospace;font-size:.85rem;background:#111;color:#9f9;padding:12px;border-radius:8px;min-height:60px}
+  progress{width:100%}
+  table{width:100%;border-collapse:collapse;font-size:.9rem} td{padding:6px;border-bottom:1px solid #eee}
+  .ok{color:#0a0}.bad{color:#c00}.run{color:#c80}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">Uploader Shorts</a><nav><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a></nav></header>
+<main>
+<h1>Dashboard Upload</h1>
+<p class="muted">Pilih video, isi caption, klik Upload. Video dikirim ke antrean repo lalu workflow GitHub yang posting ke YouTube / TikTok / Telegram.</p>
+
+<div class="card" id="tokcard">
+  <label for="tok">Token GitHub (fine-grained, cuma repo ini)</label>
+  <input type="password" id="tok" placeholder="github_pat_..." autocomplete="off">
+  <p class="muted" style="font-size:.85rem">Disimpan <b>hanya di browser ini</b> (localStorage), tidak dikirim ke mana pun selain api.github.com.
+  Bikin di GitHub → Settings → Developer settings → Fine-grained tokens: repository <code>uploader-shorts</code>,
+  izin <b>Contents: Read and write</b> + <b>Actions: Read and write</b>.</p>
+  <div class="row"><button class="sec" id="savetok">Simpan token</button><button class="sec" id="deltok">Hapus token</button><span id="who"></span></div>
+</div>
+
+<div class="card">
+  <label for="file">File video (.mp4)</label>
+  <input type="file" id="file" accept="video/mp4">
+  <div id="finfo" class="muted"></div>
+
+  <label>Kirim ke</label>
+  <label class="chk"><input type="checkbox" id="toYT" checked> YouTube Shorts</label>
+  <label class="chk"><input type="checkbox" id="toTT" checked> TikTok (posting langsung, privasi ikut variabel <code>TIKTOK_PRIVACY</code>)</label>
+  <label class="chk"><input type="checkbox" id="toTTdraft"> TikTok sebagai draft (inbox) saja</label>
+  <label class="chk"><input type="checkbox" id="toTG" checked> Telegram (HP, maks 50 MB)</label>
+
+  <fieldset id="ytbox" style="border:1px solid #eee;border-radius:8px;margin:12px 0">
+  <legend>YouTube</legend>
+  <label for="yttitle">Judul (maks 100)</label>
+  <input type="text" id="yttitle" maxlength="100">
+  <label for="ytdesc">Deskripsi (#shorts di depan)</label>
+  <textarea id="ytdesc">#shorts </textarea>
+  <label for="yttags">Tags (pisah koma)</label>
+  <input type="text" id="yttags">
+  <div class="row">
+    <label class="chk">Privasi <select id="ytpriv"><option value="public">Publik</option><option value="unlisted">Tidak publik</option><option value="private" selected>Pribadi</option></select></label>
+    <label class="chk">Jadwal tayang <input type="datetime-local" id="ytwhen"></label>
+  </div>
+  <p class="muted" style="font-size:.85rem">Kalau jadwal diisi, video pribadi dulu lalu tayang publik otomatis di jam itu. Label konten AI dinyalakan.</p>
+  </fieldset>
+
+  <label for="ttcap">Caption TikTok</label>
+  <textarea id="ttcap" placeholder="Caption + #hashtag"></textarea>
+
+  <label for="tgcap">Caption Telegram (di bawah video, maks 1024)</label>
+  <textarea id="tgcap" maxlength="1024"></textarea>
+
+  <label for="tgtext">Pesan lanjutan Telegram (pisah tiap item dengan baris <code>===</code>)</label>
+  <textarea id="tgtext" placeholder="Judul YT&#10;===&#10;Deskripsi YT&#10;===&#10;tags"></textarea>
+
+  <p><button id="go">⬆ Upload</button></p>
+  <progress id="prog" value="0" max="100" hidden></progress>
+  <div id="log"></div>
+</div>
+
+<div class="card">
+  <div class="row"><h2 style="margin:0">Status terakhir</h2><button class="sec" id="refresh">Refresh</button></div>
+  <table id="runs"></table>
+</div>
+<p class="muted">Belum sambung YouTube? Buka <a href="youtube-callback.html">Connect YouTube</a> sekali.</p>
+</main>
+<script>
+const REPO = 'anonim99393-ux/uploader-shorts', API = 'https://api.github.com/repos/' + REPO;
+const $ = id => document.getElementById(id);
+const log = m => { $('log').textContent += m + '\n'; };
+let token = localStorage.getItem('ghTok') || '';
+$('tok').value = token ? '••••••••' : '';
+
+async function gh(path, opt = {}) {
+  const r = await fetch(path.startsWith('http') ? path : API + path, {
+    ...opt, headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }
+  });
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error((j.message || r.statusText) + ' (' + r.status + ')'); e.status = r.status; throw e; }
+  return j;
+}
+
+async function checkToken() {
+  if (!token) { $('who').textContent = 'belum ada token'; return false; }
+  try { const r = await gh(''); $('who').innerHTML = '<span class="ok">✔ tersambung ke ' + r.full_name + '</span>'; return true; }
+  catch (e) { $('who').innerHTML = '<span class="bad">✖ ' + e.message + '</span>'; return false; }
+}
+$('savetok').onclick = () => { const v = $('tok').value.trim(); if (v && !v.startsWith('•')) { token = v; localStorage.setItem('ghTok', v); $('tok').value = '••••••••'; } checkToken().then(loadRuns); };
+$('deltok').onclick = () => { localStorage.removeItem('ghTok'); token = ''; $('tok').value = ''; checkToken(); };
+
+const safeName = n => n.normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'video.mp4';
+$('toYT').onchange = () => { $('ytbox').hidden = !$('toYT').checked; };
+$('file').onchange = () => { const f = $('file').files[0]; if (f) $('finfo').textContent = safeName(f.name) + ' — ' + (f.size / 1048576).toFixed(1) + ' MB'; };
+$('toTT').onchange = () => { if ($('toTT').checked) $('toTTdraft').checked = false; };
+$('toTTdraft').onchange = () => { if ($('toTTdraft').checked) $('toTT').checked = false; };
+
+const toB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
+const textB64 = s => { let b = ''; for (const c of new TextEncoder().encode(s)) b += String.fromCharCode(c); return btoa(b); };
+
+// Add files (path -> blob sha) to a queue branch as one commit, creating the branch if missing (like tools/*_queue.sh).
+async function queue(branch, files, msg) {
+  let parent = null, baseTree;
+  try { parent = (await gh('/git/ref/heads/' + branch)).object.sha; baseTree = (await gh('/git/commits/' + parent)).tree.sha; }
+  catch (e) { if (e.status !== 404) throw e; }
+  const tree = await gh('/git/trees', { method: 'POST', body: JSON.stringify({
+    ...(baseTree ? { base_tree: baseTree } : {}),
+    tree: Object.entries(files).map(([path, sha]) => ({ path, mode: '100644', type: 'blob', sha })) }) });
+  const c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: msg, tree: tree.sha, parents: parent ? [parent] : [] }) });
+  if (parent) await gh('/git/refs/heads/' + branch, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
+  else await gh('/git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/' + branch, sha: c.sha }) });
+}
+const blob = async (b64) => (await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: b64, encoding: 'base64' }) })).sha;
+const dispatch = (wf, inputs) => gh('/actions/workflows/' + wf + '/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs }) });
+
+$('go').onclick = async () => {
+  $('log').textContent = '';
+  const f = $('file').files[0], tt = $('toTT').checked, draft = $('toTTdraft').checked, tg = $('toTG').checked, yt = $("toYT").checked;
+  if (!token) return log('✖ isi token dulu');
+  if (!f) return log('✖ pilih file video dulu');
+  if (!tt && !draft && !tg && !yt) return log('✖ centang minimal satu tujuan');
+  if (tg && f.size > 52428800) return log('✖ lebih dari 50 MB, Telegram bot tidak bisa kirim. Matikan Telegram.');
+  if (f.size > 95 * 1048576) return log('✖ lebih dari 95 MB, kegedean buat GitHub API.');
+  const name = safeName(f.name.endsWith('.mp4') ? f.name : f.name + '.mp4');
+  $('go').disabled = true; $('prog').hidden = false; $('prog').value = 5;
+  try {
+    log('Membaca ' + name + ' …');
+    const sha = await blob(await toB64(f)); $('prog').value = 60; log('✔ video ter-upload ke GitHub');
+    if (tt || draft) {
+      const files = { ['queue/' + name]: sha };
+      if (tt) files['queue/' + name + '.caption.txt'] = await blob(textB64($('ttcap').value));
+      await queue('tt-queue', files, 'Queue ' + name + ' for TikTok');
+      await dispatch(tt ? 'tiktok-post.yml' : 'tiktok-draft.yml', { video: name });
+      log('✔ TikTok ' + (tt ? 'post' : 'draft') + ' dimulai');
+    }
+    if (yt) {
+      const when = $('ytwhen').value;
+      const meta = { title: $('yttitle').value.trim(), description: $('ytdesc').value, tags: $('yttags').value,
+        privacy: $('ytpriv').value, ...(when ? { publish_at: new Date(when).toISOString() } : {}) };
+      if (when && new Date(when) < new Date()) throw new Error('jadwal tayang sudah lewat');
+      await queue('yt-queue', { ['queue/' + name]: sha, ['queue/' + name + '.meta.json']: await blob(textB64(JSON.stringify(meta))) }, 'Queue ' + name + ' for YouTube');
+      await dispatch('youtube-post.yml', { video: name });
+      log('✔ YouTube dimulai' + (when ? ' (jadwal ' + new Date(when).toLocaleString('id-ID') + ')' : ''));
+    }
+    $('prog').value = 80;
+    if (tg) {
+      await queue('tg-queue', { ['queue/' + name]: sha }, 'Queue ' + name + ' for Telegram');
+      await dispatch('telegram-send.yml', { video: name, caption: $('tgcap').value, text: $('tgtext').value });
+      log('✔ Telegram dimulai');
+    }
+    $('prog').value = 100; log('Selesai! Cek status di bawah (refresh beberapa menit lagi).');
+    setTimeout(loadRuns, 4000);
+  } catch (e) { log('✖ gagal: ' + e.message); }
+  $('go').disabled = false;
+};
+
+async function loadRuns() {
+  if (!token) return;
+  try {
+    const r = await gh('/actions/runs?per_page=10&event=workflow_dispatch');
+    $('runs').innerHTML = r.workflow_runs.map(w => {
+      const st = w.status !== 'completed' ? '<span class="run">⏳ ' + w.status + '</span>'
+        : w.conclusion === 'success' ? '<span class="ok">✔ sukses</span>' : '<span class="bad">✖ ' + w.conclusion + '</span>';
+      return '<tr><td>' + w.name + '</td><td>' + st + '</td><td>' + new Date(w.created_at).toLocaleString('id-ID') +
+        '</td><td><a href="' + w.html_url + '" target="_blank" rel="noopener">log</a></td></tr>';
+    }).join('') || '<tr><td>belum ada</td></tr>';
+  } catch (e) { $('runs').innerHTML = '<tr><td class="bad">' + e.message + '</td></tr>'; }
+}
+$('refresh').onclick = loadRuns;
+checkToken().then(ok => ok && loadRuns());
+</script>
+</body>
+</html>

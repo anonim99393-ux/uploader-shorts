@@ -1,0 +1,54 @@
+name: YouTube - upload video
+# Uploads one video from the temporary "yt-queue" branch to the owner's YouTube channel,
+# with its metadata from queue/<video>.meta.json (title, description, tags, privacy, publish_at).
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: 'Nama file video di branch "yt-queue" (folder queue/)'
+        required: true
+permissions:
+  contents: write
+concurrency: youtube-token
+defaults:
+  run:
+    shell: bash
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      VIDEO: ${{ inputs.video }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the token, the video and its metadata
+        run: |
+          VIDEO=$(printf '%s' "$VIDEO" | LC_ALL=C tr -cd 'A-Za-z0-9._-')
+          echo "VIDEO=$VIDEO" >> "$GITHUB_ENV"
+          case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
+          cd "$RUNNER_TEMP"
+          gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc || { echo "Sambungkan channel dulu (youtube-connect.yml)."; exit 1; }
+          git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin yt-queue
+          git -C "$GITHUB_WORKSPACE" show "FETCH_HEAD:queue/$VIDEO" > "$VIDEO"
+          git -C "$GITHUB_WORKSPACE" show "FETCH_HEAD:queue/$VIDEO.meta.json" > meta.json 2>/dev/null || : > meta.json
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in token.enc -out tok.json
+      - name: Upload to YouTube
+        run: |
+          python3 tools/youtube_upload.py post "$RUNNER_TEMP/$VIDEO" --meta "$RUNNER_TEMP/meta.json" \
+            --token-file "$RUNNER_TEMP/tok.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$RUNNER_TEMP/tok.json"
+      - name: Take the uploaded video off the queue
+        if: success()
+        run: |
+          git fetch -q --depth 1 origin yt-queue
+          if [ -z "$(git ls-tree --name-only FETCH_HEAD queue/ | grep -vxF -e "queue/$VIDEO" -e "queue/$VIDEO.meta.json")" ]; then
+            git push -q origin --delete yt-queue
+          else
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
+            git read-tree FETCH_HEAD && git update-index --force-remove "queue/$VIDEO" "queue/$VIDEO.meta.json"
+            T=$(git write-tree)
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p FETCH_HEAD -m "Sent $VIDEO")
+            git push -q origin "$C:refs/heads/yt-queue"
+          fi

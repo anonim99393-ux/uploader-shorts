@@ -1,0 +1,41 @@
+name: YouTube - connect channel
+# One-time step: trade the code from youtube-callback.html for a refresh token, kept encrypted in the "youtube" release.
+# Secrets needed: YT_CLIENT_ID, YT_CLIENT_SECRET (Google Cloud OAuth client, type "Web application").
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: 'Kode dari halaman youtube-callback (sekali pakai, cepat kedaluwarsa)'
+        required: true
+permissions:
+  contents: write
+concurrency: youtube-token
+defaults:
+  run:
+    shell: bash
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REDIRECT_URI: ${{ vars.YT_REDIRECT_URI || 'https://anonim99393-ux.github.io/uploader-shorts/youtube-callback.html' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exchange the code for tokens
+        env:
+          YT_CODE: ${{ inputs.code }}
+        run: |
+          echo "::add-mask::$YT_CODE"
+          [ -n "$YT_CLIENT_SECRET" ] || { echo "Isi dulu secret YT_CLIENT_ID dan YT_CLIENT_SECRET."; exit 1; }
+          python3 tools/youtube_upload.py connect --token-file "$RUNNER_TEMP/tok.json"
+      - name: Store the token encrypted
+        run: |
+          cd "$RUNNER_TEMP"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:YT_CLIENT_SECRET -in tok.json -out token.enc
+          rm -f tok.json
+          gh release view youtube -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create youtube -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "YouTube token" --notes "Encrypted YouTube refresh token. Managed by the YouTube workflows."
+          gh release upload youtube token.enc --clobber -R "$GITHUB_REPOSITORY"
+          echo "YouTube channel connected." >> "$GITHUB_STEP_SUMMARY"
