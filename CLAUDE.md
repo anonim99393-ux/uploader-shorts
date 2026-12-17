@@ -15,6 +15,15 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
   (model `gemini-3.8-flash-tts`; arahan gaya wajib bahasa Inggris, kalau Indonesia ikut terbaca).
   Raka = `Puck` (gaya "cheerful, casual Jakarta youth"); Raka 2027 = `Orus` ("calm, relaxed, deadpan").
   Angka ditulis seperti diucapkan. Cek ucapan: `python3 tools/gemini_stt.py out.wav`.
+  Kesalahan yang jangan diulang (Des 2026):
+  - Kuota gratis cuma **10 request/hari per model TTS**. Jangan habiskan buat tes/contoh; bikin seluruh narasi
+    dalam **1 request**, lalu potong per kalimat di jeda. Model cadangan (kuota sendiri): `gemini-3.8-flash-lite-tts`,
+    `gemini-2.5-flash-preview-tts`.
+  - Model lite bikin kalimat pembuka lambat & nggak jelas ("kayak bahasa lain"). **Cek hook dulu** sebelum render;
+    kalau lambat, bikin ulang hook pakai `gemini-2.5-flash-preview-tts` dengan "Say quickly, ...".
+  - Kalau durasi kalimat berubah, geser semua animasi/SFX yang nempel ke kalimat itu.
+  - Sumber fakta harus beneran dibuka; kalau situsnya keblokir, bilang ke owner.
+- TikTok: app belum lolos audit → hanya bisa posting kalau **akun TikTok private**. Kalau gagal, kasih tahu owner.
 - ElevenLabs (kalau credit ada lagi) tetap **hanya** TTS/STT; tidak boleh image/video/musik/SFX.
 - Animasi dibuat dengan kode pakai Lemo-Opuscar. Claude yang pilih gaya, dan gaya harus
   **beda-beda** antar video (cek lessons.md gaya apa yang sudah dipakai). Hindari gaya ✦.
