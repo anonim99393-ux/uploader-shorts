@@ -359,3 +359,12 @@ under the right heading, and commit it.
 - Style direction written in Indonesian gets read aloud. Use an English prefix: `Say in a <style> tone, in Indonesian: <text>`. systemInstruction is rejected (400).
 - Raka = Puck, Raka 2027 = Orus. Gemini STT gives text only, no word timings.
 - Free Gemini tier hits 429 quickly; gemini_tts.py retries with 30/60/90 s waits. Space out lines.
+
+## Es Bening (Thermal Camera, 51 s, 30 fps, Dec 2026)
+- Gemini free tier: **10 requests/day per TTS model** (gemini-3.8-flash-tts). Voice tests ate the quota. → Generate the whole narration in ONE request (paragraphs + "clear one-second pause between paragraphs"), then split at silencedetect pauses (−38 dB, d 0.45). Use a phrase-timestamp pass from gemini-3.5-flash-lite to map pauses to lines. Fallback model with its own quota: gemini-3.8-flash-lite-tts.
+- One-shot TTS read the hook slowly (7 s for one sentence). Trim pauses (`silenceremove stop_periods=-1:stop_duration=0.3`) + atempo 1.1 (hook 1.25). ffmpeg `-ss/-to` + silenceremove on the full file gave broken clips; cut in numpy first, then filter each clip.
+- Gemini STT on a short isolated clip is unreliable ("Espada, tobinaku" for a correct line); check the full file instead.
+- Thermal Camera from scratch in Canvas2D (~40 min): temperature field per scene → 135×240 sensor grid + noise + lens shading → iron palette ImageData → drawImage upscale. Isotherm green = still liquid explains freezing outside-in at a glance. Scan-line clip switches visible ↔ thermal. 1525 frames, 4 workers, 47 s; 10.9 MB.
+- Tags near the colour scale's bottom label collide: keep tags at x ≥ 160.
+- en.wikipedia.org is blocked from this environment; facts couldn't be fetched — tell the owner the sources were not opened.
+- TikTok post failed: `unaudited_client_can_only_post_to_private_accounts`. Until the app passes audit, the TikTok account itself must be private.
