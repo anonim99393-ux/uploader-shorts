@@ -12,7 +12,13 @@ body = {"contents": [{"parts": [{"text": prompt}]}],
 req = urllib.request.Request(
     f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
     data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": "dummy"})
-d = json.load(urllib.request.urlopen(req, timeout=180))
+import time, urllib.error
+for i in range(5):  # 429 = rate limit gratisan, tunggu lalu coba lagi
+    try:
+        d = json.load(urllib.request.urlopen(req, timeout=180)); break
+    except urllib.error.HTTPError as e:
+        if e.code != 429 or i == 4: raise
+        time.sleep(30 * (i + 1))
 pcm = base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
 with wave.open(out, "wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)

@@ -358,3 +358,4 @@ under the right heading, and commit it.
 - ElevenLabs credit ran out; voice switched to Gemini TTS (`tools/gemini_tts.py`, model gemini-3.8-flash-tts; gemini-2.5-flash is gone for new users).
 - Style direction written in Indonesian gets read aloud. Use an English prefix: `Say in a <style> tone, in Indonesian: <text>`. systemInstruction is rejected (400).
 - Raka = Puck, Raka 2027 = Orus. Gemini STT gives text only, no word timings.
+- Free Gemini tier hits 429 quickly; gemini_tts.py retries with 30/60/90 s waits. Space out lines.
