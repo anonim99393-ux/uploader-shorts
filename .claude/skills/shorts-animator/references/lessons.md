@@ -370,3 +370,15 @@ under the right heading, and commit it.
 - TikTok post failed: `unaudited_client_can_only_post_to_private_accounts`. Until the app passes audit, the TikTok account itself must be private.
 - Owner heard the hook as "a different language": the lite TTS model slurred and dragged line 1. → Listen to/STT the hook first; re-made it with gemini-2.5-flash-preview-tts ("Say quickly, …"): 4.1 s, clear. When the hook's length changes, move every hook beat (stamp, arrow, SFX) with it.
 - TikTok works once the account is private (privacy SELF_ONLY). A one-off `internal_error` from TikTok's status check passed on a single retry ~30 s later.
+
+## Matahari 8 Menit — short (51 s) + long-form (7:52, 16:9), Neon Tubes (Canvas2D), Dec 2026
+- Short → long pairing: one shared engine + scene library (`work/matahari8/common/engine.js, scenes.js`) drawn in a ±500 "stage" space mapped per size (vertical s .9 at y 830; landscape s .78 centred). One scene set served both films; only `shots.js` differs.
+- `tools/gemini_tts_batch.py`: many lines per request, raw chunk saved and reused (re-runs cost 0 requests). Split with a DP that makes every line's letters/second equal — the "nearest pause" greedy split cut mid-sentence. Check: letters/s per line should sit within ~14–20.
+- Gemini TTS sometimes stops after the first paragraph (a 14-line request returned 5 s). The tool now refuses audio < 60% of the expected length; keep chunks ≤ 10 lines. Each model has its own 10/day quota (2.5-flash-preview, 3.1-flash-preview, 3.8-flash-lite, 3.8-flash) — same voice name, slightly different timbre.
+- Script came out ~6 min for an "8-minute" promise: plan ~1,100 words for 8 min, or add sections. Section title cards (3.2 s, chime + neon strike) gave chapters and length.
+- End each line's last subtitle chunk ≤ 0.6 s after the line, or it sits on the section card.
+- A mirrored prop with `scale(-1)` flips vertically too and made a negative light radius → render crash at 5 min. Use a separate character (Raka 2027) or `scale(-1, 1)`; light radius uses |r|·hypot(a, b).
+- ntext auto-fits to max width; long headers were cut at the frame edge before.
+- Fact sites (NASA, ESA, Wikipedia) are blocked here; WebSearch works for checking. Gemini google_search grounding hit 429.
+- Long render: 14,153 frames, 4 workers, 8 min. CRF 23 = 73 MB (over Telegram 50 MB) → CRF 28 + `-tune animation` = 40 MB. verify_short.py flags 16:9 as a resolution fail; that's expected for long-form.
+- TikTok failed again with `unaudited_client_can_only_post_to_private_accounts` although it posted an hour earlier: the account was public again. Check privacy before posting.
