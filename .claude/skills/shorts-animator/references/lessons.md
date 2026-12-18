@@ -353,3 +353,12 @@ under the right heading, and commit it.
 - Prop rows between two busts: keep their bottoms ≤ y 850 and labels ≤ y 815 when the heads sit around y 975. Labels at y 900 went behind the heads.
 - Mix: compressor + limiter before a two-pass linear loudnorm. Linear loudnorm alone stopped at −15.8 LUFS (TP-limited), so add the last dB with `volume`. Music ×0.25 sat 12–15 dB under the voice.
 - 11 TTS lines = 375 credits. The account had only ~1,330 credits left at the start: check the balance before planning a long script.
+
+## Proses Nikel (Assembly-Line Diagram, 71.5 s, 30 fps, Dec 2026)
+- Gemini TTS (`gemini-2.5-flash-preview-tts`, voice Puck) gives 429 after ~10 calls in a row. The limit clears within a minute: loop the script with a 40 s wait and skip lines already on disk. Trim silence at both ends with `silenceremove` (forward + `areverse`).
+- Gemini STT (`gemini-3.5-flash-lite`): send all lines in **one** request (one inline audio part per file). Per-file calls hit a 503. The transcript has no word timings, so time caption chunks by character share within each line. This was accurate enough.
+- Assembly-Line style without the demo: one Canvas2D page (~300 lines). Layout: header plaque y 100–330, a dark cut-away band y 360–1240 holding one room per line (920×760, slides in sideways 0.55 s before each line), a white caption plaque at y 1340, and a decorative conveyor at y 1470–1570 in the UI zone. Raka works as a small worker (helmet over the orange hoodie) in the room's bottom-left corner, so scene content stays at x > 250.
+- `back()` overshoot easing makes scales slightly negative at t≈0, and `arc` then throws IndexSizeError. That killed the render at frame 120. Clamp radii by wrapping `arc`/`ellipse` with Math.max(0, r).
+- Collisions found in stills: a split-pipe label crossed by the pipe, a pressure gauge over the vessel title, a thermometer behind Raka. Labels must not sit on a pipe's path.
+- Industrial groove music (kick, metal clank on the off-beat, square bass A–A–F–G, plucked arpeggio, 100 bpm) at ×0.33 with ducking sat about 15 dB under the voice. Final mix −14.7 LUFS, 7 MB.
+- Credits: 0 ElevenLabs (Gemini only).
