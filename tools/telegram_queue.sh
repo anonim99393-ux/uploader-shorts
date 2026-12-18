@@ -13,6 +13,8 @@ case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - on
 CAP=""; TXT=""
 [ -n "$2" ] && CAP=$(cat "$2")
 [ -n "$3" ] && TXT=$(cat "$3")
+# YouTube rejects "<" and ">" in titles and descriptions: stop before sending text the owner cannot paste.
+if printf '%s%s' "$CAP" "$TXT" | grep -q '[<>]'; then echo "text contains < or >: YouTube rejects them in title/description, rewrite (e.g. 'lebih dari')" >&2; exit 1; fi
 # Build a commit on top of tg-queue (or a new root commit) that adds queue/<name>, without touching the work tree.
 IDX=$(mktemp); rm -f "$IDX"; export GIT_INDEX_FILE="$IDX"
 if git fetch -q --depth 1 origin tg-queue 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
