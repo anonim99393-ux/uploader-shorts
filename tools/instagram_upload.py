@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Post a finished video to the owner's Instagram as a Reel (Instagram API with Instagram Login). Stdlib only.
+
+  connect: trade the code from instagram-callback.html (env IG_CODE) for a long-lived token -> --token-file
+  post:    publish the video found at --video-url (a public URL Meta downloads) with --caption-file
+Env: IG_APP_ID, IG_APP_SECRET, IG_REDIRECT_URI (connect only).
+The account must be an Instagram professional account (Creator or Business). The long-lived token lasts 60 days and
+is refreshed on every post, so it stays alive as long as something is posted at least once every ~2 months.
+"""
+import argparse, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+GRAPH = os.environ.get('IG_GRAPH', 'https://graph.instagram.com')
+VER = os.environ.get('IG_VERSION', 'v21.0')
+
+
+def die(msg):
+    print('ERROR: ' + msg, file=sys.stderr); sys.exit(1)
+
+
+def mask(*vals):
+    if os.environ.get('GITHUB_ACTIONS'):
+        for v in vals:
+            if v: print('::add-mask::' + str(v))
+
+
+def env(name):
+    v = os.environ.get(name, '').strip()
+    if not v: die(f'{name} is not set')
+    return v
+
+
+def call(method, url, fields=None, timeout=120):
+    data = None
+    if fields is not None and method == 'GET':
+        url += ('&' if '?' in url else '?') + urllib.parse.urlencode(fields)
+    elif fields is not None:
+        data = urllib.parse.urlencode(fields).encode()
+    req = urllib.request.Request(url, data=data, method=method,
+                                 headers={'Content-Type': 'application/x-www-form-urlencoded'} if data else {})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        try:
+            err = json.loads(raw).get('error', {})
+            msg = err.get('error_user_msg') or err.get('message') or raw[:300]
+            die(f'{url.split("?")[0]} -> HTTP {e.code}: {msg} (code {err.get("code")}, subcode {err.get("error_subcode")})')
+        except (ValueError, AttributeError):
+            die(f'{url.split("?")[0]} -> HTTP {e.code}: {raw[:300]!r}')
+
+
+def save(path, tok):
+    mask(tok.get('access_token'))
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f: json.dump(tok, f)
+
+
+def connect(a):
+    code = urllib.parse.unquote(env('IG_CODE')).split('#')[0].strip()   # Instagram appends "#_" to the code
+    mask(code)
+    j = call('POST', 'https://api.instagram.com/oauth/access_token', {
+        'client_id': env('IG_APP_ID'), 'client_secret': env('IG_APP_SECRET'), 'grant_type': 'authorization_code',
+        'redirect_uri': env('IG_REDIRECT_URI'), 'code': code})
+    j = (j.get('data') or [j])[0]
+    short = j['access_token']; mask(short)
+    perms = j.get('permissions') or ''
+    if 'instagram_business_content_publish' not in str(perms):
+        print('note: instagram_business_content_publish not listed in the granted permissions: ' + str(perms))
+    long = call('GET', GRAPH + '/access_token', {'grant_type': 'ig_exchange_token', 'client_secret': env('IG_APP_SECRET'),
+                                                  'access_token': short})
+    tok = {'access_token': long['access_token'], 'expires_at': int(time.time()) + int(long.get('expires_in', 0)),
+           'refreshed_at': int(time.time())}
+    mask(tok['access_token'])
+    me = call('GET', f'{GRAPH}/{VER}/me', {'fields': 'user_id,username,account_type', 'access_token': tok['access_token']})
+    tok.update(user_id=str(me.get('user_id') or me.get('id')), username=me.get('username'))
+    save(a.token_file, tok)
+    print(f'Instagram connected: @{me.get("username")} ({me.get("account_type")}); token valid ~{long.get("expires_in", 0) // 86400} days')
+
+
+def fresh(path):
+    """Refresh the 60-day token when it is at least a day old (Instagram refuses younger ones); keep the old one otherwise."""
+    if not os.path.exists(path): die(f'token file {path} not found: run instagram-connect first')
+    tok = json.load(open(path)); mask(tok.get('access_token'))
+    if tok.get('expires_at') and tok['expires_at'] < time.time():
+        die('the Instagram token has expired: connect again (instagram-callback.html, then instagram-connect)')
+    if time.time() - tok.get('refreshed_at', 0) > 86400:
+        try:
+            j = call('GET', GRAPH + '/refresh_access_token', {'grant_type': 'ig_refresh_token', 'access_token': tok['access_token']})
+            tok.update(access_token=j['access_token'], expires_at=int(time.time()) + int(j.get('expires_in', 0)),
+                       refreshed_at=int(time.time()))
+            save(path, tok)
+            print(f'token refreshed; valid {int(j.get("expires_in", 0)) // 86400} more days')
+        except SystemExit:
+            print('token refresh failed; using the current token')
+    return tok
+
+
+def post(a):
+    tok = fresh(a.token_file); acc = tok['access_token']; uid = tok['user_id']
+    caption = open(a.caption_file, encoding='utf-8').read().strip() if a.caption_file else ''
+    if len(caption) > 2200: die(f'caption is {len(caption)} characters; Instagram allows 2200')
+    j = call('POST', f'{GRAPH}/{VER}/{uid}/media', {'media_type': 'REELS', 'video_url': a.video_url, 'caption': caption,
+                                                    'share_to_feed': 'true', 'access_token': acc})
+    cid = j['id']; print(f'container {cid} created; Instagram is fetching and processing the video')
+    st = None
+    for _ in range(int(os.environ.get('IG_TRIES', 60))):          # up to ~10 minutes
+        time.sleep(float(os.environ.get('IG_POLL', 10)))
+        s = call('GET', f'{GRAPH}/{VER}/{cid}', {'fields': 'status_code,status', 'access_token': acc})
+        if s.get('status_code') != st: st = s.get('status_code'); print('status: ' + str(st))
+        if st == 'FINISHED': break
+        if st in ('ERROR', 'EXPIRED'): die('Instagram could not process the video: ' + str(s.get('status')))
+    else:
+        die('Instagram is still processing the video after 10 minutes; nothing was published')
+    m = call('POST', f'{GRAPH}/{VER}/{uid}/media_publish', {'creation_id': cid, 'access_token': acc})
+    link = call('GET', f'{GRAPH}/{VER}/{m["id"]}', {'fields': 'permalink', 'access_token': acc}).get('permalink', '')
+    print(f'uploaded: {link or "https://www.instagram.com/" + str(tok.get("username") or "")} (@{tok.get("username")})')
+
+
+p = argparse.ArgumentParser()
+p.add_argument('cmd', choices=['connect', 'post'])
+p.add_argument('--video-url')
+p.add_argument('--caption-file')
+p.add_argument('--token-file', required=True)
+a = p.parse_args()
+if a.cmd == 'post' and not a.video_url: die('--video-url is required')
+connect(a) if a.cmd == 'connect' else post(a)

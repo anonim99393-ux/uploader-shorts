@@ -1,0 +1,41 @@
+name: Instagram - connect account
+# One-time step (again only if no video is posted for ~2 months): trade the code from instagram-callback.html
+# for a long-lived token, kept encrypted in the "instagram" release.
+# Secrets needed: IG_APP_ID, IG_APP_SECRET (Meta app, product "Instagram API with Instagram Login").
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: 'Kode dari halaman instagram-callback (sekali pakai, cepat kedaluwarsa)'
+        required: true
+permissions:
+  contents: write
+concurrency: instagram-token
+defaults:
+  run:
+    shell: bash
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    env:
+      IG_APP_ID: ${{ secrets.IG_APP_ID }}
+      IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+      IG_REDIRECT_URI: ${{ vars.IG_REDIRECT_URI || 'https://anonim99393-ux.github.io/uploader-shorts/instagram-callback.html' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exchange the code for a long-lived token
+        env:
+          IG_CODE: ${{ inputs.code }}
+        run: |
+          echo "::add-mask::$IG_CODE"
+          [ -n "$IG_APP_SECRET" ] || { echo "Isi dulu secret IG_APP_ID dan IG_APP_SECRET."; exit 1; }
+          python3 tools/instagram_upload.py connect --token-file "$RUNNER_TEMP/tok.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Store the token encrypted
+        run: |
+          cd "$RUNNER_TEMP"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:IG_APP_SECRET -in tok.json -out token.enc
+          rm -f tok.json
+          gh release view instagram -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create instagram -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "Instagram token" --notes "Encrypted Instagram token. Managed by the Instagram workflows."
+          gh release upload instagram token.enc --clobber -R "$GITHUB_REPOSITORY"
