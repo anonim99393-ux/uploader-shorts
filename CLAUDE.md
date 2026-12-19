@@ -25,20 +25,17 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - Musik & SFX dibuat di kode (gratis). Fakta dicek dulu dan sumber ditulis di deskripsi.
 - Cek wajib: `verify_short.py` lolos semua + lihat frame-nya sendiri sebelum bilang selesai.
 
-## C. Pengiriman (setelah tiap video)
-1. Kirim ke Telegram: `sh tools/telegram_queue.sh output/<nama>.mp4 caption.txt text.txt` (file < 50 MB).
-   Di text.txt tiap item dipisah baris `===` → tiap item jadi **pesan Telegram sendiri** tanpa label di dalamnya
-   (pesan pertama = daftar urutan; lalu judul YT, deskripsi YT, tags YT, caption TikTok, pin YT, pin TikTok),
-   supaya owner bisa langsung salin satu-satu ke kotak teksnya.
-2. Kirim ke TikTok: `sh tools/tiktok_queue.sh output/<nama>.mp4 tiktok_caption.txt` → langsung diposting
-   dengan caption itu (workflow `tiktok-post.yml`, label konten AI menyala). Privasi ikut variabel repo
-   `TIKTOK_PRIVACY`: `SELF_ONLY` sampai app lolos audit TikTok, lalu owner ganti ke `PUBLIC_TO_EVERYONE`.
-   Lewati langkah ini kalau akun TikTok belum disambungkan (workflow `tiktok-connect.yml`).
-3. Kirim file ke owner lewat SendUserFile.
-4. Kasih paket metadata, **tiap item di code block sendiri**: judul YouTube, deskripsi (#shorts di depan),
-   tags, caption TikTok, pin comment YouTube, pin comment TikTok, catatan label AI, credit terpakai.
-5. Tambah lessons, commit, push.
-(Video panjang boleh cuma SendUserFile kalau owner minta.)
+## C. Pengiriman (setelah tiap video) — otomatis, owner tidak perlu salin-tempel
+1. Tulis `post.json` (judul/deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`)
+   lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
+   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan ke Telegram**
+   (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati), video-nya, dan teks pin comment untuk disematkan manual.
+   Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
+   Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
+   TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
+2. Kirim file ke owner lewat SendUserFile, plus ringkasan singkat (link dari laporan, credit terpakai, catatan label AI).
+3. Tambah lessons, commit, push.
+(Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
 
 ## D. Git & keamanan
 - Email dan data pribadi owner tidak boleh dikirim ke layanan luar.

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Post a finished video to YouTube, TikTok and Instagram in one go, then get one Telegram report with the links.
+#   sh tools/post_all.sh output/some-video.mp4 post.json [platforms]
+# post.json (each platform key is optional; a platform without one is skipped):
+#   {"youtube":   {"title": "...", "description": "#shorts ...", "tags": ["..."], "privacy": "public", "publish_at": "ISO time, optional"},
+#    "tiktok":    {"caption": "..."},
+#    "instagram": {"caption": "..."},
+#    "pins":      {"youtube": "...", "tiktok": "...", "instagram": "..."},   <- sent to Telegram to paste (no API pins comments)
+#    "telegram":  true}                                                       <- also send the video file itself to Telegram
+# platforms: all (default) or e.g. "instagram" / "youtube,tiktok" to run only those (e.g. to retry one that failed).
+# NO_RUN=1: only queue it. REF: the branch whose workflow runs (default: current branch if on origin, else main).
+set -e
+F="$1"; J="$2"; PL="${3:-all}"
+[ -f "$F" ] && [ -f "$J" ] || { echo "usage: $0 video.mp4 post.json [platforms]" >&2; exit 1; }
+R=${REPO:-anonim99393-ux/uploader-shorts}; N=$(basename "$F")
+case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - only" >&2; exit 1;; esac
+[ "$(wc -c < "$F")" -le 99000000 ] || { echo "over ~95 MB: too big for the GitHub queue" >&2; exit 1; }
+python3 - "$J" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'pins', 'telegram')]
+if bad: sys.exit(f'unknown keys in post.json: {bad}')
+y = d.get('youtube') or {}
+for k in ('title', 'description'):
+    if any(c in str(y.get(k, '')) for c in '<>'): sys.exit(f'youtube {k} has < or >: YouTube refuses them, write it in words')
+if 'youtube' in d and not y.get('title'): sys.exit('youtube.title is empty')
+if len(str(y.get('title', ''))) > 100: sys.exit('youtube.title is over 100 characters')
+for k in ('tiktok', 'instagram'):
+    if k in d and len((d[k] or {}).get('caption', '')) > 2200: sys.exit(f'{k}.caption is over 2200 characters')
+print('post.json ok:', ', '.join(k for k in ('youtube', 'tiktok', 'instagram') if k in d))
+EOF
+# Build a commit on top of post-queue (or a new root commit) that adds the video and its texts, without touching the work tree.
+IDX=$(mktemp); rm -f "$IDX"; export GIT_INDEX_FILE="$IDX"
+if git fetch -q --depth 1 origin post-queue 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+git update-index --add --cacheinfo "100644,$(git hash-object -w "$F"),queue/$N"
+git update-index --add --cacheinfo "100644,$(git hash-object -w "$J"),queue/$N.post.json"
+T=$(git write-tree); rm -f "$IDX"; unset GIT_INDEX_FILE
+CM=$(git commit-tree "$T" ${P:+-p "$P"} -m "Queue $N for all platforms")
+git push -q origin "$CM:refs/heads/post-queue"
+echo "uploaded $N to post-queue"
+[ -z "$NO_RUN" ] || { echo "not started: run https://github.com/$R/actions/workflows/post-all.yml with video $N"; exit 0; }
+REF=${REF:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null)}
+git ls-remote --exit-code -q origin "refs/heads/$REF" >/dev/null 2>&1 || REF=main
+python3 -c 'import json,sys; print(json.dumps({"ref": sys.argv[2], "inputs": {"video": sys.argv[1], "platforms": sys.argv[3]}}))' "$N" "$REF" "$PL" \
+  | gh api -X POST "repos/$R/actions/workflows/post-all.yml/dispatches" -H "Content-Type: application/json" --input -
+echo "started -> https://github.com/$R/actions/workflows/post-all.yml (laporan masuk Telegram)"

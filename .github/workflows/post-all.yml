@@ -1,0 +1,234 @@
+name: Upload ke semua platform
+# Posts one video from the temporary "post-queue" branch to YouTube, TikTok and Instagram at once, each with its own
+# text from queue/<video>.post.json, then sends the owner one Telegram report: which platforms worked (with links),
+# which failed (and why), plus the pin comments to paste. Queued by tools/post_all.sh.
+# A platform is skipped (and said so in the report) when it is missing from post.json or its account is not connected.
+# The video stays queued while anything failed, so the failed platforms can be run again with "platforms".
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: 'Nama file video di branch "post-queue" (folder queue/)'
+        required: true
+      platforms:
+        description: 'Platform: all, atau sebagian dipisah koma (youtube,tiktok,instagram)'
+        required: false
+        default: all
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      video: ${{ steps.p.outputs.video }}
+      sha: ${{ steps.p.outputs.sha }}
+      youtube: ${{ steps.p.outputs.youtube }}
+      tiktok: ${{ steps.p.outputs.tiktok }}
+      instagram: ${{ steps.p.outputs.instagram }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        name: Read the queue and see which accounts are connected
+        env:
+          VIDEO: ${{ inputs.video }}
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          VIDEO=$(printf '%s' "$VIDEO" | LC_ALL=C tr -cd 'A-Za-z0-9._-')
+          case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
+          git fetch -q --depth 1 origin post-queue
+          SHA=$(git rev-parse FETCH_HEAD)
+          git cat-file -e "$SHA:queue/$VIDEO" || { echo "queue/$VIDEO is not on post-queue"; exit 1; }
+          git show "$SHA:queue/$VIDEO.post.json" > post.json 2>/dev/null || echo '{}' > post.json
+          { echo "video=$VIDEO"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+          for P in youtube tiktok instagram; do
+            if [ "${PLATFORMS:-all}" != all ] && ! printf ',%s,' "$PLATFORMS" | tr -d ' ' | grep -q ",$P,"; then S="off"
+            elif ! python3 -c "import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1])) else 1)" post.json $P; then
+              S="no: tidak ada teks $P di post.json"
+            elif ! gh release view $P -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx token.enc; then
+              S="no: akun belum disambungkan ($P-connect)"
+            else S=yes; fi
+            echo "$P=$S" >> "$GITHUB_OUTPUT"; echo "$P: $S" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+
+  youtube:
+    needs: prep
+    if: needs.prep.outputs.youtube == 'yes'
+    runs-on: ubuntu-latest
+    concurrency: youtube-token
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      VIDEO: ${{ needs.prep.outputs.video }}
+      SHA: ${{ needs.prep.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: up
+        name: Upload to YouTube
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP"
+          {
+            git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin "$SHA"
+            git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO" > "$VIDEO"
+            git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; json.dump(json.load(sys.stdin)['youtube'], sys.stdout)" > meta.json
+            gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in token.enc -out tok.json
+            python3 "$GITHUB_WORKSPACE/tools/youtube_upload.py" post "$VIDEO" --meta meta.json --token-file tok.json
+          } 2>&1 | tee log.txt
+      - name: Note the result
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/tok.json"; mkdir -p res
+          python3 tools/post_report.py result youtube "${{ steps.up.outcome }}" "$RUNNER_TEMP/log.txt" > res/youtube.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: res-youtube, path: res/, retention-days: 3 }
+
+  tiktok:
+    needs: prep
+    if: needs.prep.outputs.tiktok == 'yes'
+    runs-on: ubuntu-latest
+    concurrency: tiktok-token
+    env:
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY || 'SELF_ONLY' }}
+      VIDEO: ${{ needs.prep.outputs.video }}
+      SHA: ${{ needs.prep.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: up
+        name: Post to TikTok
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP"
+          {
+            git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin "$SHA"
+            git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO" > "$VIDEO"
+            git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['tiktok'].get('caption', ''))" > caption.txt
+            gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in token.enc -out tok.json
+            python3 "$GITHUB_WORKSPACE/tools/tiktok_upload.py" post "$VIDEO" --caption-file caption.txt \
+              --privacy "$TIKTOK_PRIVACY" --token-file tok.json
+          } 2>&1 | tee log.txt
+      - name: Save the refreshed token
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 -c "import json,sys; assert json.load(open(sys.argv[1]))['refresh_token']" tok.json 2>/dev/null || exit 0
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TIKTOK_CLIENT_SECRET -in tok.json -out token.enc
+          rm -f tok.json
+          gh release upload tiktok token.enc --clobber -R "$GITHUB_REPOSITORY"
+      - name: Note the result
+        if: always()
+        run: |
+          mkdir -p res
+          python3 tools/post_report.py result tiktok "${{ steps.up.outcome }}" "$RUNNER_TEMP/log.txt" > res/tiktok.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: res-tiktok, path: res/, retention-days: 3 }
+
+  instagram:
+    needs: prep
+    if: needs.prep.outputs.instagram == 'yes'
+    runs-on: ubuntu-latest
+    concurrency: instagram-token
+    env:
+      IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+      VIDEO: ${{ needs.prep.outputs.video }}
+      SHA: ${{ needs.prep.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: up
+        name: Post to Instagram as a Reel
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP"
+          {
+            # Instagram downloads the video itself, from the public raw URL of the queued commit.
+            URL="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$SHA/queue/$VIDEO"
+            curl -sfI "$URL" >/dev/null || { echo "ERROR: video is not reachable at the public URL"; exit 1; }
+            git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin "$SHA"
+            git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['instagram'].get('caption', ''))" > caption.txt
+            gh release download instagram -R "$GITHUB_REPOSITORY" -p token.enc
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_APP_SECRET -in token.enc -out tok.json
+            cp tok.json tok.orig
+            python3 "$GITHUB_WORKSPACE/tools/instagram_upload.py" post --video-url "$URL" --caption-file caption.txt --token-file tok.json
+          } 2>&1 | tee log.txt
+      - name: Save the refreshed token
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -f tok.json ] && ! cmp -s tok.json tok.orig || { rm -f tok.json tok.orig; exit 0; }
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:IG_APP_SECRET -in tok.json -out token.enc
+          rm -f tok.json tok.orig
+          gh release upload instagram token.enc --clobber -R "$GITHUB_REPOSITORY"
+      - name: Note the result
+        if: always()
+        run: |
+          mkdir -p res
+          python3 tools/post_report.py result instagram "${{ steps.up.outcome }}" "$RUNNER_TEMP/log.txt" > res/instagram.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: res-instagram, path: res/, retention-days: 3 }
+
+  report:
+    needs: [prep, youtube, tiktok, instagram]
+    if: always() && needs.prep.result == 'success'
+    runs-on: ubuntu-latest
+    concurrency: telegram
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      VIDEO: ${{ needs.prep.outputs.video }}
+      SHA: ${{ needs.prep.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { pattern: res-*, merge-multiple: true, path: res }
+      - name: Send the report to Telegram
+        run: |
+          git fetch -q --depth 1 origin "$SHA"
+          git show "$SHA:queue/$VIDEO.post.json" > "$RUNNER_TEMP/post.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/post.json"
+          if python3 -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get('telegram') else 1)" "$RUNNER_TEMP/post.json"; then
+            git show "$SHA:queue/$VIDEO" > "$RUNNER_TEMP/$VIDEO"; VF="$RUNNER_TEMP/$VIDEO"
+          fi
+          if gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc -D "$RUNNER_TEMP" 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in "$RUNNER_TEMP/chat.enc" -out "$RUNNER_TEMP/chat.txt" || rm -f "$RUNNER_TEMP/chat.txt"
+          fi
+          python3 tools/post_report.py send --video "$VIDEO" --res res --post "$RUNNER_TEMP/post.json" \
+            --youtube "${{ needs.prep.outputs.youtube }}" --tiktok "${{ needs.prep.outputs.tiktok }}" \
+            --instagram "${{ needs.prep.outputs.instagram }}" \
+            --job-results "${{ needs.youtube.result }},${{ needs.tiktok.result }},${{ needs.instagram.result }}" \
+            --chat-file "$RUNNER_TEMP/chat.txt" ${VF:+--video-file "$VF"} \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --status-file "$RUNNER_TEMP/status.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remember the chat (encrypted with the bot token)
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -f chat.txt.new ] || exit 0
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TELEGRAM_BOT_TOKEN -in chat.txt -out chat.enc
+          gh release view videos -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create videos -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "Telegram chat" --notes "Holds the owner's chat id, encrypted with the bot token."
+          gh release upload videos chat.enc --clobber -R "$GITHUB_REPOSITORY"
+      - name: Take the video off the queue once everything is posted
+        if: always()
+        run: |
+          [ "$(cat "$RUNNER_TEMP/status.txt" 2>/dev/null)" = ok ] || { echo "Ada yang gagal: video tetap di antrean untuk diulang."; exit 0; }
+          git fetch -q --depth 1 origin post-queue
+          if [ -z "$(git ls-tree --name-only FETCH_HEAD queue/ | grep -vxF -e "queue/$VIDEO" -e "queue/$VIDEO.post.json")" ]; then
+            git push -q origin --delete post-queue
+          else
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
+            git read-tree FETCH_HEAD && git update-index --force-remove "queue/$VIDEO" "queue/$VIDEO.post.json"
+            T=$(git write-tree)
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p FETCH_HEAD -m "Posted $VIDEO")
+            git push -q origin "$C:refs/heads/post-queue"
+          fi

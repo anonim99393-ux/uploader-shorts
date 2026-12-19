@@ -170,6 +170,7 @@ def cmd_post(a):
                  'disable_comment': bool(info.get('comment_disabled')), 'disable_duet': bool(info.get('duet_disabled')),
                  'disable_stitch': bool(info.get('stitch_disabled'))}
     poll(send_file(a.video, API + '/v2/post/publish/video/init/', {'post_info': post_info}, auth), auth)
+    print(f'uploaded: https://www.tiktok.com/@{info.get("creator_username")} ({a.privacy})')
 
 
 def poll(pid, auth, tries=40):
