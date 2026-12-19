@@ -364,3 +364,4 @@ under the right heading, and commit it.
 - Teks papan tulis yang panjang di bawah y≈850 nabrak tokoh di kanan: paksa rata kiri + maxWidth 760.
 - Render CPU: ~1.500 frame dengan efek glow/shadow ≈ 12 menit (4 worker). Jangan render still di saat yang sama (memperlambat). Kerjakan film berikutnya selama render jalan.
 - Gaya terpakai batch ini: Neon Tubes (kembang api), Safety-card pictogram (banjir), Paper cut-out collage (3 amplop), Chalkboard (charger), Watercolor wash (ngantuk).
+- Telegram: workflow pakai `concurrency: telegram`, jadi kalau antre banyak video sekaligus, run yang lagi nunggu ketimpa run berikutnya. Antre satu per satu dan tunggu commit "Sent <nama>" di branch tg-queue sebelum kirim yang berikutnya. Kalau commit "Sent" nggak muncul, video belum tentu gagal: kembang api, 3 amplop, charger sampai ke owner padahal masih ada di antrean. Tanya owner dulu sebelum kirim ulang.
