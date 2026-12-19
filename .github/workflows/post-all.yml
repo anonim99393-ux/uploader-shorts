@@ -37,6 +37,7 @@ jobs:
         env:
           VIDEO: ${{ inputs.video }}
           PLATFORMS: ${{ inputs.platforms }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
         run: |
           VIDEO=$(printf '%s' "$VIDEO" | LC_ALL=C tr -cd 'A-Za-z0-9._-')
           case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
@@ -49,6 +50,7 @@ jobs:
             if [ "${PLATFORMS:-all}" != all ] && ! printf ',%s,' "$PLATFORMS" | tr -d ' ' | grep -q ",$P,"; then S="off"
             elif ! python3 -c "import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1])) else 1)" post.json $P; then
               S="no: tidak ada teks $P di post.json"
+            elif [ $P = instagram ] && [ -n "$IG_ACCESS_TOKEN" ]; then S=yes
             elif ! gh release view $P -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx token.enc; then
               S="no: akun belum disambungkan ($P-connect)"
             else S=yes; fi
@@ -140,6 +142,7 @@ jobs:
     concurrency: instagram-token
     env:
       IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       VIDEO: ${{ needs.prep.outputs.video }}
       SHA: ${{ needs.prep.outputs.sha }}
     steps:
@@ -155,8 +158,12 @@ jobs:
             curl -sfI "$URL" >/dev/null || { echo "ERROR: video is not reachable at the public URL"; exit 1; }
             git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin "$SHA"
             git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['instagram'].get('caption', ''))" > caption.txt
-            gh release download instagram -R "$GITHUB_REPOSITORY" -p token.enc
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_APP_SECRET -in token.enc -out tok.json
+            # The token is the IG_ACCESS_TOKEN secret, or the one saved (refreshed) by an earlier run, encrypted with it.
+            export IG_KEY="${IG_APP_SECRET:-$IG_ACCESS_TOKEN}"
+            : > tok.json
+            if gh release download instagram -R "$GITHUB_REPOSITORY" -p token.enc 2>/dev/null; then
+              openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_KEY -in token.enc -out tok.json 2>/dev/null || : > tok.json
+            fi
             cp tok.json tok.orig
             python3 "$GITHUB_WORKSPACE/tools/instagram_upload.py" post --video-url "$URL" --caption-file caption.txt --token-file tok.json
           } 2>&1 | tee log.txt
@@ -164,9 +171,12 @@ jobs:
         if: always()
         run: |
           cd "$RUNNER_TEMP"
-          [ -f tok.json ] && ! cmp -s tok.json tok.orig || { rm -f tok.json tok.orig; exit 0; }
-          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:IG_APP_SECRET -in tok.json -out token.enc
+          [ -s tok.json ] && ! cmp -s tok.json tok.orig || { rm -f tok.json tok.orig; exit 0; }
+          export IG_KEY="${IG_APP_SECRET:-$IG_ACCESS_TOKEN}"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:IG_KEY -in tok.json -out token.enc
           rm -f tok.json tok.orig
+          gh release view instagram -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create instagram -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "Instagram token" --notes "Encrypted Instagram token. Managed by the Instagram workflows."
           gh release upload instagram token.enc --clobber -R "$GITHUB_REPOSITORY"
       - name: Note the result
         if: always()

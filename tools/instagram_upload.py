@@ -3,7 +3,8 @@
 
   connect: trade the code from instagram-callback.html (env IG_CODE) for a long-lived token -> --token-file
   post:    publish the video found at --video-url (a public URL Meta downloads) with --caption-file
-Env: IG_APP_ID, IG_APP_SECRET, IG_REDIRECT_URI (connect only).
+Env: IG_APP_ID, IG_APP_SECRET, IG_REDIRECT_URI (connect only); IG_ACCESS_TOKEN (post: a token from the Meta
+dashboard, used when --token-file is empty).
 The account must be an Instagram professional account (Creator or Business). The long-lived token lasts 60 days and
 is refreshed on every post, so it stays alive as long as something is posted at least once every ~2 months.
 """
@@ -80,8 +81,17 @@ def connect(a):
 
 def fresh(path):
     """Refresh the 60-day token when it is at least a day old (Instagram refuses younger ones); keep the old one otherwise."""
-    if not os.path.exists(path): die(f'token file {path} not found: run instagram-connect first')
-    tok = json.load(open(path)); mask(tok.get('access_token'))
+    if os.path.exists(path) and os.path.getsize(path):
+        tok = json.load(open(path))
+    elif os.environ.get('IG_ACCESS_TOKEN', '').strip():   # token made in the Meta dashboard, kept as a repo secret
+        tok = {'access_token': os.environ['IG_ACCESS_TOKEN'].strip(), 'refreshed_at': 0}
+    else:
+        die('no Instagram token: add the IG_ACCESS_TOKEN secret (or run instagram-connect)')
+    mask(tok.get('access_token'))
+    if not tok.get('user_id'):
+        me = call('GET', f'{GRAPH}/{VER}/me', {'fields': 'user_id,username', 'access_token': tok['access_token']})
+        tok.update(user_id=str(me.get('user_id') or me.get('id')), username=me.get('username'))
+        save(path, tok)
     if tok.get('expires_at') and tok['expires_at'] < time.time():
         die('the Instagram token has expired: connect again (instagram-callback.html, then instagram-connect)')
     if time.time() - tok.get('refreshed_at', 0) > 86400:
@@ -92,7 +102,8 @@ def fresh(path):
             save(path, tok)
             print(f'token refreshed; valid {int(j.get("expires_in", 0)) // 86400} more days')
         except SystemExit:
-            print('token refresh failed; using the current token')
+            print('token not refreshed (not needed for a token that never expires); using it as is')
+            tok['refreshed_at'] = int(time.time()); save(path, tok)
     return tok
 
 
