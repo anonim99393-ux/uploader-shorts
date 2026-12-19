@@ -353,3 +353,14 @@ under the right heading, and commit it.
 - Prop rows between two busts: keep their bottoms ≤ y 850 and labels ≤ y 815 when the heads sit around y 975. Labels at y 900 went behind the heads.
 - Mix: compressor + limiter before a two-pass linear loudnorm. Linear loudnorm alone stopped at −15.8 LUFS (TP-limited), so add the last dB with `volume`. Music ×0.25 sat 12–15 dB under the voice.
 - 11 TTS lines = 375 credits. The account had only ~1,330 credits left at the start: check the balance before planning a long script.
+
+## Batch 5 video sekaligus, Gemini TTS (kembang api, banjir, 3 amplop, charger, ngantuk — Des 2026)
+- Gemini free tier = **10 request/hari per model TTS**. Per-baris (10 baris × 5 video) langsung kena 429. Solusi: **1 request per video** (semua baris dipisah baris kosong + "beri jeda sekitar satu detik di antara baris"), lalu `work/tools/split.py` potong di N−1 jeda terpanjang. Semua 5 video pakai model yang sama (`gemini-3.1-flash-tts-preview`, suara Puck) biar suaranya konsisten; `gemini-2.5-flash-preview-tts` dan `gemini-3.8-flash-tts` sudah habis kuota hari itu.
+- STT cek: kirim semua klip satu video dalam 1 request ke `gemini-3.5-flash-lite`, minta JSON array. Kadang model menggabung dua klip jadi satu item (hasil bergeser), itu bukan salah potong. Cek juga durasi per klip masuk akal. Sempat 503: lanjut saja, jangan bakar kuota.
+- Mesin bersama `work/common/engine.js` (Raka berbaju, subtitle dari timing baris, kartu CTA + ikon emoji 👍💬↗️🔔, grain/vignette) + `film.js` per video + `build.py` (timeline, envelope mulut, SRT) + `mix.py` (synth musik per preset, SFX, ducking) + `final.sh` (render lemo `video.mjs`, loudnorm 2-pass, TP −2). Satu video baru = cuma tulis film.js + audio.json.
+- Subtitle: pecah per kalimat **dan koma** dulu, baru diseimbangkan ≤24 huruf; tanpa itu muncul potongan aneh ("DARI CAT. WARNANYA DARI").
+- Canvas state bocor antar fungsi: `textAlign='center'` dari gambar lain bikin teks header nabrak badge. Selalu set textAlign sebelum fillText.
+- PermanentMarker/Bungee nggak punya glyph "≈" dan huruf kecil (Bungee kapital semua: "Sr" jadi "SR"). Simbol kimia pakai Inter Display.
+- Teks papan tulis yang panjang di bawah y≈850 nabrak tokoh di kanan: paksa rata kiri + maxWidth 760.
+- Render CPU: ~1.500 frame dengan efek glow/shadow ≈ 12 menit (4 worker). Jangan render still di saat yang sama (memperlambat). Kerjakan film berikutnya selama render jalan.
+- Gaya terpakai batch ini: Neon Tubes (kembang api), Safety-card pictogram (banjir), Paper cut-out collage (3 amplop), Chalkboard (charger), Watercolor wash (ngantuk).
