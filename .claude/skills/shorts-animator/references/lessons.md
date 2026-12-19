@@ -353,3 +353,13 @@ under the right heading, and commit it.
 - Prop rows between two busts: keep their bottoms ≤ y 850 and labels ≤ y 815 when the heads sit around y 975. Labels at y 900 went behind the heads.
 - Mix: compressor + limiter before a two-pass linear loudnorm. Linear loudnorm alone stopped at −15.8 LUFS (TP-limited), so add the last dB with `volume`. Music ×0.25 sat 12–15 dB under the voice.
 - 11 TTS lines = 375 credits. The account had only ~1,330 credits left at the start: check the balance before planning a long script.
+
+## Long-form "Kenapa Tahun Baru 1 Januari?" (Gilded Illumination, 16:9, 3:33, 30 fps, Dec 2026)
+- Gemini TTS free tier: `gemini-2.5-flash-preview-tts` and `-pro-preview-tts` allow only ~10 requests a day and were already used up (429). `gemini-3.1-flash-tts-preview` worked. Use **multiSpeakerVoiceConfig** (Raka = Puck, Raka 2027 = Charon) and send a whole section as one request (`Raka: …` / `Raka2027: …` lines): 33 lines took 3 requests.
+- STT with `gemini-3.5-flash-lite` (audio + numbered script, JSON reply) gives per-line start and end times that are good enough for subtitles and mouth timing. It heard "ada Nyepi" as "adanya Pi"; the audio itself was fine.
+- Comic History needs an image generator for its puppets (effectively ✦), so check §10 Engine of a STYLE.md before picking a style.
+- Gilded Illumination from scratch: copy the demo's `lib.js` (gold leaf, rimShade, pearls, tubePath) and write your own `film.js` with one function per scene, plus a quatrefoil push between scenes. Rendering 6,396 frames at 1080p with 4 workers took 291 s.
+- `plaque()` must widen itself to fit its text (measureText + 70). Fixed widths cut off "KALENDER ROMAWI AWAL" and "TAHUN BARU DI INDONESIA". Uncial has no → glyph, so write it out in words.
+- 3:33 at CRF 20 = 57 MB, which is over the Telegram limit. CRF 24 `-preset slow` = 37 MB and still looks clean (flat painted art compresses well).
+- TikTok post failed with `unaudited_client_can_only_post_to_private_accounts`: until the app passes the audit, the TikTok account itself must be set to private, not just the post privacy.
+- verify_short.py's contact sheet assumes vertical video, so landscape frames come out squeezed. Check real stills instead.
