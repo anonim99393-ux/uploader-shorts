@@ -33,6 +33,11 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
+   **Anti-dobel:** tiap upload sukses dicatat di branch `post-log` (`posted.json`, dikenali dari isi file, bukan nama);
+   video yang sama ditolak kalau mau diupload lagi ke platform yang sama (`FORCE=1` hanya kalau owner minta).
+   Upload sebelum ada catatan ini (mis. TikTok lama) tidak tercatat: cek dulu sebelum upload ulang.
+   Jangan pernah mengulang upload karena "kayaknya belum jalan": cek dulu run-nya (video apa, hasilnya apa).
+   Tes `post_all.sh` selalu dengan `NO_RUN=1` — tanpa itu video benar-benar terposting.
 2. Kirim file ke owner lewat SendUserFile, plus ringkasan singkat (link dari laporan, credit terpakai, catatan label AI).
 3. Tambah lessons, commit, push.
 (Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
