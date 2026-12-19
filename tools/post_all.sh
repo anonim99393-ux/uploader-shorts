@@ -31,7 +31,7 @@ for k in ('tiktok', 'instagram'):
 print('post.json ok:', ', '.join(k for k in ('youtube', 'tiktok', 'instagram') if k in d))
 EOF
 # Anti-double-upload: refuse a platform this very video (same content, any name) was already posted to. FORCE=1 overrides.
-LOG=$(mktemp); gh release download post-log -R "$R" -p posted.json -O "$LOG" --clobber 2>/dev/null || echo '[]' > "$LOG"
+LOG=$(mktemp); { git fetch -q --depth 1 origin post-log && git show FETCH_HEAD:posted.json; } > "$LOG" 2>/dev/null || echo '[]' > "$LOG"
 BLOB=$(git hash-object "$F"); DUP=""
 for P in $(python3 -c "import json,sys; print(' '.join(k for k in ('youtube','tiktok','instagram') if k in json.load(open(sys.argv[1]))))" "$J"); do
   if [ "$PL" != all ] && ! printf ',%s,' "$PL" | tr -d ' ' | grep -q ",$P,"; then continue; fi

@@ -53,7 +53,7 @@ jobs:
           git show "$SHA:queue/$VIDEO.post.json" > post.json 2>/dev/null || echo '{}' > post.json
           BLOB=$(git rev-parse "$SHA:queue/$VIDEO")   # identifies the video by its content, whatever its name
           { echo "video=$VIDEO"; echo "sha=$SHA"; echo "blob=$BLOB"; } >> "$GITHUB_OUTPUT"
-          gh release download post-log -R "$GITHUB_REPOSITORY" -p posted.json 2>/dev/null || echo '[]' > posted.json
+          { git fetch -q --depth 1 origin post-log && git show FETCH_HEAD:posted.json; } > posted.json 2>/dev/null || echo '[]' > posted.json
           for P in youtube tiktok instagram; do
             if [ "${PLATFORMS:-all}" != all ] && ! printf ',%s,' "$PLATFORMS" | tr -d ' ' | grep -q ",$P,"; then S="off"
             elif ! python3 -c "import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1])) else 1)" post.json $P; then
@@ -220,7 +220,7 @@ jobs:
           if python3 -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get('telegram') else 1)" "$RUNNER_TEMP/post.json"; then
             git show "$SHA:queue/$VIDEO" > "$RUNNER_TEMP/$VIDEO"; VF="$RUNNER_TEMP/$VIDEO"
           fi
-          gh release download post-log -R "$GITHUB_REPOSITORY" -p posted.json -D "$RUNNER_TEMP" 2>/dev/null || echo '[]' > "$RUNNER_TEMP/posted.json"
+          { git fetch -q --depth 1 origin post-log && git show FETCH_HEAD:posted.json; } > "$RUNNER_TEMP/posted.json" 2>/dev/null || echo '[]' > "$RUNNER_TEMP/posted.json"
           if gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc -D "$RUNNER_TEMP" 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in "$RUNNER_TEMP/chat.enc" -out "$RUNNER_TEMP/chat.txt" || rm -f "$RUNNER_TEMP/chat.txt"
           fi
@@ -235,10 +235,15 @@ jobs:
       - name: Save the list of posted videos (anti-double-upload)
         if: always()
         run: |
+          # posted.json lives on the "post-log" branch; one commit per run that posted something.
           [ -s "$RUNNER_TEMP/posted.json" ] || exit 0
-          gh release view post-log -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create post-log -R "$GITHUB_REPOSITORY" \
-            --prerelease --title "Post log" --notes "Videos already posted per platform (posted.json), so none is posted twice."
-          gh release upload post-log "$RUNNER_TEMP/posted.json" --clobber -R "$GITHUB_REPOSITORY"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/logidx"
+          if git fetch -q --depth 1 origin post-log 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+          git update-index --add --cacheinfo "100644,$(git hash-object -w "$RUNNER_TEMP/posted.json"),posted.json"
+          T=$(git write-tree)
+          [ -n "$P" ] && [ "$T" = "$(git rev-parse "$P^{tree}")" ] && exit 0
+          C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" ${P:+-p "$P"} -m "Posted $VIDEO")
+          git push -q origin "$C:refs/heads/post-log"
       - name: Remember the chat (encrypted with the bot token)
         if: always()
         run: |
