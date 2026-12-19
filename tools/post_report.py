@@ -4,6 +4,7 @@
   result PLATFORM OUTCOME LOG   -> prints one platform's result as JSON (ok, link, error), read from its upload log
   send --video NAME --res DIR --post post.json --youtube S --tiktok S --instagram S ...
                                 -> sends the owner one report message (plus the video, and the pin comments to paste)
+  check --log posted.json --blob SHA --video NAME --platform P   -> prints the link if this video was already posted there
 A platform state S from the prep job is "yes" (attempted), "off" (not asked for this run) or "no: <reason>" (skipped).
 """
 import argparse, glob, json, os, re, sys
@@ -12,6 +13,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import telegram_send as tg   # noqa: E402
 
 NAMES = {'youtube': 'YouTube', 'tiktok': 'TikTok', 'instagram': 'Instagram'}
+
+
+def load_log(path):
+    try: return json.load(open(path))
+    except Exception: return []
+
+
+def already(log, blob, video, platform):
+    """The earlier post of the same video file (same content, whatever its name) on this platform, if any."""
+    for e in log:
+        if e.get('platform') == platform and (e.get('blob') == blob or (not blob and e.get('video') == video)):
+            return e
+    return None
+
+
+def cmd_check(a):
+    e = already(load_log(a.log), a.blob, a.video, a.platform)
+    if e: print(f"{e.get('link') or 'tanpa link'} ({e.get('at', '')[:16].replace('T', ' ')}, file {e.get('video')})")
 
 
 def cmd_result(a):
@@ -67,6 +86,13 @@ def cmd_send(a):
     report = '\n'.join(out)
     print(report)
     with open(a.status_file, 'w') as f: f.write('ok' if not failed else ','.join(failed))
+    if a.log:   # remember every successful post, so the same video is never posted twice to one platform
+        import datetime
+        log = load_log(a.log); now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+        for p, r in res.items():
+            if r.get('ok') and state.get(p) == 'yes':
+                log.append({'video': a.video, 'blob': a.blob, 'platform': p, 'link': r.get('link', ''), 'at': now})
+        with open(a.log, 'w') as f: json.dump(log, f, indent=1)
 
     if not os.environ.get('TELEGRAM_BOT_TOKEN', '').strip():
         print('TELEGRAM_BOT_TOKEN is not set: report not sent to Telegram'); return
@@ -90,6 +116,9 @@ s = p.add_subparsers(dest='cmd', required=True)
 x = s.add_parser('result'); x.add_argument('platform'); x.add_argument('outcome'); x.add_argument('log')
 x = s.add_parser('send')
 for k in ('video', 'res', 'post', 'chat-file', 'run-url', 'status-file'): x.add_argument('--' + k, required=True)
-for k in ('youtube', 'tiktok', 'instagram', 'job-results', 'video-file'): x.add_argument('--' + k, default='')
+for k in ('youtube', 'tiktok', 'instagram', 'job-results', 'video-file', 'log', 'blob'): x.add_argument('--' + k, default='')
+x = s.add_parser('check')
+for k in ('log', 'video', 'platform'): x.add_argument('--' + k, required=True)
+x.add_argument('--blob', default='')
 a = p.parse_args()
-cmd_result(a) if a.cmd == 'result' else cmd_send(a)
+{'result': cmd_result, 'send': cmd_send, 'check': cmd_check}[a.cmd](a)

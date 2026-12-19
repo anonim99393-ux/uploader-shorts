@@ -14,6 +14,10 @@ on:
         description: 'Platform: all, atau sebagian dipisah koma (youtube,tiktok,instagram)'
         required: false
         default: all
+      force:
+        description: 'Upload lagi walaupun video yang sama sudah pernah diupload ke platform itu'
+        type: boolean
+        default: false
 permissions:
   contents: write
 defaults:
@@ -30,6 +34,7 @@ jobs:
       youtube: ${{ steps.p.outputs.youtube }}
       tiktok: ${{ steps.p.outputs.tiktok }}
       instagram: ${{ steps.p.outputs.instagram }}
+      blob: ${{ steps.p.outputs.blob }}
     steps:
       - uses: actions/checkout@v4
       - id: p
@@ -38,6 +43,7 @@ jobs:
           VIDEO: ${{ inputs.video }}
           PLATFORMS: ${{ inputs.platforms }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FORCE: ${{ inputs.force }}
         run: |
           VIDEO=$(printf '%s' "$VIDEO" | LC_ALL=C tr -cd 'A-Za-z0-9._-')
           case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
@@ -45,11 +51,15 @@ jobs:
           SHA=$(git rev-parse FETCH_HEAD)
           git cat-file -e "$SHA:queue/$VIDEO" || { echo "queue/$VIDEO is not on post-queue"; exit 1; }
           git show "$SHA:queue/$VIDEO.post.json" > post.json 2>/dev/null || echo '{}' > post.json
-          { echo "video=$VIDEO"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+          BLOB=$(git rev-parse "$SHA:queue/$VIDEO")   # identifies the video by its content, whatever its name
+          { echo "video=$VIDEO"; echo "sha=$SHA"; echo "blob=$BLOB"; } >> "$GITHUB_OUTPUT"
+          gh release download post-log -R "$GITHUB_REPOSITORY" -p posted.json 2>/dev/null || echo '[]' > posted.json
           for P in youtube tiktok instagram; do
             if [ "${PLATFORMS:-all}" != all ] && ! printf ',%s,' "$PLATFORMS" | tr -d ' ' | grep -q ",$P,"; then S="off"
             elif ! python3 -c "import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1])) else 1)" post.json $P; then
               S="no: tidak ada teks $P di post.json"
+            elif [ "$FORCE" != true ] && DONE=$(python3 tools/post_report.py check --log posted.json --blob "$BLOB" --video "$VIDEO" --platform $P) && [ -n "$DONE" ]; then
+              S="no: video ini sudah pernah diupload ke sini: $DONE (anti-dobel; centang force kalau memang mau upload ulang)"
             elif [ $P = instagram ] && [ -n "$IG_ACCESS_TOKEN" ]; then S=yes
             elif ! gh release view $P -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx token.enc; then
               S="no: akun belum disambungkan ($P-connect)"
@@ -210,6 +220,7 @@ jobs:
           if python3 -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get('telegram') else 1)" "$RUNNER_TEMP/post.json"; then
             git show "$SHA:queue/$VIDEO" > "$RUNNER_TEMP/$VIDEO"; VF="$RUNNER_TEMP/$VIDEO"
           fi
+          gh release download post-log -R "$GITHUB_REPOSITORY" -p posted.json -D "$RUNNER_TEMP" 2>/dev/null || echo '[]' > "$RUNNER_TEMP/posted.json"
           if gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc -D "$RUNNER_TEMP" 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in "$RUNNER_TEMP/chat.enc" -out "$RUNNER_TEMP/chat.txt" || rm -f "$RUNNER_TEMP/chat.txt"
           fi
@@ -219,7 +230,15 @@ jobs:
             --job-results "${{ needs.youtube.result }},${{ needs.tiktok.result }},${{ needs.instagram.result }}" \
             --chat-file "$RUNNER_TEMP/chat.txt" ${VF:+--video-file "$VF"} \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            --status-file "$RUNNER_TEMP/status.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+            --status-file "$RUNNER_TEMP/status.txt" --log "$RUNNER_TEMP/posted.json" --blob "${{ needs.prep.outputs.blob }}" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the list of posted videos (anti-double-upload)
+        if: always()
+        run: |
+          [ -s "$RUNNER_TEMP/posted.json" ] || exit 0
+          gh release view post-log -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create post-log -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "Post log" --notes "Videos already posted per platform (posted.json), so none is posted twice."
+          gh release upload post-log "$RUNNER_TEMP/posted.json" --clobber -R "$GITHUB_REPOSITORY"
       - name: Remember the chat (encrypted with the bot token)
         if: always()
         run: |

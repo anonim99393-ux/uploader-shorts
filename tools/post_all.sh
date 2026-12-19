@@ -8,6 +8,7 @@
 #    "pins":      {"youtube": "...", "tiktok": "...", "instagram": "..."},   <- sent to Telegram to paste (no API pins comments)
 #    "telegram":  true}                                                       <- also send the video file itself to Telegram
 # platforms: all (default) or e.g. "instagram" / "youtube,tiktok" to run only those (e.g. to retry one that failed).
+# Anti-dobel: a video already posted to a platform (same file content, any name) is refused; FORCE=1 posts it anyway.
 # NO_RUN=1: only queue it. REF: the branch whose workflow runs (default: current branch if on origin, else main).
 set -e
 F="$1"; J="$2"; PL="${3:-all}"
@@ -29,6 +30,15 @@ for k in ('tiktok', 'instagram'):
     if k in d and len((d[k] or {}).get('caption', '')) > 2200: sys.exit(f'{k}.caption is over 2200 characters')
 print('post.json ok:', ', '.join(k for k in ('youtube', 'tiktok', 'instagram') if k in d))
 EOF
+# Anti-double-upload: refuse a platform this very video (same content, any name) was already posted to. FORCE=1 overrides.
+LOG=$(mktemp); gh release download post-log -R "$R" -p posted.json -O "$LOG" --clobber 2>/dev/null || echo '[]' > "$LOG"
+BLOB=$(git hash-object "$F"); DUP=""
+for P in $(python3 -c "import json,sys; print(' '.join(k for k in ('youtube','tiktok','instagram') if k in json.load(open(sys.argv[1]))))" "$J"); do
+  if [ "$PL" != all ] && ! printf ',%s,' "$PL" | tr -d ' ' | grep -q ",$P,"; then continue; fi
+  D=$(python3 "$(dirname "$0")/post_report.py" check --log "$LOG" --blob "$BLOB" --video "$N" --platform "$P")
+  [ -z "$D" ] || { echo "DOBEL: video ini sudah pernah diupload ke $P: $D" >&2; DUP=1; }
+done; rm -f "$LOG"
+[ -z "$DUP" ] || [ -n "$FORCE" ] || { echo "Dibatalkan (anti-dobel). Kalau memang mau upload ulang: FORCE=1 sh $0 ..." >&2; exit 1; }
 # Build a commit on top of post-queue (or a new root commit) that adds the video and its texts, without touching the work tree.
 IDX=$(mktemp); rm -f "$IDX"; export GIT_INDEX_FILE="$IDX"
 if git fetch -q --depth 1 origin post-queue 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
@@ -41,6 +51,6 @@ echo "uploaded $N to post-queue"
 [ -z "$NO_RUN" ] || { echo "not started: run https://github.com/$R/actions/workflows/post-all.yml with video $N"; exit 0; }
 REF=${REF:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null)}
 git ls-remote --exit-code -q origin "refs/heads/$REF" >/dev/null 2>&1 || REF=main
-python3 -c 'import json,sys; print(json.dumps({"ref": sys.argv[2], "inputs": {"video": sys.argv[1], "platforms": sys.argv[3]}}))' "$N" "$REF" "$PL" \
+python3 -c 'import json,sys; print(json.dumps({"ref": sys.argv[2], "inputs": {"video": sys.argv[1], "platforms": sys.argv[3], "force": bool(sys.argv[4])}}))' "$N" "$REF" "$PL" "$FORCE" \
   | gh api -X POST "repos/$R/actions/workflows/post-all.yml/dispatches" -H "Content-Type: application/json" --input -
 echo "started -> https://github.com/$R/actions/workflows/post-all.yml (laporan masuk Telegram)"
