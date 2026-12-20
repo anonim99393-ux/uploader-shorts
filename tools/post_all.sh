@@ -7,7 +7,7 @@
 #   TikTok and Instagram still post right away. The chosen time is written back into post.json and the Telegram report.
 #    "tiktok":    {"caption": "..."},
 #    "instagram": {"caption": "..."},
-#    "pins":      {"youtube": "...", "tiktok": "...", "instagram": "..."},   <- sent to Telegram to paste (no API pins comments)
+#    (tiktok.caption also goes to the app's Upload tab with a copy button, for every new video; "pins" is no longer used, owner 20 Dec 2026)
 #    "telegram":  true,                                                       <- video file to Telegram, only when repo var TG_REPORT=on (default off)
 #    "format":    "mitos vs fakta",                                           <- the video's format, for the app (optional)
 #    "post_at":   "auto" or an ISO time}                                      <- optional: wait in the queue and post then
