@@ -56,13 +56,14 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    upload ke semua platform pada jamnya. Owner bisa ubah jam, batalkan, "Upload sekarang", lihat yang gagal dan "Ulangi yang gagal"
    di `app.html` tab Upload (butuh token GitHub di HP). Tanpa `post_at` = langsung upload; `youtube.publish_at: "auto"` = cuma YouTube yang dijadwal —
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
-   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan ke Telegram**
-   (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati), video-nya, dan teks pin comment untuk disematkan manual.
+   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus. **Hasil (✅ link / ❌ gagal) dilihat di app GP**, tidak dikirim
+   ke Telegram lagi (owner minta 20 Des 2026; nyalakan lagi: variabel repo `TG_REPORT` = `on`). Telegram cuma dapat yang tidak ada di app:
+   file video, teks pin comment untuk disematkan manual, dan caption draf TikTok.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
-   (laporan 📥 + caption dikirim ke Telegram); owner buka notifikasi TikTok, tempel caption, lalu posting.
+   (caption dikirim ke Telegram); owner buka notifikasi TikTok, tempel caption, lalu posting.
    **Anti-dobel:** tiap upload sukses dicatat di branch `post-log` (`posted.json`, dikenali dari isi file, bukan nama);
    video yang sama ditolak kalau mau diupload lagi ke platform yang sama (`FORCE=1` hanya kalau owner minta).
    Upload sebelum ada catatan ini (mis. TikTok lama) tidak tercatat: cek dulu sebelum upload ulang.
@@ -72,10 +73,10 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 3. Tambah lessons, commit, push.
 **Auto-balas komentar:** workflow `comment-reply.yml` jalan tiap jam, membalas komentar baru YouTube + Instagram
 (balasan ditulis Gemini, spam/link/kebencian di-skip, maks 20 per jam, id yang sudah dibalas dicatat di `post-log`/`replied.json`)
-dan kirim ringkasannya ke Telegram. TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
+jumlahnya tampil di app (ringkasan Telegram cuma kalau variabel repo `COMMENT_TG` = `on`). TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
 **Dashboard pantau akun:** `monitor.html` (GitHub Pages) menampilkan subscriber/followers, views, video terbaru,
 catatan upload dan status workflow. Datanya dari workflow `stats.yml` (tiap 10 menit + tombol ⚡ di halaman, read-only) → `stats.json` di branch `stats`.
-Subscriber YouTube / followers IG naik → notifikasi Telegram (hanya kalau lewat angka tertinggi yang sudah diumumkan, plus 🏆 milestone; matikan: variabel repo `SUB_NOTIFY` = `off`).
+Notifikasi Telegram subscriber/followers naik sekarang mati (angkanya ada di app); nyalakan lagi: variabel repo `SUB_NOTIFY` = `on`.
 Angka TikTok belum ada (app cuma punya izin upload). Versi HP: `app.html` (tulisan besar, menu bawah); HP yang buka `monitor.html` otomatis dialihkan ke sana (`?web=1` untuk versi web). Bisa dipasang di layar utama HP (PWA: `monitor.webmanifest`, `monitor-sw.js`).
 (Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
 

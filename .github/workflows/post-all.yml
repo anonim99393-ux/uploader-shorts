@@ -207,6 +207,7 @@ jobs:
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TG_REPORT: ${{ vars.TG_REPORT }}   # 'on' = also send the upload report text (it is in the app anyway)
       VIDEO: ${{ needs.prep.outputs.video }}
       SHA: ${{ needs.prep.outputs.sha }}
     steps:

@@ -1,6 +1,6 @@
 name: Auto-balas komentar
-# Every hour: reply to new comments on YouTube and Instagram (replies written by Gemini), then send the owner a
-# Telegram summary of what was answered. TikTok has no comment API for apps like this one, so it is not covered.
+# Every hour: reply to new comments on YouTube and Instagram (replies written by Gemini). The count shows in the app
+# (app.html); a Telegram summary goes out only with repo variable COMMENT_TG = on. TikTok has no comment API for apps like this one, so it is not covered.
 # Secrets: GEMINI_API_KEY (Google AI Studio key), plus the ones the YouTube / Instagram / Telegram workflows use.
 # Turn it off without code: repo variable COMMENT_REPLY = off.
 on:
@@ -60,8 +60,8 @@ jobs:
           cd "$RUNNER_TEMP"
           python3 "$GITHUB_WORKSPACE/tools/comment_reply.py" --yt-token yt.json --ig-token ig.json \
             --log replied.json --report report.txt | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Telegram summary
-        if: always()
+      - name: Telegram summary (only with repo variable COMMENT_TG = on; the app shows the count)
+        if: always() && vars.COMMENT_TG == 'on'
         run: |
           cd "$RUNNER_TEMP"
           [ -s report.txt ] && [ -n "$TELEGRAM_BOT_TOKEN" ] || exit 0
