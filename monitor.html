@@ -2,15 +2,23 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Pantau Akun — Gabut Produktif</title>
+<link rel="manifest" href="monitor.webmanifest">
+<meta name="theme-color" content="#ff7a00">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/monitor-192.png">
+<link rel="apple-touch-icon" href="assets/monitor-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pantau GP">
 <style>
   :root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e5e5ea;--grid:#ececf0;--ok:#1a7f37;--bad:#c62828;--warn:#9a6700;--accent:#ff7a00}
   @media (prefers-color-scheme:dark){:root{--bg:#111113;--card:#1c1c1f;--ink:#f2f2f4;--mute:#a1a1a8;--line:#2c2c31;--grid:#2a2a2e;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c}}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
-  main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+  main{max-width:1100px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
   header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px}
   h1{font-size:24px;margin:0} h2{font-size:17px;margin:28px 0 10px}
   .mute{color:var(--mute);font-size:13px}
@@ -240,6 +248,7 @@ $('now').onclick = async () => {
   busy = false; $('now').disabled = false; $('now').textContent = '⚡ Update sekarang';
 };
 
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('monitor-sw.js').catch(() => {});
 load();
 setInterval(() => { if (!busy && !document.hidden) load(); }, POLL);
 setInterval(() => DATA && stamp(), 30e3);
