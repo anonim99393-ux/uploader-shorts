@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-20T08:19:14+00:00",
+ "updated_at": "2026-12-20T08:59:37+00:00",
  "platforms": {
   "youtube": {
    "name": "Gabut Produktif",
@@ -8,17 +8,43 @@
    "avatar": "https://yt3.ggpht.com/vL-bVTzVhpewiFDAzofvwG_BQv2_EGJjzAiItIkY1T_cMYF9xUiUoCw4swk-vPZ0lwmbTywoG8U=s88-c-k-c0x00ffffff-no-rj",
    "followers": 56,
    "views": 43815,
-   "posts": 58,
+   "posts": 60,
    "recent": [
+    {
+     "title": "Kenapa Makin Dilarang Malah Makin Pengen? #shorts",
+     "url": "https://www.youtube.com/shorts/baZ-Z35DPrw",
+     "thumb": "https://i.ytimg.com/vi/baZ-Z35DPrw/mqdefault.jpg",
+     "at": "2026-12-20T08:36:06Z",
+     "privacy": "public",
+     "views": 3,
+     "likes": 0,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Gimana Kalau Internet Mati Sedunia Seminggu? #shorts",
+     "url": "https://www.youtube.com/shorts/fJzL8nwlIBo",
+     "thumb": "https://i.ytimg.com/vi/fJzL8nwlIBo/mqdefault.jpg",
+     "at": "2026-12-20T08:33:34Z",
+     "privacy": "public",
+     "views": 4,
+     "likes": 0,
+     "comments": 0,
+     "format": "Eksperimen \"kalau X…\"",
+     "format_guess": true
+    },
     {
      "title": "Gimana Roket Dibangun? Dari Panah Api sampai Ditangkap Sumpit Raksasa #shorts",
      "url": "https://www.youtube.com/shorts/iCz0T01bj9c",
      "thumb": "https://i.ytimg.com/vi/iCz0T01bj9c/mqdefault.jpg",
      "at": "2026-12-20T06:44:20Z",
      "privacy": "public",
-     "views": 74,
+     "views": 232,
      "likes": 2,
-     "comments": 0
+     "comments": 0,
+     "format": "Gimana X dibangun?",
+     "format_guess": true
     },
     {
      "title": "Lihat Petir? Hitung Detiknya, Bagi 3! Trik Tahu Jarak Petir #shorts",
@@ -28,7 +54,9 @@
      "privacy": "public",
      "views": 701,
      "likes": 10,
-     "comments": 0
+     "comments": 0,
+     "format": "Tips & trik",
+     "format_guess": true
     },
     {
      "title": "Kenapa Kita Bisa Merinding? Ternyata Sisa Zaman Berbulu #shorts",
@@ -38,7 +66,9 @@
      "privacy": "public",
      "views": 731,
      "likes": 4,
-     "comments": 0
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     },
     {
      "title": "Air Banjir Masuk Rumah? Amankan 5 Hal Ini Duluan! #shorts",
@@ -48,7 +78,9 @@
      "privacy": "public",
      "views": 999,
      "likes": 12,
-     "comments": 0
+     "comments": 0,
+     "format": "Countdown \"N hal…\"",
+     "format_guess": true
     },
     {
      "title": "Charger Dibiarin Nyolok Bikin Tagihan Bengkak? Kita Hitung! #shorts",
@@ -58,7 +90,9 @@
      "privacy": "public",
      "views": 1020,
      "likes": 8,
-     "comments": 0
+     "comments": 0,
+     "format": "Tips & trik",
+     "format_guess": true
     },
     {
      "title": "Ngantuk Berat Habis Makan Siang? Bukan Cuma Gara-gara Nasi #shorts",
@@ -66,9 +100,11 @@
      "thumb": "https://i.ytimg.com/vi/9InajJqFBts/mqdefault.jpg",
      "at": "2026-12-20T01:05:04Z",
      "privacy": "public",
-     "views": 1128,
-     "likes": 26,
-     "comments": 0
+     "views": 1133,
+     "likes": 27,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     },
     {
      "title": "Kenapa Kembang Api Biru Paling Susah Dibikin? #shorts",
@@ -78,7 +114,9 @@
      "privacy": "public",
      "views": 921,
      "likes": 10,
-     "comments": 2
+     "comments": 2,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     },
     {
      "title": "Kenapa Tahun Baru Jatuh 1 Januari? Dulu Pernah Bulan Maret!",
@@ -88,7 +126,9 @@
      "privacy": "public",
      "views": 0,
      "likes": 0,
-     "comments": 0
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     },
     {
      "title": "Bonus Cair, 5 Januari Udah Habis? Coba Aturan 3 Amplop #shorts",
@@ -96,9 +136,11 @@
      "thumb": "https://i.ytimg.com/vi/j9cMfkoQ8pw/mqdefault.jpg",
      "at": "2026-12-20T00:15:54Z",
      "privacy": "public",
-     "views": 573,
+     "views": 600,
      "likes": 3,
-     "comments": 0
+     "comments": 0,
+     "format": "Tips & trik",
+     "format_guess": true
     },
     {
      "title": "Lu Nunda Kerjaan Bukan Karena Malas — Ini Kata Peneliti 🧠 #shorts",
@@ -108,7 +150,9 @@
      "privacy": "public",
      "views": 1079,
      "likes": 23,
-     "comments": 0
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     },
     {
      "title": "Pasir Jadi Kaca Jendela?! Proses Pembuatan Kaca dari Awal 🪟 #shorts",
@@ -118,7 +162,9 @@
      "privacy": "public",
      "views": 1099,
      "likes": 5,
-     "comments": 0
+     "comments": 0,
+     "format": "Proses pembuatan",
+     "format_guess": true
     },
     {
      "title": "Air Laut Jadi Garam Dapur?! Proses Garam dari Tambak Madura 🧂#shorts",
@@ -128,107 +174,583 @@
      "privacy": "public",
      "views": 327,
      "likes": 1,
-     "comments": 0
+     "comments": 0,
+     "format": "Proses pembuatan",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Nyamuk Nggak Mati Ketabrak Hujan? 🦟🌧️ #shorts",
+     "url": "https://www.youtube.com/shorts/66wmy081L0U",
+     "thumb": "https://i.ytimg.com/vi/66wmy081L0U/mqdefault.jpg",
+     "at": "2026-12-18T23:57:12Z",
+     "privacy": "public",
+     "views": 1085,
+     "likes": 9,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Bintang Kelap-kelip, Planet Enggak? ✨",
+     "url": "https://www.youtube.com/shorts/RPG1MCTjKYo",
+     "thumb": "https://i.ytimg.com/vi/RPG1MCTjKYo/mqdefault.jpg",
+     "at": "2026-12-18T14:08:25Z",
+     "privacy": "public",
+     "views": 1138,
+     "likes": 16,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Dari Tanah Merah Jadi Baterai Mobil Listrik?! Proses Nikel dari Awal 🔋",
+     "url": "https://www.youtube.com/shorts/heDczy9T1EA",
+     "thumb": "https://i.ytimg.com/vi/heDczy9T1EA/mqdefault.jpg",
+     "at": "2026-12-18T14:07:05Z",
+     "privacy": "public",
+     "views": 306,
+     "likes": 3,
+     "comments": 0,
+     "format": "Proses pembuatan",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Mi Instan Selalu Keriting? 🍜 Bukan Buat Gaya! #shorts",
+     "url": "https://www.youtube.com/shorts/mVqWGhfYhYw",
+     "thumb": "https://i.ytimg.com/vi/mVqWGhfYhYw/mqdefault.jpg",
+     "at": "2026-12-17T19:23:07Z",
+     "privacy": "public",
+     "views": 1513,
+     "likes": 19,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Matahari yang Lu Lihat Itu 8 Menit yang Lalu ☀️ #shorts",
+     "url": "https://www.youtube.com/shorts/rP_7YESwz3s",
+     "thumb": "https://i.ytimg.com/vi/rP_7YESwz3s/mqdefault.jpg",
+     "at": "2026-12-17T05:51:31Z",
+     "privacy": "public",
+     "views": 1044,
+     "likes": 9,
+     "comments": 2,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Matahari yang Kita Lihat Itu 8 Menit yang Lalu? (dan Energinya 170.000 Tahun!)",
+     "url": "https://www.youtube.com/shorts/0m0sgHgK7gw",
+     "thumb": "https://i.ytimg.com/vi/0m0sgHgK7gw/mqdefault.jpg",
+     "at": "2026-12-17T05:48:11Z",
+     "privacy": "public",
+     "views": 7,
+     "likes": 1,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Motong Bawang Bikin Nangis? + Trik dari Riset 2025 🧅 #shorts",
+     "url": "https://www.youtube.com/shorts/fo56OOXFQME",
+     "thumb": "https://i.ytimg.com/vi/fo56OOXFQME/mqdefault.jpg",
+     "at": "2026-12-17T05:41:39Z",
+     "privacy": "public",
+     "views": 1099,
+     "likes": 9,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Es Batu Keruh di Tengah? + Trik Es Bening di Rumah 🧊 #shorts",
+     "url": "https://www.youtube.com/shorts/NbTyZ4QPt1U",
+     "thumb": "https://i.ytimg.com/vi/NbTyZ4QPt1U/mqdefault.jpg",
+     "at": "2026-12-17T03:20:41Z",
+     "privacy": "public",
+     "views": 1214,
+     "likes": 14,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Lompat ke Lubang Tembus Bumi, Berapa Lama Sampai Ujung? 🕳️ #shorts",
+     "url": "https://www.youtube.com/shorts/RrW64bpO0q4",
+     "thumb": "https://i.ytimg.com/vi/RrW64bpO0q4/mqdefault.jpg",
+     "at": "2026-12-16T14:35:47Z",
+     "privacy": "public",
+     "views": 1059,
+     "likes": 10,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "Kalau Bulan Tiba-Tiba Hilang, Apa yang Terjadi? 🌕 #shorts",
+     "url": "https://www.youtube.com/shorts/ulxs1lXPaZY",
+     "thumb": "https://i.ytimg.com/vi/ulxs1lXPaZY/mqdefault.jpg",
+     "at": "2026-12-16T14:15:44Z",
+     "privacy": "public",
+     "views": 1222,
+     "likes": 12,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "Kalau 8 Miliar Orang Lompat Barengan, Bumi Geser? 🌍 #shorts",
+     "url": "https://www.youtube.com/shorts/x0D1LEi0iVM",
+     "thumb": "https://i.ytimg.com/vi/x0D1LEi0iVM/mqdefault.jpg",
+     "at": "2026-12-16T13:21:49Z",
+     "privacy": "public",
+     "views": 1079,
+     "likes": 7,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "\"Buat Apa Jadi Sarjana Kalau Gak Ada Makan?\" Ini Konteksnya 🍚🎓",
+     "url": "https://www.youtube.com/shorts/KqTfjOdJ-7A",
+     "thumb": "https://i.ytimg.com/vi/KqTfjOdJ-7A/mqdefault.jpg",
+     "at": "2026-12-16T11:54:02Z",
+     "privacy": "public",
+     "views": 14,
+     "likes": 1,
+     "comments": 0,
+     "format": "Eksperimen \"kalau X…\"",
+     "format_guess": true
+    },
+    {
+     "title": "Gimana Kalau Bumi Tiba-tiba BERHENTI MUTER? 😱🌍",
+     "url": "https://www.youtube.com/shorts/E_h1TRrqEjA",
+     "thumb": "https://i.ytimg.com/vi/E_h1TRrqEjA/mqdefault.jpg",
+     "at": "2026-12-16T11:43:02Z",
+     "privacy": "public",
+     "views": 1277,
+     "likes": 15,
+     "comments": 0,
+     "format": "Eksperimen \"kalau X…\"",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Kaki Bisa Kesemutan? 🐜🦵 #shorts",
+     "url": "https://www.youtube.com/shorts/NIfJ4lAXi2A",
+     "thumb": "https://i.ytimg.com/vi/NIfJ4lAXi2A/mqdefault.jpg",
+     "at": "2026-12-15T09:26:11Z",
+     "privacy": "public",
+     "views": 1044,
+     "likes": 12,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Suara Lu di Rekaman Kedengeran Aneh? 🎙️#shorts",
+     "url": "https://www.youtube.com/shorts/-7yU4cFCjUQ",
+     "thumb": "https://i.ytimg.com/vi/-7yU4cFCjUQ/mqdefault.jpg",
+     "at": "2026-12-15T04:19:49Z",
+     "privacy": "public",
+     "views": 1062,
+     "likes": 11,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "HP Panas Pas Mudik? Coba 4 Trik Ini! 🔥📱hp panas mudik #shorts",
+     "url": "https://www.youtube.com/shorts/1eaDl34q_7A",
+     "thumb": "https://i.ytimg.com/vi/1eaDl34q_7A/mqdefault.jpg",
+     "at": "2026-12-14T21:05:27Z",
+     "privacy": "public",
+     "views": 1613,
+     "likes": 32,
+     "comments": 0,
+     "format": "Countdown \"N hal…\"",
+     "format_guess": true
+    },
+    {
+     "title": "3 Trik Musim Hujan: Lemari Apek, Helm Berembun, Kabel Charger 🌧️ #shorts",
+     "url": "https://www.youtube.com/shorts/iuoGSrcM7gI",
+     "thumb": "https://i.ytimg.com/vi/iuoGSrcM7gI/mqdefault.jpg",
+     "at": "2026-12-14T12:02:05Z",
+     "privacy": "public",
+     "views": 1214,
+     "likes": 12,
+     "comments": 0,
+     "format": "Countdown \"N hal…\"",
+     "format_guess": true
+    },
+    {
+     "title": "Payung Ajaib ☂️ | Cerita Kartun Krayon Rakapayung ajaib #shorts",
+     "url": "https://www.youtube.com/shorts/6GGEbFdMfwI",
+     "thumb": "https://i.ytimg.com/vi/6GGEbFdMfwI/mqdefault.jpg",
+     "at": "2026-12-14T11:55:13Z",
+     "privacy": "public",
+     "views": 1003,
+     "likes": 6,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "Kertas HVS Ternyata Dulunya Pohon?! 🌳➡️📄 Gimana Kertas Dibuat #shorts",
+     "url": "https://www.youtube.com/shorts/kNEnlTgwxs0",
+     "thumb": "https://i.ytimg.com/vi/kNEnlTgwxs0/mqdefault.jpg",
+     "at": "2026-12-14T06:44:24Z",
+     "privacy": "public",
+     "views": 1343,
+     "likes": 18,
+     "comments": 2,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Pensil Timah Ternyata NGGAK ADA Timahnya?! ✏️ Gimana Pensil Dibuat #shorts",
+     "url": "https://www.youtube.com/shorts/oiM6_d4jm1U",
+     "thumb": "https://i.ytimg.com/vi/oiM6_d4jm1U/mqdefault.jpg",
+     "at": "2026-12-14T01:26:24Z",
+     "privacy": "public",
+     "views": 22,
+     "likes": 2,
+     "comments": 2,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Kesetrum Pas Pegang Gagang Pintu? ⚡ #shorts",
+     "url": "https://www.youtube.com/shorts/sk2I27bxmOQ",
+     "thumb": "https://i.ytimg.com/vi/sk2I27bxmOQ/mqdefault.jpg",
+     "at": "2026-12-13T22:54:15Z",
+     "privacy": "public",
+     "views": 1074,
+     "likes": 10,
+     "comments": 3,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Kucing Kedip Pelan ke Kamu? Artinya Dia Sayang 😽 #shorts",
+     "url": "https://www.youtube.com/shorts/Y1pPwhyFCmA",
+     "thumb": "https://i.ytimg.com/vi/Y1pPwhyFCmA/mqdefault.jpg",
+     "at": "2026-12-13T14:36:07Z",
+     "privacy": "public",
+     "views": 1373,
+     "likes": 25,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "3 Trik HP yang Jarang Orang Tahu! (Screenshot Tanpa Tombol) #shorts",
+     "url": "https://www.youtube.com/shorts/yfWs8B32NAI",
+     "thumb": "https://i.ytimg.com/vi/yfWs8B32NAI/mqdefault.jpg",
+     "at": "2026-12-13T07:13:12Z",
+     "privacy": "public",
+     "views": 1200,
+     "likes": 16,
+     "comments": 5,
+     "format": "Countdown \"N hal…\"",
+     "format_guess": true
+    },
+    {
+     "title": "3 Trik yang Jarang Orang Tahu! (Nomor 2 Wajib Diingat) #shorts",
+     "url": "https://www.youtube.com/shorts/-unwAjCmCLw",
+     "thumb": "https://i.ytimg.com/vi/-unwAjCmCLw/mqdefault.jpg",
+     "at": "2026-12-13T07:07:28Z",
+     "privacy": "public",
+     "views": 1115,
+     "likes": 13,
+     "comments": 0,
+     "format": "Countdown \"N hal…\"",
+     "format_guess": true
+    },
+    {
+     "title": "Begadang Tahun Baru, Bayar Tidur 20 Jam di Hari Minggu? Ternyata Nggak Bisa! 😴🎆 #shorts",
+     "url": "https://www.youtube.com/shorts/APwExeSjz8c",
+     "thumb": "https://i.ytimg.com/vi/APwExeSjz8c/mqdefault.jpg",
+     "at": "2026-12-13T04:38:04Z",
+     "privacy": "public",
+     "views": 1321,
+     "likes": 11,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "JUDUL:Bau Hujan Itu Sebenernya Bau Apa? 🌧️ (Jawabannya Bikin Kaget) #shorts",
+     "url": "https://www.youtube.com/shorts/5N7IkcvJn-A",
+     "thumb": "https://i.ytimg.com/vi/5N7IkcvJn-A/mqdefault.jpg",
+     "at": "2026-12-13T04:34:11Z",
+     "privacy": "public",
+     "views": 13,
+     "likes": 1,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "22 Desember, Matahari Bakal BERHENTI?! ☀️⏸️ #matahari  #solstis #shorts",
+     "url": "https://www.youtube.com/shorts/BgqmuTaXXcg",
+     "thumb": "https://i.ytimg.com/vi/BgqmuTaXXcg/mqdefault.jpg",
+     "at": "2026-12-13T04:16:12Z",
+     "privacy": "public",
+     "views": 1422,
+     "likes": 12,
+     "comments": 2,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Jari Keriput Kalau Kelamaan Mandi? Ternyata Bukan Karena Air! 🖐️#shorts",
+     "url": "https://www.youtube.com/shorts/NSA7bLAjIV0",
+     "thumb": "https://i.ytimg.com/vi/NSA7bLAjIV0/mqdefault.jpg",
+     "at": "2026-12-13T04:11:52Z",
+     "privacy": "public",
+     "views": 1387,
+     "likes": 19,
+     "comments": 0,
+     "format": "Eksperimen \"kalau X…\"",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Kucing Suka Menggeram? Ternyata Ini Artinya 🐱 #shorts",
+     "url": "https://www.youtube.com/shorts/uzJ010FbrHE",
+     "thumb": "https://i.ytimg.com/vi/uzJ010FbrHE/mqdefault.jpg",
+     "at": "2026-12-13T03:56:09Z",
+     "privacy": "public",
+     "views": 1527,
+     "likes": 25,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Kenapa Kucing Suka Kotak? Ternyata Ada 3 Alasan Ilmiah 📦🐱 #shorts",
+     "url": "https://www.youtube.com/shorts/QS_RGIwbgL4",
+     "thumb": "https://i.ytimg.com/vi/QS_RGIwbgL4/mqdefault.jpg",
+     "at": "2026-12-13T03:55:42Z",
+     "privacy": "public",
+     "views": 1975,
+     "likes": 13,
+     "comments": 2,
+     "format": "Countdown \"N hal…\"",
+     "format_guess": true
+    },
+    {
+     "title": "Terdampar 7 Hari di Pulau Kosong... Ternyata Rahasianya Bikin Nangis 😭🏝️",
+     "url": "https://www.youtube.com/shorts/W12kAJYRV0c",
+     "thumb": "https://i.ytimg.com/vi/W12kAJYRV0c/mqdefault.jpg",
+     "at": "2026-12-12T22:23:04Z",
+     "privacy": "public",
+     "views": 157,
+     "likes": 1,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Bumi Paling Dekat ke Matahari 3 Januari... Kok Nggak Makin Panas? 🌍☀️ #shorts",
+     "url": "https://www.youtube.com/shorts/lmztBgOi2_Y",
+     "thumb": "https://i.ytimg.com/vi/lmztBgOi2_Y/mqdefault.jpg",
+     "at": "2026-12-12T09:34:48Z",
+     "privacy": "public",
+     "views": 8,
+     "likes": 2,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "Didatangi Diriku dari 2027: \"Resolusimu GAGAL Semua\" 😱 #shorts",
+     "url": "https://www.youtube.com/shorts/DmAk3NYqSEI",
+     "thumb": "https://i.ytimg.com/vi/DmAk3NYqSEI/mqdefault.jpg",
+     "at": "2026-12-12T07:21:48Z",
+     "privacy": "public",
+     "views": 10,
+     "likes": 2,
+     "comments": 1,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "HP Kena Hujan? JANGAN Masukin ke Beras! Ini Cara yang Benar 📱🌧️ #shorts",
+     "url": "https://www.youtube.com/shorts/bOH8IK-jhlA",
+     "thumb": "https://i.ytimg.com/vi/bOH8IK-jhlA/mqdefault.jpg",
+     "at": "2026-12-12T06:43:01Z",
+     "privacy": "public",
+     "views": 14,
+     "likes": 2,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "Sepatu Basah Kena Hujan? Kering dalam Semalam Pakai Cara Ini! 👟🌧️ #shorts",
+     "url": "https://www.youtube.com/shorts/LuivLAlLUrk",
+     "thumb": "https://i.ytimg.com/vi/LuivLAlLUrk/mqdefault.jpg",
+     "at": "2026-12-12T06:39:10Z",
+     "privacy": "public",
+     "views": 1279,
+     "likes": 14,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
+     "title": "Nyamuk DBD Bertelur di Rumahmu? Cek 3 Tempat Ini Sekarang! #shorts",
+     "url": "https://www.youtube.com/shorts/a3jFwCJ5hLA",
+     "thumb": "https://i.ytimg.com/vi/a3jFwCJ5hLA/mqdefault.jpg",
+     "at": "2026-12-12T06:37:10Z",
+     "privacy": "public",
+     "views": 1219,
+     "likes": 10,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
     }
    ]
   },
   "instagram": {
    "name": "@gabutproduktifofficial",
    "url": "https://www.instagram.com/gabutproduktifofficial/",
-   "avatar": "https://scontent-sea5-2.xx.fbcdn.net/v/t51.82787-15/957892687_18218422165367632_5947483267686542945_n.jpg?_nc_cat=106&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=7d201b&_nc_ohc=0gwQ01LZYCMQ7kNvwGgXhVH&_nc_oc=AdoenoNZqKxGP3XT4KueTfyi1YYUqO_ZyqAHEhY_uSkbdp8c8DyPEvv8SruIyutg8Nc&_nc_zt=23&_nc_ht=scontent-sea5-2.xx&edm=AJ-jyNUEAAAA&_nc_gid=2rUYAE5J1PqiQJnw2A8w-w&oh=00_AQXM7KMWUU7gEIgEAtBjIlkQbtvelAggEtPhKeBflm-l8w&oe=6B2D4702",
+   "avatar": "https://scontent-iad3-2.xx.fbcdn.net/v/t51.82787-15/957892687_18218422165367632_5947483267686542945_n.jpg?_nc_cat=106&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=7d201b&_nc_ohc=0gwQ01LZYCMQ7kNvwGiscje&_nc_oc=Adr6lq5lyJ4xrb3bmgknj_BsqBenWHV92N3OFxy7A0old8IAfwEVtINu01fZgucrvb8&_nc_zt=23&_nc_ht=scontent-iad3-2.xx&edm=AJ-jyNUEAAAA&_nc_gid=IpkSMEYbppPnDHDHz2cryw&oh=00_AQUtH8y7h87G_IRWl6Z83sh0rMGwbT0FRNOtedkk9diAOQ&oe=6B2D7F42",
    "followers": 1,
-   "posts": 10,
+   "posts": 12,
    "views": null,
    "recent": [
     {
+     "title": "Makin dilarang, makin pengen. Ternyata ini salah otak lu 🧠😂 Apa yang makin dilarang malah …",
+     "url": "https://www.instagram.com/reel/DhKfLGgoZQZ/",
+     "thumb": "https://scontent-iad6-1.cdninstagram.com/v/t51.71878-15/958906716_30141274185470528_1166898005761769745_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=102&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=inTzlHjNdZoQ7kNvwHs08Tr&_nc_oc=AdpOCtGKwC3b5zOsbqdISzcYjdAiSBWT_dYSjRrESeBULJf3Df0yiTxayAjqtXEhzQM&_nc_zt=23&_nc_ht=scontent-iad6-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQKr-hGcleoMhJBzfsyZt6hEM6aZ0uh6qfdc-saPNLb-ShfwaU6z6-bOKGIHPv1w3Rhta3c6PQmJ0g&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVmLWkNSHWVxIrky5BfSU9oeVOZgCfSXaxB28emqlQFWw&oe=6B2D68D2",
+     "at": "2026-12-20T08:36:01+0000",
+     "views": null,
+     "likes": 0,
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
+    },
+    {
+     "title": "Kalau internet mati sedunia seminggu, lu ngapain duluan? 😱📵 Hari 1 panik, hari 7... nonton…",
+     "url": "https://www.instagram.com/reel/DhKe6gZxFyA/",
+     "thumb": "https://scontent-iad6-1.cdninstagram.com/v/t51.71878-15/958154544_1165672899653259_3396771602525548470_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=WKhaVBhFdU8Q7kNvwHwIMlz&_nc_oc=Adph8YzwR_a6aSioWlGAIDStBUhirj3lk4DLGdFB5cAjxA738_2OI3tLeqOrWY-PlK0&_nc_zt=23&_nc_ht=scontent-iad6-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQJOISmW9APgly0zPwEcF8WVHSGjmbEjiPzsnv3xrvEUtxz6RqzHHS8Nqd3_G1aJp5Lsu0TJ9-uw7Q&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVaA2-vIwGMIYi6mVj7n6nzGLqFsqN-PET9qYP6Xw9lOw&oe=6B2D54E5",
+     "at": "2026-12-20T08:33:58+0000",
+     "views": null,
+     "likes": 0,
+     "comments": 0,
+     "format": "Lainnya",
+     "format_guess": true
+    },
+    {
      "title": "Gimana roket dibangun? Dari panah api abad ke-13, roket bahan bakar cair 1926, Saturn V 11…",
      "url": "https://www.instagram.com/reel/DhKSZYDy8kU/",
-     "thumb": "https://scontent-sea5-1.cdninstagram.com/v/t51.71878-15/958212023_1483596453901109_593900303815789478_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=106&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=Qb9e4AYgMAEQ7kNvwEtJC7X&_nc_oc=AdolwayDCaEt1vXsur26Wg_nl5bGlfOrBDMqz0P4nNiANJUThmo02G0MmVp-h7snyoI&_nc_zt=23&_nc_ht=scontent-sea5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQJqPjPEPvVSHcvao-wOH1rIheVg-XEre6xty5wiScxu1rLwBvU0gc8AyLLuRyfvQOxLkonTOUnkVg&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQUUIbEp3i9nbo1yNEe-3ZAGlTbGx8WNQ05Bp2H6q4JwXQ&oe=6B2D5428",
+     "thumb": "https://scontent-iad3-1.cdninstagram.com/v/t51.71878-15/958212023_1483596453901109_593900303815789478_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=106&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=Qb9e4AYgMAEQ7kNvwG7aBYU&_nc_oc=AdppAgxfvbAYRuylz8jlcrC0YAwZczK7Xx_ti9wa9fqDWyXnYUOD-OnzfSnTiVKusPg&_nc_zt=23&_nc_ht=scontent-iad3-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQLeW_0d2u0Hfoib-xIg8sdDdjhHVC4mB6ziTF6765DDvv7vopDB8EbYTzTsEUKV8Dhh-kpTszaZbg&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQWh7T8OiwgeYbqynXhFdrs1MznVPe7P6jne8z5ePu6j1w&oe=6B2D5428",
      "at": "2026-12-20T06:44:44+0000",
      "views": null,
      "likes": 1,
-     "comments": 0
+     "comments": 0,
+     "format": "Gimana X dibangun?",
+     "format_guess": true
     },
     {
      "title": "Lihat petir? Hitung detiknya, bagi 3! ⚡ Cahaya nyampe hampir seketika, suara butuh sekitar…",
      "url": "https://www.instagram.com/reel/DhKBOzZNFwO/",
-     "thumb": "https://scontent-sea5-1.cdninstagram.com/v/t51.71878-15/958778004_1015699631153792_3302504315320930648_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=107&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=yPAfBASYGgYQ7kNvwGPHGTy&_nc_oc=AdotkJGjZ4RkWk-65Na49Ax3jOGTQSWQdiAaWvRv0uETgEbl0r-i_FN8xjjjxVfvgZU&_nc_zt=23&_nc_ht=scontent-sea5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQLtJevR8y6SARP-yANkcDzvNxJmfim309suLSUITR7r2VoGdZuaCuWPOmkMOOlpzGnyIbe9oHZC6g&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQUDuigiqB0e-VZ4kVhjk5Ng4AAdHnEnnwnju1Mv3sYpCA&oe=6B2D7CDC",
+     "thumb": "https://scontent-iad6-1.cdninstagram.com/v/t51.71878-15/958778004_1015699631153792_3302504315320930648_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=107&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=yPAfBASYGgYQ7kNvwHHFUO3&_nc_oc=Adr45yb7Y1FFjnGt5geuMHPP2Yvwh7B38qCFuqTHBjiNohWgWh4QZmhRo8fykIe0M2I&_nc_zt=23&_nc_ht=scontent-iad6-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQKvaG5BXkonWUxi7Q-3TgSkeWvqPkepcVFwglkAkRluf69a8j3_Rq1j5n2rJEm0TNgL0Yfce7QcDw&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQUEUSEje0ViUjFsPpGnFT0Bj0Js1WR_nuw44f307rODpQ&oe=6B2D7CDC",
      "at": "2026-12-20T04:14:34+0000",
      "views": null,
      "likes": 0,
-     "comments": 0
+     "comments": 0,
+     "format": "Tips & trik",
+     "format_guess": true
     },
     {
      "title": "Kenapa kita bisa merinding? Ternyata sisa zaman manusia masih berbulu tebal 😳 Di pangkal t…",
      "url": "https://www.instagram.com/reel/DhJ23CnhUcl/",
-     "thumb": "https://scontent-sea5-1.cdninstagram.com/v/t51.71878-15/958153852_1515136740629449_6221845544439189523_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=KE8-cIzSsS8Q7kNvwHhsgcF&_nc_oc=Adrd1a4BgqMAocc8ULwtDaOhv8rzpU71GnM1bIhOo8-QSOu72GXmonwxDlcr0ls6E4Y&_nc_zt=23&_nc_ht=scontent-sea5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQL7tqgApOQYdlP7XhT1ri6DDgR2tEEMaxWp6AWYOgsYw15TaWg5xmLmxMTHTQDWocucJR26-4Tq9A&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQWbphkE85dzqypOG-SNDVffuok65evQLNThpYOJlV_i4w&oe=6B2D783A",
+     "thumb": "https://scontent-iad3-1.cdninstagram.com/v/t51.71878-15/958153852_1515136740629449_6221845544439189523_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=KE8-cIzSsS8Q7kNvwEDDLUX&_nc_oc=AdqEYs5ncRFkg6zsPWlnCR5JJOc6i8iWJpKUUHznE0YKctW9mUfei8fZAKi3KNncxio&_nc_zt=23&_nc_ht=scontent-iad3-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQIBoR2sm6wnOj9nr04EeBOXN7yeKCQbZzCTJoYIi4i7MQk8b18060WhXfhqb2vXQ7p52q3rDLWsDQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQWyyL1OkgaZ8LO7aHoGgsCPUajde-r0LBLgXVperhU1IQ&oe=6B2D783A",
      "at": "2026-12-20T02:44:00+0000",
      "views": null,
      "likes": 1,
-     "comments": 0
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     },
     {
      "title": "Banjir masuk rumah? Amankan 5 hal ini duluan! 🌧️ Simpan buat jaga-jaga ya #banjir #musimhu…",
      "url": "https://www.instagram.com/reel/DhIs4IITa0Q/",
-     "thumb": "https://scontent-sea5-2.cdninstagram.com/v/t51.71878-15/958842213_1738971467835063_2444562501256087416_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=102&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=2zN4tZ5mm-0Q7kNvwGE6lBa&_nc_oc=AdqNZWXYVQpN6AX_pWnwCAt7W3SUkxGJEu5XSf5kv1rFTGqxEpKdpYmaaSlxWgrQp6I&_nc_zt=23&_nc_ht=scontent-sea5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQKs7_cgFRGQ7lF63mtm03vPfow5spP0W1TiD1ITYAyj9moc6ldmcN4VtjqnLnQZR8S18H5JTg_YGg&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVpTZN38kbUPlpqK8vDMTuBcpmE05CD-G0E0lRq37-z-A&oe=6B2D564A",
+     "thumb": "https://scontent-iad3-1.cdninstagram.com/v/t51.71878-15/958842213_1738971467835063_2444562501256087416_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=102&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=2zN4tZ5mm-0Q7kNvwHM3RyH&_nc_oc=Adp-8rJmqrJKy6jIEXUxHlOtUGEJkxK06Sj8zDgELyMbeCXLjECaz2EVujxo6m1MEUM&_nc_zt=23&_nc_ht=scontent-iad3-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQKD7kGhUly2zljD7XuRxiyj3UOYX9dl4bvARCnVLeCQNEcQqk03mE8HltESy69LRaO3TDtJuh0qdg&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQULaM9iawaHaRvN3_7QyG8iHMH9wralH20DPJFocteoGg&oe=6B2D564A",
      "at": "2026-12-19T15:57:39+0000",
      "views": null,
      "likes": 28,
-     "comments": 0
+     "comments": 0,
+     "format": "Countdown \"N hal…\"",
+     "format_guess": true
     },
     {
      "title": "Charger dibiarin nyolok bikin tagihan bengkak? Ternyata cuma sekitar Rp500 sebulan! 🔌 Tapi…",
      "url": "https://www.instagram.com/reel/DhIsWdPwwrR/",
-     "thumb": "https://scontent-sea5-2.cdninstagram.com/v/t51.71878-15/958778149_1908884667130508_2509622521708843829_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=uSAXxYHdn-kQ7kNvwEJ2u6z&_nc_oc=Adq-_e9nTdwMfFmqWr866eIAQqE-kpyddZHsPjcCbxB1_TY7vEV4F9qD6hYZvrz2DrM&_nc_zt=23&_nc_ht=scontent-sea5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQItOU27IW6d1FYDrIsZ_DgOnuodktKQh-ZCH2PzKETOsLg_xjzozRdOUeYn8zvJkTfp5RZl15RcNg&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVXkJAyYJ-wrGxb677MQiCdGcJNifFOKnFp2QERO-tdqw&oe=6B2D4801",
+     "thumb": "https://scontent-iad3-1.cdninstagram.com/v/t51.71878-15/958778149_1908884667130508_2509622521708843829_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=uSAXxYHdn-kQ7kNvwGhonK3&_nc_oc=AdoTALuOJuazaPVALCV41u1aWxMrXzaHGYEY2L5m17wx3lKCsQWOHkPhEFGgia0YSHI&_nc_zt=23&_nc_ht=scontent-iad3-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQLwTyOdgUWRKkHHrd35ds95vwgdfnqdAcRPtdwX0Sd9IeXURr9hmDwAcvl_YY9VyPg5pxLbNuW44Q&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQXfSykSPU94ELN6mGzJMMcQ_UQ3CYh4HS9kQdZFAPorAw&oe=6B2D8041",
      "at": "2026-12-19T15:53:00+0000",
      "views": null,
      "likes": 1,
-     "comments": 0
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     },
     {
      "title": "Ngantuk berat abis makan siang? Ternyata bukan cuma gara-gara nasi 😴 #ngantuk #kesehatan #…",
      "url": "https://www.instagram.com/reel/DhIsIAroIKe/",
-     "thumb": "https://scontent-sea5-1.cdninstagram.com/v/t51.71878-15/958218181_1849163633006725_7280097969436904373_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=107&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=ic9c3h69C1UQ7kNvwGeIwZl&_nc_oc=AdpKCRo1T6AOXj1eqhXP-9AceSD0fx7tVlaIVkq3ZgNkjMsaHthTQd9HwcYNm-_GBYs&_nc_zt=23&_nc_ht=scontent-sea5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQKc8rBj8WPci702GxENG_n5MUzrgZHwjQqDTiMddLMg_nDyXtCV6B8rARv1UIDUIU7dcWtkHr1SOw&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVJp5Tf2IonpCXb8XeixcAToyUm-mOwUp9o1pK6GRXYdg&oe=6B2D53CA",
+     "thumb": "https://scontent-iad3-1.cdninstagram.com/v/t51.71878-15/958218181_1849163633006725_7280097969436904373_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=107&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=ic9c3h69C1UQ7kNvwEmrweD&_nc_oc=Adoz1snFlCQg22xkwDf3p4ZHBBL5IGPB5KtWCDyPY76hm_YIRY7hWONVfMteicibwOg&_nc_zt=23&_nc_ht=scontent-iad3-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQJ6kkVXoUHksndc9Y-eCAeiQ2_1jAfomrvCc0GTrOTQdAUrkNYB0VHh3859BGkiJEjlyuJhm7DfvQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQX_2roRO8fozJxgjjyr6oaxy8KR1t-blnRtYirOSKmelQ&oe=6B2D53CA",
      "at": "2026-12-19T15:51:04+0000",
      "views": null,
      "likes": 5,
-     "comments": 0
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     },
     {
      "title": "Kenapa tahun baru harus 1 Januari? Dulu malah bulan Maret! Ada 10 hari yang pernah hilang …",
      "url": "https://www.instagram.com/reel/DhIr0eNPdv8/",
-     "thumb": "https://scontent-sea5-1.cdninstagram.com/v/t51.71878-15/969803478_2425382184931648_2380020049864032338_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=100&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=y7xHZW3mlqIQ7kNvwE-R8zw&_nc_oc=Ado_BK4_8C0l5KqkBB7N5W6focKlD1w11740s97tayecqwyXsDTFgIQ71X7MXIl13y0&_nc_zt=23&_nc_ht=scontent-sea5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQJZwhUSCoWtYOtvIbcNwndcIP1lQTluAvFH3Uzb-tj9Bk9iWQpE2ESge9wJG55nUJ2bctnEVRN8SQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQW2YkAobOm9VMRCStH67dIl3tUUiK7Eu07VNG2BCoNszg&oe=6B2D5D70",
+     "thumb": "https://scontent-iad6-1.cdninstagram.com/v/t51.71878-15/969803478_2425382184931648_2380020049864032338_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=100&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=y7xHZW3mlqIQ7kNvwHmwXcG&_nc_oc=Adr-DtES_jXdeK3uVPgjsxJmiQ-CrSpgyLAhXntFSFAQtVCrk4kb01B8h5vzOHyjBCA&_nc_zt=23&_nc_ht=scontent-iad6-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQI1H7ivdM8_lzqCpRvQGEE09-nfVBCjElPRynzayZCwv4zdP1RDAlKQmDzgmkyWRbtVe4OCBrrlZg&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQX8X_DDOkkhewfacoQqQ507OEDLLmG0tf6PJWV1nJjXbA&oe=6B2D5D70",
      "at": "2026-12-19T15:48:39+0000",
      "views": null,
      "likes": 0,
-     "comments": 0
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     },
     {
      "title": "Kembang api biru itu paling susah dibikin! 🎆 Tebak logamnya dari warnanya pas malam tahun …",
      "url": "https://www.instagram.com/reel/DhIrgjrRMGA/",
-     "thumb": "https://scontent-sea5-1.cdninstagram.com/v/t51.71878-15/958726513_1161803083123363_5602121092587624744_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=_KX0KtEldHMQ7kNvwEfvkth&_nc_oc=Adq4I_tYamW_R8JHa41tM3MH2kiHGykucj5Ukar6d6S9h6v8YpSXS2C9iBldm57sCZs&_nc_zt=23&_nc_ht=scontent-sea5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQK6Rjf4QeegaQl7EwLb2tmyA1LbLmU7i57eiSzFrKkDKXIDpzRdlO0dH3iOTV0bZRHMLb5X8jOmNQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQX4-6NGO19F_EZE_hMBN07otT6Cpnj-Kqv1z4fNWapCSQ&oe=6B2D5725",
+     "thumb": "https://scontent-iad3-1.cdninstagram.com/v/t51.71878-15/958726513_1161803083123363_5602121092587624744_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=_KX0KtEldHMQ7kNvwGJDa2k&_nc_oc=AdrzMFBK8Z69-47eL3vheoub0KHzcJYgmTixVFUbtNPHgXwJpylAHQuJMB4F6RPkjXU&_nc_zt=23&_nc_ht=scontent-iad3-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQIf0trq_xNXMlqOlBIwBqJEEPjLAkYLTTcrDzPJgRhY9aPZyPDi4pzTojv9LDJOaYGwZWzwz96xUA&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQXRFw6_ax7zroPSLdDoVSGD6A4tdw0hRh8CoaGXf3aOuA&oe=6B2D5725",
      "at": "2026-12-19T15:45:31+0000",
      "views": null,
      "likes": 50,
-     "comments": 0
+     "comments": 0,
+     "format": "Tebak-tebakan",
+     "format_guess": true
     },
     {
      "title": "Bonus cair, 5 Januari udah habis? 😭 Coba aturan 3 amplop: bagi dulu, baru belanja 💸 #keuan…",
      "url": "https://www.instagram.com/reel/DhIrP8rqY6X/",
-     "thumb": "https://scontent-sea5-1.cdninstagram.com/v/t51.71878-15/958154413_2696750367427273_1872951544435834380_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=100&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=NUtqVZUyVT0Q7kNvwHbOXGm&_nc_oc=AdrIP1dnxfWSIusro7jH7XVb_yBik8qn945klOhXdN888Q3WZDOpLr3LIii5ch_03kQ&_nc_zt=23&_nc_ht=scontent-sea5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQL5IIMMOypk12oeNXSIj_AFDwxcjp2ael_DVNDtuysC_3kaMcq7fL0sVvQ8ILDNY1Aiwu1etIoU_g&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQUlAU8KCDM2UHIUBYLhoXc33udMq8AbmTRh6aB-qaZTIA&oe=6B2D48C3",
+     "thumb": "https://scontent-iad6-1.cdninstagram.com/v/t51.71878-15/958154413_2696750367427273_1872951544435834380_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=100&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=NUtqVZUyVT0Q7kNvwE8GzEw&_nc_oc=AdqpHlMzqHLfeLhCvDr2aQboIBGIXf4E0y3p0VfDpUrrm6N8NIuBktLJaeFzvxY_NAU&_nc_zt=23&_nc_ht=scontent-iad6-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQIpWT8xvJwWGfk0yoXYuvhNG8r_LGvaWV4DS2knhkA5YT6ZJXbqCuT0VahkMKfRGPcJCXzrkVr26A&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQXM8r5Bb_ddWw8-B_vIq3KzFKhvQXki5cFES14PalKhVg&oe=6B2D8103",
      "at": "2026-12-19T15:43:22+0000",
      "views": null,
      "likes": 2,
-     "comments": 0
+     "comments": 0,
+     "format": "Tips & trik",
+     "format_guess": true
     },
     {
      "title": "Pernah kepikiran nggak, kenapa mie instan selalu keriting? 🍜🤔 Ternyata bukan cuma biar luc…",
      "url": "https://www.instagram.com/reel/DhFGKWaOIRY/",
-     "thumb": "https://scontent-sea5-2.cdninstagram.com/v/t51.82787-15/958712822_18218421112367632_2092839961779576326_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=111&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=7jfkZBGFX8kQ7kNvwEYAtuK&_nc_oc=AdpINa8k0zepXoKAp2dVvlVrKvmTTy5mySb27qGvNUico24XRIlVjupVRCNlXKJORMM&_nc_zt=23&_nc_ht=scontent-sea5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=xcoWS8vZ01wKBSm91wsiuQ&_nc_tpa=Q5bMBQItmh0abYVcFB-yuAau-_xQOvNt_SP6oXBRJTUooLHcC9bgrfO0aGrhkme4FWF4PIuVH9CBnovjQA&_nc_ct=FQQlBhUKLDwVChUEAAAA&oh=00_AQWqHc_0tt6LLd90eXn2P4UjcxfXfZ99aWTCPG_82btlJQ&oe=6B2D6240",
+     "thumb": "https://scontent-iad3-2.cdninstagram.com/v/t51.82787-15/958712822_18218421112367632_2092839961779576326_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=111&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=7jfkZBGFX8kQ7kNvwG-srs8&_nc_oc=AdoEPOFWY_BjJsLIROr-iTSzBHJqrX3v0JxIhnEC2NFYfyzXiCrTJ5rpq9oqz4vKJ-4&_nc_zt=23&_nc_ht=scontent-iad3-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=vbowyqmfBJ-sChtGDpO-hQ&_nc_tpa=Q5bMBQL1ei6DvzNT4jFClchdgtnwTvR47dL8Bn9Mmmc6rTnqkn-nn_k4Fl4-hNSkMgSAQtXhpTOk-pL_Uw&_nc_ct=FQQlBhUKLDwVChUEAAAA&oh=00_AQVSv1sDo5J7nfvqN1ZwOmmCz9cbqKQ1f7R0X2T2B__-gg&oe=6B2D6240",
      "at": "2026-12-18T06:21:10+0000",
      "views": null,
      "likes": 0,
-     "comments": 0
+     "comments": 0,
+     "format": "Kenapa…? (penjelasan)",
+     "format_guess": true
     }
    ]
   },
@@ -244,7 +766,7 @@
     "d": "2026-12-20",
     "f": 56,
     "v": 43815,
-    "n": 58
+    "n": 60
    }
   ],
   "instagram": [
@@ -252,7 +774,7 @@
     "d": "2026-12-20",
     "f": 1,
     "v": null,
-    "n": 10
+    "n": 12
    }
   ]
  },
@@ -260,7 +782,117 @@
   "youtube": 56,
   "instagram": 1
  },
+ "video_announced": {
+  "baZ-Z35DPrw": 0,
+  "fJzL8nwlIBo": 0,
+  "iCz0T01bj9c": 0,
+  "iid_B9nrcrE": 0,
+  "hAUx-hrXH6U": 0,
+  "TkRaUM3I-dw": 0,
+  "EW0EGbcx_g4": 1000,
+  "9InajJqFBts": 1000,
+  "-Y8hj60BlmM": 0,
+  "t0CqCWsRXX4": 0,
+  "j9cMfkoQ8pw": 0,
+  "iyy0X_zMJXs": 1000,
+  "k1AkTNkY8PY": 1000,
+  "dKWp79xg_Dc": 0,
+  "66wmy081L0U": 1000,
+  "RPG1MCTjKYo": 1000,
+  "heDczy9T1EA": 0,
+  "mVqWGhfYhYw": 1000,
+  "rP_7YESwz3s": 1000,
+  "0m0sgHgK7gw": 0,
+  "fo56OOXFQME": 1000,
+  "NbTyZ4QPt1U": 1000,
+  "RrW64bpO0q4": 1000,
+  "ulxs1lXPaZY": 1000,
+  "x0D1LEi0iVM": 1000,
+  "KqTfjOdJ-7A": 0,
+  "E_h1TRrqEjA": 1000,
+  "NIfJ4lAXi2A": 1000,
+  "-7yU4cFCjUQ": 1000,
+  "1eaDl34q_7A": 1000,
+  "iuoGSrcM7gI": 1000,
+  "6GGEbFdMfwI": 1000,
+  "kNEnlTgwxs0": 1000,
+  "oiM6_d4jm1U": 0,
+  "sk2I27bxmOQ": 1000,
+  "Y1pPwhyFCmA": 1000,
+  "yfWs8B32NAI": 1000,
+  "-unwAjCmCLw": 1000,
+  "APwExeSjz8c": 1000,
+  "5N7IkcvJn-A": 0,
+  "BgqmuTaXXcg": 1000,
+  "NSA7bLAjIV0": 1000,
+  "uzJ010FbrHE": 1000,
+  "QS_RGIwbgL4": 1000,
+  "W12kAJYRV0c": 0,
+  "lmztBgOi2_Y": 0,
+  "DmAk3NYqSEI": 0,
+  "bOH8IK-jhlA": 0,
+  "LuivLAlLUrk": 1000,
+  "a3jFwCJ5hLA": 1000
+ },
+ "formats": {
+  "rotation": [
+   "Skit Raka",
+   "Mitos vs fakta",
+   "Tebak-tebakan",
+   "Dialog Raka vs Raka 2027",
+   "Eksperimen \"kalau X…\"",
+   "Countdown \"N hal…\"",
+   "Gimana X dibangun?"
+  ],
+  "other": [
+   "Kenapa…? (penjelasan)",
+   "Proses pembuatan",
+   "Tips & trik"
+  ]
+ },
  "posted": [
+  {
+   "video": "makin-dilarang-makin-pengen.mp4",
+   "blob": "da7554cfaccdcc2c26e09f5ddd83e5db0f9dbc80",
+   "platform": "tiktok",
+   "link": "https://www.tiktok.com/@gabutproduktifofficial",
+   "at": "2026-12-20T08:36:47+00:00"
+  },
+  {
+   "video": "makin-dilarang-makin-pengen.mp4",
+   "blob": "da7554cfaccdcc2c26e09f5ddd83e5db0f9dbc80",
+   "platform": "instagram",
+   "link": "https://www.instagram.com/reel/DhKfLGgoZQZ/",
+   "at": "2026-12-20T08:36:47+00:00"
+  },
+  {
+   "video": "makin-dilarang-makin-pengen.mp4",
+   "blob": "da7554cfaccdcc2c26e09f5ddd83e5db0f9dbc80",
+   "platform": "youtube",
+   "link": "https://youtube.com/shorts/baZ-Z35DPrw",
+   "at": "2026-12-20T08:36:47+00:00"
+  },
+  {
+   "video": "internet-mati-seminggu.mp4",
+   "blob": "1bf246ce4e733a3e024eada00965741d1f1c4aa3",
+   "platform": "tiktok",
+   "link": "https://www.tiktok.com/@gabutproduktifofficial",
+   "at": "2026-12-20T08:34:19+00:00"
+  },
+  {
+   "video": "internet-mati-seminggu.mp4",
+   "blob": "1bf246ce4e733a3e024eada00965741d1f1c4aa3",
+   "platform": "instagram",
+   "link": "https://www.instagram.com/reel/DhKe6gZxFyA/",
+   "at": "2026-12-20T08:34:19+00:00"
+  },
+  {
+   "video": "internet-mati-seminggu.mp4",
+   "blob": "1bf246ce4e733a3e024eada00965741d1f1c4aa3",
+   "platform": "youtube",
+   "link": "https://youtube.com/shorts/fJzL8nwlIBo",
+   "at": "2026-12-20T08:34:19+00:00"
+  },
   {
    "video": "gimana-roket-dibangun.mp4",
    "blob": "7e0064a95beb296646440f3babae9a3a1b00fd0f",
