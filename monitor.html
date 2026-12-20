@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pantau Akun — Gabut Produktif</title>
+<style>
+  :root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e5e5ea;--grid:#ececf0;--ok:#1a7f37;--bad:#c62828;--warn:#9a6700;--accent:#ff7a00}
+  @media (prefers-color-scheme:dark){:root{--bg:#111113;--card:#1c1c1f;--ink:#f2f2f4;--mute:#a1a1a8;--line:#2c2c31;--grid:#2a2a2e;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  h1{font-size:24px;margin:0} h2{font-size:17px;margin:28px 0 10px}
+  .mute{color:var(--mute);font-size:13px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .plat{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .plat img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--line)}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .plat a{color:var(--ink);font-weight:700;text-decoration:none} .plat a:hover{text-decoration:underline}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile .v{font-size:22px;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums} .tile .l{color:var(--mute);font-size:12px}
+  .delta{font-size:12px;font-weight:600} .up{color:var(--ok)} .down{color:var(--bad)}
+  .err{margin-top:10px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);font-size:13px}
+  .note{margin-top:10px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--ink);font-size:13px}
+  .spark{margin-top:12px;position:relative} .spark svg{width:100%;height:60px;display:block}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:12px;padding:3px 7px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-110%);display:none}
+  table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--mute);font-weight:600;font-size:12px} td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} th.n{text-align:right}
+  td a{color:var(--ink)} .thumb{width:34px;height:60px;object-fit:cover;border-radius:6px;background:var(--line);display:block}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tabs button{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+  .tabs button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .scroll{overflow-x:auto}
+  .st{font-weight:600;white-space:nowrap} .st.ok{color:var(--ok)} .st.bad{color:var(--bad)} .st.run{color:var(--warn)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Pantau Akun — Gabut Produktif</h1><div class="mute" id="upd">Memuat…</div></div>
+  <button id="reload">↻ Muat ulang</button>
+</header>
+
+<div class="grid" id="cards"></div>
+
+<h2>Video terbaru</h2>
+<div class="card">
+  <div class="tabs" id="tabs"></div>
+  <div class="scroll"><table id="recent"></table></div>
+</div>
+
+<div class="grid">
+  <div>
+    <h2>Catatan upload</h2>
+    <div class="card scroll"><table id="posted"></table></div>
+  </div>
+  <div>
+    <h2>Status otomatis</h2>
+    <div class="card scroll"><table id="runs"></table><p class="mute" id="replied"></p></div>
+  </div>
+</div>
+<p class="mute">Angka diperbarui otomatis tiap 3 jam oleh workflow <b>Statistik dashboard</b>. Mau sekarang? Buka tab Actions → Statistik dashboard → Run workflow.</p>
+</main>
+
+<script>
+const REPO = 'anonim99393-ux/uploader-shorts';
+const STATS = `https://raw.githubusercontent.com/${REPO}/stats/stats.json`;
+const PL = {
+  youtube:   {label:'YouTube',   color:'#e5484d', fl:'Subscriber', vl:'Total views', pl:'Video'},
+  instagram: {label:'Instagram', color:'#c2298a', fl:'Followers',  vl:'Total views', pl:'Post'},
+  tiktok:    {label:'TikTok',    color:'#0f9ba8', fl:'Followers',  vl:'Total views', pl:'Video'},
+};
+const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard']];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null ? '—' : n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + ' jt' : n >= 1e4 ? (n/1e3).toFixed(1).replace('.0','') + ' rb' : n.toLocaleString('id-ID');
+const ago = iso => { if (!iso) return ''; const m = (Date.now() - new Date(iso)) / 6e4;
+  return m < 60 ? Math.max(1, Math.round(m)) + ' mnt lalu' : m < 1440 ? Math.round(m/60) + ' jam lalu' : Math.round(m/1440) + ' hari lalu'; };
+const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
+const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
+let DATA = null, TAB = 'youtube';
+
+function delta(hist, key) {   // change against the point from ~7 days ago
+  if (!hist || hist.length < 2) return '';
+  const last = hist[hist.length - 1], base = hist.find(x => (new Date(last.d) - new Date(x.d)) / 864e5 <= 7) || hist[0];
+  if (base === last || last[key] == null || base[key] == null) return '';
+  const d = last[key] - base[key], days = Math.round((new Date(last.d) - new Date(base.d)) / 864e5);
+  return `<span class="delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '▲ +' : d < 0 ? '▼ −' : '± '}${fmt(Math.abs(d))} · ${days} hr</span>`;
+}
+
+function spark(el, hist, key, color, label) {
+  const pts = (hist || []).filter(x => x[key] != null);
+  if (pts.length < 2) { el.innerHTML = `<div class="mute">Grafik ${label.toLowerCase()} muncul setelah ada data 2 hari.</div>`; return; }
+  const W = 300, H = 60, P = 4, vals = pts.map(p => p[key]);
+  let lo = Math.min(...vals), hi = Math.max(...vals); if (hi === lo) { hi += 1; lo -= 1; }
+  const X = i => P + i * (W - 2*P) / (pts.length - 1), Y = v => H - P - (v - lo) * (H - 2*P) / (hi - lo);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p[key]).toFixed(1)}`).join('');
+  el.innerHTML = `<div class="mute">${esc(label)} ${pts.length} hari terakhir</div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}: ${fmt(vals[0])} ke ${fmt(vals[vals.length-1])}">
+      <line x1="0" x2="${W}" y1="${H-P}" y2="${H-P}" stroke="var(--grid)"/>
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      <line class="cross" y1="0" y2="${H}" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke" style="display:none"/>
+      <circle class="pt" r="4" fill="${color}" stroke="var(--card)" stroke-width="2" style="display:none"/>
+      <rect width="${W}" height="${H}" fill="transparent"/>
+    </svg><div class="tip"></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), cross = el.querySelector('.cross'), pt = el.querySelector('.pt');
+  const show = e => {
+    const r = svg.getBoundingClientRect(), x = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((x - P) / ((W - 2*P) / (pts.length - 1)))));
+    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.style.display = '';
+    pt.setAttribute('cx', X(i)); pt.setAttribute('cy', Y(pts[i][key])); pt.style.display = '';
+    tip.style.display = 'block'; tip.style.left = (X(i) / W * r.width) + 'px'; tip.style.top = (svg.offsetTop + Y(pts[i][key]) / H * r.height) + 'px';
+    tip.textContent = `${new Date(pts[i].d).toLocaleDateString('id-ID', {day:'numeric', month:'short'})}: ${fmt(pts[i][key])}`;
+  };
+  const hide = () => { tip.style.display = cross.style.display = pt.style.display = 'none'; };
+  svg.addEventListener('mousemove', show); svg.addEventListener('touchmove', show, {passive:true});
+  svg.addEventListener('mouseleave', hide); svg.addEventListener('touchend', hide);
+}
+
+function cards(d) {
+  const posted = d.posted || [];
+  $('cards').innerHTML = Object.keys(PL).map(k => {
+    const p = d.platforms?.[k] || {}, c = PL[k], h = d.history?.[k];
+    const count = posted.filter(x => x.platform === k).length;
+    const tiles = k === 'tiktok'
+      ? `<div class="tile"><div class="v">${count}</div><div class="l">Upload tercatat</div></div>
+         <div class="tile"><div class="v" style="font-size:17px;line-height:32px">${esc(ago(posted.find(x => x.platform === k)?.at) || '—')}</div><div class="l">Upload terakhir</div></div><div></div>`
+      : `<div class="tile"><div class="v">${fmt(p.followers)}</div><div class="l">${c.fl}</div>${delta(h, 'f')}</div>
+         <div class="tile"><div class="v">${p.views != null ? fmt(p.views) : fmt(count)}</div><div class="l">${p.views != null ? c.vl : 'Upload tercatat'}</div>${p.views != null ? delta(h, 'v') : ''}</div>
+         <div class="tile"><div class="v">${fmt(p.posts)}</div><div class="l">${c.pl}</div></div>`;
+    return `<div class="card">
+      <div class="plat">${p.avatar ? `<img src="${esc(safeUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+        <span class="dot" style="background:${c.color}"></span>
+        <div><div class="mute">${c.label}</div><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${esc(p.name || c.label)}</a></div></div>
+      <div class="tiles">${tiles}</div>
+      ${p.error ? `<div class="err">⚠️ ${esc(p.error)}${p.stale_since ? ` — angka di atas dari ${esc(tgl(p.stale_since))}` : ''}</div>` : ''}
+      ${p.note ? `<div class="note">ℹ️ ${esc(p.note)}</div>` : ''}
+      ${k !== 'tiktok' ? `<div class="spark" id="sp-${k}"></div>` : ''}
+    </div>`;
+  }).join('');
+  for (const k of ['youtube', 'instagram']) { const el = $('sp-' + k); if (el) spark(el, d.history?.[k], 'f', PL[k].color, PL[k].fl); }
+}
+
+function recent() {
+  $('tabs').innerHTML = Object.keys(PL).map(k => `<button data-k="${k}" class="${k === TAB ? 'on' : ''}">${PL[k].label}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { TAB = b.dataset.k; recent(); });
+  const p = DATA.platforms?.[TAB] || {};
+  let rows = p.recent || [];
+  if (TAB === 'tiktok') rows = (DATA.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video, url: x.link, at: x.at}));
+  if (!rows.length) { $('recent').innerHTML = `<tr><td class="mute">Belum ada data${p.error ? ': ' + esc(p.error) : ''}.</td></tr>`; return; }
+  const hasViews = rows.some(r => r.views != null), hasEng = rows.some(r => r.likes != null);
+  $('recent').innerHTML = `<tr><th></th><th>Judul</th><th>Diunggah</th>${hasViews ? '<th class="n">Views</th>' : ''}${hasEng ? '<th class="n">Like</th><th class="n">Komen</th>' : ''}</tr>` +
+    rows.map(r => `<tr>
+      <td>${r.thumb ? `<img class="thumb" src="${esc(safeUrl(r.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : ''}</td>
+      <td><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.title || '(tanpa judul)')}</a>${r.privacy && r.privacy !== 'public' ? ` <span class="mute">(${esc(r.privacy)})</span>` : ''}</td>
+      <td class="mute" style="white-space:nowrap">${esc(ago(r.at))}</td>
+      ${hasViews ? `<td class="n">${fmt(r.views)}</td>` : ''}${hasEng ? `<td class="n">${fmt(r.likes)}</td><td class="n">${fmt(r.comments)}</td>` : ''}</tr>`).join('');
+}
+
+function postedTable(d) {
+  const rows = (d.posted || []).slice(0, 20);
+  $('posted').innerHTML = rows.length ? '<tr><th>Video</th><th>Platform</th><th>Kapan</th></tr>' + rows.map(x =>
+    `<tr><td>${x.link ? `<a href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener">${esc(x.video)}</a>` : esc(x.video)}</td>
+     <td style="white-space:nowrap"><span class="dot" style="display:inline-block;background:${PL[x.platform]?.color || '#888'}"></span> ${esc(PL[x.platform]?.label || x.platform)}</td>
+     <td class="mute">${esc(tgl(x.at))}</td></tr>`).join('') : '<tr><td class="mute">Belum ada catatan upload.</td></tr>';
+  const r = d.replied || {};
+  $('replied').textContent = `Komentar yang sudah dibalas otomatis: YouTube ${r.youtube ?? 0}, Instagram ${r.instagram ?? 0}.`;
+}
+
+async function runs() {   // public GitHub API, no token needed (60 calls an hour per visitor)
+  const out = await Promise.all(WORKFLOWS.map(async ([f, name]) => {
+    try {
+      const j = await (await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${f}/runs?per_page=1`)).json();
+      const r = j.workflow_runs?.[0];
+      if (!r) return `<tr><td>${name}</td><td class="mute">belum pernah jalan</td><td></td></tr>`;
+      const st = r.status !== 'completed' ? ['run', '⏳ jalan'] : r.conclusion === 'success' ? ['ok', '✅ sukses'] : r.conclusion === 'skipped' ? ['', '⏭️ dilewati'] : ['bad', '❌ ' + r.conclusion];
+      return `<tr><td><a href="${esc(safeUrl(r.html_url))}" target="_blank" rel="noopener">${name}</a></td><td class="st ${st[0]}">${st[1]}</td><td class="mute">${esc(ago(r.updated_at))}</td></tr>`;
+    } catch { return `<tr><td>${name}</td><td class="mute">tidak terbaca</td><td></td></tr>`; }
+  }));
+  $('runs').innerHTML = '<tr><th>Workflow</th><th>Terakhir</th><th></th></tr>' + out.join('');
+}
+
+async function load() {
+  $('upd').textContent = 'Memuat…';
+  runs();
+  try {
+    const res = await fetch(STATS + '?t=' + Date.now(), {cache: 'no-store'});
+    if (!res.ok) throw new Error(res.status === 404 ? 'belum ada data — jalankan workflow "Statistik dashboard" sekali dulu' : 'HTTP ' + res.status);
+    DATA = await res.json();
+    $('upd').textContent = `Diperbarui ${ago(DATA.updated_at)} (${tgl(DATA.updated_at)})`;
+    cards(DATA); recent(); postedTable(DATA);
+  } catch (e) {
+    $('upd').textContent = 'Gagal memuat statistik: ' + e.message;
+  }
+}
+$('reload').onclick = load;
+load();
+</script>
+</body>
+</html>

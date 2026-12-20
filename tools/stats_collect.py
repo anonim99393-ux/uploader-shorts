@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Collect the channel's numbers for the monitoring dashboard (monitor.html). Stdlib only.
+
+  python3 tools/stats_collect.py --yt-token yt.json --ig-token ig.json --posted posted.json \
+      --replied replied.json --old stats.json --out stats.json
+
+Writes one JSON file with, per platform: the account (name, followers, total views / posts), its latest videos with
+views, likes and comments, and any error in plain Indonesian. Also keeps a daily history of followers and views
+(last 120 days) so the page can draw a trend, the upload log (posted.json) and how many comments were auto-answered.
+Read-only: it posts nothing and does not refresh or save any token (the posting workflows own those).
+TikTok: the app only has the user.info.basic permission, so TikTok numbers are not read; the page shows the upload log.
+Env: YT_CLIENT_ID, YT_CLIENT_SECRET (for the YouTube refresh token).
+"""
+import argparse, json, os, re, sys, urllib.parse
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from comment_reply import http, err_text, yt_access, Fail   # noqa: E402
+
+YT = 'https://www.googleapis.com/youtube/v3/'
+IG_VER = 'v21.0'
+RECENT = 12
+
+
+def num(x):
+    try: return int(x)
+    except (TypeError, ValueError): return None
+
+
+def load(path, default):
+    try:
+        if path and os.path.exists(path) and os.path.getsize(path):
+            return json.load(open(path))
+    except (ValueError, OSError):
+        pass
+    return default
+
+
+# ---------- YouTube ----------
+
+def youtube(token_file):
+    tok = load(token_file, None)
+    if not tok or not tok.get('refresh_token'):
+        return {'error': 'YouTube belum disambungkan'}
+    access = yt_access(token_file)
+
+    def get(path, **q):
+        st, j = http(YT + path + '?' + urllib.parse.urlencode(q), headers={'Authorization': 'Bearer ' + access})
+        if st != 200:
+            raise Fail(f'YouTube {path} HTTP {st}: {err_text(j)}')
+        return j
+
+    ch = (get('channels', part='snippet,statistics,contentDetails', mine='true').get('items') or [None])[0]
+    if not ch:
+        raise Fail('akun Google ini tidak punya channel YouTube')
+    s, sn = ch['statistics'], ch['snippet']
+    out = {'name': sn.get('title'), 'handle': sn.get('customUrl'), 'url': f'https://www.youtube.com/channel/{ch["id"]}',
+           'avatar': ((sn.get('thumbnails') or {}).get('default') or {}).get('url'),
+           'followers': None if s.get('hiddenSubscriberCount') else num(s.get('subscriberCount')),
+           'views': num(s.get('viewCount')), 'posts': num(s.get('videoCount')), 'recent': []}
+    uploads = ch['contentDetails']['relatedPlaylists']['uploads']
+    items = get('playlistItems', part='contentDetails', playlistId=uploads, maxResults=RECENT).get('items', [])
+    ids = [i['contentDetails']['videoId'] for i in items]
+    if ids:
+        for v in get('videos', part='snippet,statistics,status', id=','.join(ids)).get('items', []):
+            st = v.get('statistics', {})
+            out['recent'].append({'title': v['snippet'].get('title'), 'url': f'https://www.youtube.com/shorts/{v["id"]}',
+                                  'thumb': ((v['snippet'].get('thumbnails') or {}).get('medium') or {}).get('url'),
+                                  'at': v['snippet'].get('publishedAt'), 'privacy': v.get('status', {}).get('privacyStatus'),
+                                  'views': num(st.get('viewCount')), 'likes': num(st.get('likeCount')),
+                                  'comments': num(st.get('commentCount'))})
+        out['recent'].sort(key=lambda r: r['at'] or '', reverse=True)
+    return out
+
+
+# ---------- Instagram ----------
+
+def instagram(token_file):
+    tok = load(token_file, None)
+    if not tok:
+        raw = os.environ.get('IG_ACCESS_TOKEN', '').strip()
+        if not raw:
+            return {'error': 'Instagram belum disambungkan'}
+        from instagram_upload import clean_token
+        tok = {'access_token': clean_token(raw)}
+    acc = tok['access_token']
+    g = tok.get('graph') or ('https://graph.facebook.com' if acc.startswith('EAA') else 'https://graph.instagram.com')
+    uid = tok.get('user_id') or os.environ.get('IG_USER_ID', '').strip() or 'me'
+
+    def get(path, **q):
+        st, j = http(f'{g}/{IG_VER}/{path}?' + urllib.parse.urlencode({**q, 'access_token': acc}))
+        if st != 200:
+            msg = err_text(j)
+            if 'expired' in msg.lower() or 'session' in msg.lower():
+                raise Fail('token Instagram kedaluwarsa: sambungkan ulang Instagram')
+            raise Fail(f'Instagram HTTP {st}: {msg}')
+        return j
+
+    me = get(uid, fields='username,followers_count,follows_count,media_count,profile_picture_url')
+    out = {'name': '@' + (me.get('username') or tok.get('username') or '?'),
+           'url': f'https://www.instagram.com/{me.get("username") or tok.get("username") or ""}/',
+           'avatar': me.get('profile_picture_url'), 'followers': num(me.get('followers_count')),
+           'posts': num(me.get('media_count')), 'views': None, 'recent': []}
+    media = get(f'{uid}/media', fields='caption,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url,media_type',
+                limit=RECENT).get('data', [])
+    for m in media:
+        cap = ' '.join((m.get('caption') or '').split())
+        out['recent'].append({'title': cap[:90] + ('…' if len(cap) > 90 else ''), 'url': m.get('permalink'),
+                              'thumb': m.get('thumbnail_url') or (m.get('media_url') if m.get('media_type') == 'IMAGE' else None),
+                              'at': m.get('timestamp'), 'views': None, 'likes': num(m.get('like_count')),
+                              'comments': num(m.get('comments_count'))})
+    return out
+
+
+# ---------- main ----------
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--yt-token'); ap.add_argument('--ig-token')
+    ap.add_argument('--posted'); ap.add_argument('--replied')
+    ap.add_argument('--old'); ap.add_argument('--out', required=True)
+    a = ap.parse_args()
+
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    old = load(a.old, {})
+    data = {'updated_at': now.isoformat(), 'platforms': {}}
+    for name, fn, tok in (('youtube', youtube, a.yt_token), ('instagram', instagram, a.ig_token)):
+        try:
+            data['platforms'][name] = fn(tok)
+        except Fail as e:
+            data['platforms'][name] = {'error': str(e)}
+        except Exception as e:   # a surprise shape in an API answer must not stop the other platform
+            data['platforms'][name] = {'error': f'{type(e).__name__}: {e}'[:300]}
+        p = data['platforms'][name]
+        if p.get('error'):   # keep the last good numbers so the page still shows something
+            prev = (old.get('platforms') or {}).get(name) or {}
+            for k in ('name', 'handle', 'url', 'avatar', 'followers', 'views', 'posts', 'recent'):
+                if k in prev and k not in p: p[k] = prev[k]
+            p['stale_since'] = prev.get('stale_since') or old.get('updated_at')
+        print(f'{name}: ' + (p['error'] if p.get('error') else f'followers {p.get("followers")}, posts {p.get("posts")}'))
+    posted = load(a.posted, [])
+    posted = posted if isinstance(posted, list) else []
+    handle = os.environ.get('TIKTOK_HANDLE', '').strip().lstrip('@')
+    for x in posted:   # else take it from an upload link such as https://www.tiktok.com/@name/...
+        m = re.search(r'tiktok\.com/@([\w.]+)', x.get('link') or '')
+        if not handle and m: handle = m.group(1)
+    data['platforms']['tiktok'] = {'name': '@' + handle if handle else 'TikTok',
+                                   'url': f'https://www.tiktok.com/@{handle}' if handle else 'https://www.tiktok.com/',
+                                   'note': 'Angka TikTok belum bisa dibaca (izin app cuma upload). Daftar video dari catatan upload.'}
+
+    # daily history: one point per day per platform, the last value of that day wins
+    hist = old.get('history') or {}
+    day = now.date().isoformat()
+    for name, p in data['platforms'].items():
+        if p.get('error') or p.get('followers') is None and p.get('views') is None:
+            continue
+        h = [x for x in hist.get(name, []) if x.get('d') != day]
+        h.append({'d': day, 'f': p.get('followers'), 'v': p.get('views'), 'n': p.get('posts')})
+        hist[name] = sorted(h, key=lambda x: x['d'])[-120:]
+    data['history'] = hist
+
+    data['posted'] = sorted(posted, key=lambda x: x.get('at') or '', reverse=True)[:60]
+    replied = load(a.replied, {})
+    data['replied'] = {k: len(v) for k, v in replied.items() if isinstance(v, list)} if isinstance(replied, dict) else {}
+
+    with open(a.out, 'w') as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+if __name__ == '__main__':
+    main()
