@@ -460,3 +460,23 @@ under the right heading, and commit it.
 - loudnorm sekali jalan kasih −14.5 s/d −15.0 LUFS; tambah `volume=+0.5..1dB,alimiter=limit=0.79` lalu ukur ulang → −14.1, peak −1.2 dBFS.
 - Musik hasil synth: neon synthwave butuh gain ×1.7 biar ~12 dB di bawah suara; pluck/kertas dan komedi ×1.0–1.1 sudah 10–13 dB.
 - Release `tiktok` belum ada = akun TikTok belum disambung → langkah TikTok dilewati.
+## Suara di Rekaman (Risograph Print, 78 s, 24 fps, Dec 2026)
+- **Keep a topic list.** The owner had already covered every idea of a first pitch (petir, kembang api, resolusi, listrik statis, Geminid, trik musim hujan) and `work/` is empty in a fresh container. Topics done so far: kulkas, Geminid, tanam cabai, sisa dapur, pupuk, kompos, gajian bokek, trik diskon, jemuran, HP kena hujan, sepatu basah, DBD, liburan akhir tahun, resolusi 2027, perihelion, solstis, bau hujan, jari keriput, kucing kotak, 3 trik (umum/HP/dapur), suara di rekaman, kaki kesemutan. Add each new one here and check this list before pitching. Ask the owner for anything off-list.
+- Risograph vertical: copy `riso.js` + `draw.js` from the demo, set `W, H = 1080, 1920` in draw.js, write one `main.js` with `window.render/DUR/READY`. Plates: teal `#00838A` / fluoro orange `#FF7477` / yellow `#FFE800`. Raka hoodie = orange+yellow solid, Raka 2027 = teal (+.25 yellow), headband = orange + .45 teal. Fonts: `tools/fonts.sh` from the demo (raw.githubusercontent works).
+- Layout that worked: title top-left y 200–420 (Jost 76 + Bricolage ≤150 with an orange overprint double-hit, auto-fit to 920 px), art y 560–1240, paper-knockout subtitle strip with bottom at y 1425 (Jost 700 64 px, speaker-colour tab), teal halftone floor below.
+- Halftone + boiling grain is heavy: CRF 21 gave 135 MB for 78 s. Two-pass at 4.3 Mbit/s (`-preset slow`) gave 43.8 MB and still looks clean. Plan a bitrate, not a CRF, for this style.
+- Render speed: the WebGL print shader at 1080×1920 took 7 min for 1,880 frames with 4 workers (≈0.9 s/frame/worker). Slower than plain canvas styles.
+- Labels next to a profile head: right-align at x ≤ 1020 (left-aligned "TULANG TENGKORAK" from x 700 ran off frame). Labels near the throat/shoulders sit in the vibration rings; put them above the head.
+- Ending icons in a row at y ≈ 640 collide with raised waving arms. Drop the wave in the like/subscribe beat.
+- Two-colour mix check: music ×0.11 sat 23 dB under the voice; ×0.3 with ducking gave ~15 dB under. 13 TTS lines = 517 credits (usage endpoint lagged and still showed the old count right after).
+
+## Kaki Kesemutan (Crayon Picture Book, 66 s, 24 fps, Dec 2026)
+- Crayon look without the library engine: plain canvas 2D. Draw everything into a `wax` canvas (zig-zag hatch clipped to the shape + light fill under it, double-pass wobbly outline in indigo), then `destination-in` with a page-anchored tooth mask computed once, then paper + wax onto the screen. Boil = a jitter seed at 12 fps. Renders fast: 1,587 frames in ~2 min with 4 workers.
+- Fonts: Gaegu Bold (titles, letter-by-letter) and Patrick Hand (subtitles on a ragged knocked-out paper patch, bottom at y 1420) from raw.githubusercontent.com/google/fonts/main/ofl. Gaegu has no "↓" glyph — write words instead of arrows.
+- First subtitle must show at full reveal at t=0, or frame 1 shows an empty patch.
+- Standing figures in front of the floor line: put the feet on the floor line (y 1250), not lower. Feet at 1420 sat inside the subtitle zone.
+- A prop that leaves upward (a weight lifted) crosses the title. Slide props in and out sideways.
+- Ending: icons at y 500 + labels at 630 and characters at scale .7 keep the raised arms clear of the icons.
+- Crayon hatching boils every frame: CRF 21 gave 55.8 MB for 66 s; two-pass 5.2 Mbit/s gave 44.4 MB.
+- Ukulele = Karplus-Strong pluck in numpy + a glockenspiel note every 2 bars + woodblock. Music ×0.22 with ducking ≈ 11–13 dB under the voice.
+- 12 TTS lines = 418 credits.
