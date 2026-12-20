@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-20T15:29:51+00:00",
+ "updated_at": "2026-12-20T15:35:17+00:00",
  "platforms": {
   "youtube": {
    "name": "Gabut Produktif",
@@ -52,7 +52,7 @@
      "thumb": "https://i.ytimg.com/vi/baZ-Z35DPrw/mqdefault.jpg",
      "at": "2026-12-20T08:36:06Z",
      "privacy": "public",
-     "views": 1077,
+     "views": 1082,
      "likes": 12,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -76,7 +76,7 @@
      "thumb": "https://i.ytimg.com/vi/iCz0T01bj9c/mqdefault.jpg",
      "at": "2026-12-20T06:44:20Z",
      "privacy": "public",
-     "views": 1084,
+     "views": 1085,
      "likes": 20,
      "comments": 2,
      "format": "Gimana X dibangun?",
@@ -256,7 +256,7 @@
      "thumb": "https://i.ytimg.com/vi/mVqWGhfYhYw/mqdefault.jpg",
      "at": "2026-12-17T19:23:07Z",
      "privacy": "public",
-     "views": 1535,
+     "views": 1538,
      "likes": 20,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -760,7 +760,7 @@
   "tiktok": {
    "name": "GabutProduktif",
    "url": "https://www.tiktok.com/",
-   "avatar": "https://p16-common-sign.tiktokcdn.com/tos-alisg-avt-0068/67886764e87270b3c5e5f2a50f01e336~tplv-tiktokx-cropcenter:168:168.jpeg?dr=14577&refresh_token=94d2715c&x-expires=1797951600&x-signature=qu9smx7qWcrFc12vu92U2IicBx4%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=8aecc5ac&idc=my2",
+   "avatar": "https://p16-common-sign.tiktokcdn.com/tos-alisg-avt-0068/67886764e87270b3c5e5f2a50f01e336~tplv-tiktokx-cropcenter:168:168.jpeg?dr=14577&refresh_token=94d2715c&x-expires=1797951600&x-signature=qu9smx7qWcrFc12vu92U2IicBx4%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=8aecc5ac&idc=my",
    "followers": null,
    "likes": null,
    "posts": null,
