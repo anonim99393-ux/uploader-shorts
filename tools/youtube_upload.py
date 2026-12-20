@@ -40,7 +40,10 @@ def post(a):
     meta = json.load(open(a.meta)) if a.meta and os.path.getsize(a.meta) else {}
     rt = json.load(open(a.token_file))["refresh_token"]
     access = token_request({"refresh_token": rt, "grant_type": "refresh_token"})["access_token"]
-    title = (meta.get("title") or os.path.basename(a.video).rsplit(".", 1)[0]).replace("<", "").replace(">", "")[:100]
+    title = (meta.get("title") or os.path.basename(a.video).rsplit(".", 1)[0]).replace("<", "").replace(">", "").strip()
+    if "#shorts" not in title.lower():   # owner rule: every YouTube title carries #shorts
+        title = title[:100 - len(" #shorts")].rstrip() + " #shorts"
+    title = title[:100]
     status = {"privacyStatus": meta.get("privacy") or "private", "selfDeclaredMadeForKids": False,
               "containsSyntheticMedia": True}
     if meta.get("publish_at"):   # scheduled: must be private until then
