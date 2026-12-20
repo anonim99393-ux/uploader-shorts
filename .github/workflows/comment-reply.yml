@@ -1,0 +1,101 @@
+name: Auto-balas komentar
+# Every hour: reply to new comments on YouTube and Instagram (replies written by Gemini), then send the owner a
+# Telegram summary of what was answered. TikTok has no comment API for apps like this one, so it is not covered.
+# Secrets: GEMINI_API_KEY (Google AI Studio key), plus the ones the YouTube / Instagram / Telegram workflows use.
+# Turn it off without code: repo variable COMMENT_REPLY = off.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Uji saja: tulis balasan tapi jangan diposting'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: comment-reply
+defaults:
+  run:
+    shell: bash
+jobs:
+  reply:
+    if: vars.COMMENT_REPLY != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ vars.IG_USER_ID || '17841411028957601' }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      DRY: ${{ inputs.dry_run && '1' || '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch tokens and the reply log
+        run: |
+          [ -n "$GEMINI_API_KEY" ] || { echo "Isi dulu secret GEMINI_API_KEY (key dari Google AI Studio)."; exit 1; }
+          cd "$RUNNER_TEMP"
+          : > yt.json; : > ig.json
+          if [ -n "$YT_CLIENT_SECRET" ] && gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc -O yt.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in yt.enc -out yt.json 2>/dev/null || : > yt.json
+          fi
+          export IG_KEY="${IG_APP_SECRET:-$IG_ACCESS_TOKEN}"
+          if [ -n "$IG_KEY" ] && gh release download instagram -R "$GITHUB_REPOSITORY" -p token.enc -O ig.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_KEY -in ig.enc -out ig.json 2>/dev/null || : > ig.json
+          fi
+          cp ig.json ig.orig
+          { git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin post-log && git -C "$GITHUB_WORKSPACE" show FETCH_HEAD:replied.json; } > replied.json 2>/dev/null || echo '{}' > replied.json
+          cp replied.json replied.orig
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in chat.enc -out chat.txt 2>/dev/null || rm -f chat.txt
+          fi
+      - name: Reply to new comments
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 "$GITHUB_WORKSPACE/tools/comment_reply.py" --yt-token yt.json --ig-token ig.json \
+            --log replied.json --report report.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Telegram summary
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -s report.txt ] && [ -n "$TELEGRAM_BOT_TOKEN" ] || exit 0
+          python3 - <<'EOF'
+          import os, re, sys
+          sys.path.insert(0, os.path.join(os.environ['GITHUB_WORKSPACE'], 'tools'))
+          import telegram_send as tg
+          m = re.search(r'-?\d{5,}', os.environ.get('TELEGRAM_CHAT_ID', ''))
+          chat = m.group(0) if m else (open('chat.txt').read().strip() if os.path.exists('chat.txt') else '')
+          if not chat: sys.exit('no Telegram chat yet')
+          text = open('report.txt').read()
+          while text:
+              part, text = text[:4000], text[4000:]
+              tg.call('sendMessage', {'chat_id': chat, 'text': part, 'disable_web_page_preview': True})
+          EOF
+      - name: Save the reply log and the refreshed Instagram token
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          if [ -s ig.json ] && ! cmp -s ig.json ig.orig; then
+            export IG_KEY="${IG_APP_SECRET:-$IG_ACCESS_TOKEN}"
+            mkdir -p up && openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:IG_KEY -in ig.json -out up/token.enc
+            gh release upload instagram up/token.enc --clobber -R "$GITHUB_REPOSITORY"
+          fi
+          rm -f yt.json ig.json ig.orig
+          cmp -s replied.json replied.orig && exit 0
+          cd "$GITHUB_WORKSPACE"
+          for i in 1 2 3 4; do   # post-all.yml also commits to post-log: retry on a race
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"; rm -f "$GIT_INDEX_FILE"
+            if git fetch -q --depth 1 origin post-log 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+            B=$(git hash-object -w "$RUNNER_TEMP/replied.json")
+            git update-index --add --cacheinfo 100644 "$B" replied.json
+            T=$(git write-tree)
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" ${P:+-p "$P"} -m "Comment replies")
+            git push -q origin "$C:refs/heads/post-log" && break
+            sleep $((i * 5))
+          done
