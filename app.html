@@ -66,6 +66,17 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   nav button.on{color:var(--accent)} nav button.on .i{filter:none;opacity:1}
   /* content */
   section{display:none} section.on{display:block}
+  /* 💻 web (laptop / PC): the same app, menu on the left and the content in a readable column.
+     monitor.html opens this page too, so every change to the app shows on the web as well. */
+  @media (min-width:900px){
+    nav{top:0;right:auto;width:210px;display:flex;flex-direction:column;gap:4px;padding:calc(var(--toph, 110px) + 12px) 12px 12px;border-top:0;border-right:1px solid var(--line)}
+    nav button{height:52px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;border-radius:12px;font-size:.95rem}
+    nav button.on{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+    body{padding:calc(var(--toph, 110px) + 16px) 28px 40px 238px}
+    .top{z-index:6;padding-left:24px;padding-right:24px}
+    section{max-width:1000px;margin:0 auto}
+    .hs{margin:0;padding:0 0 4px;flex-wrap:wrap;overflow:visible} .sc{width:300px}
+  }
   h2{font-size:1.2rem;margin:20px 4px 10px}
   .card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
   .hero{background:linear-gradient(135deg,#ff8a1f,#e8502f);color:#fff;border:0}
@@ -179,6 +190,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .cv .t{font-weight:800;font-size:1rem;line-height:1.25;text-shadow:0 1px 4px rgba(0,0,0,.5);word-break:break-word}
   .sc .bd{padding:12px} .sc .bd input{margin-top:0} .sc .sq{margin-top:8px} .sc .sq{flex-wrap:nowrap;gap:6px} .sc .sq button{min-width:0;flex:1 1 0;min-height:46px;padding:0 4px;font-size:.82rem;white-space:nowrap}
   .sc .tiles{margin:0 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .chip{flex:none;width:auto;border:1px solid var(--line);background:none;color:var(--ink);border-radius:99px;padding:6px 10px;font:inherit;font-size:.78rem;font-weight:700;min-height:36px}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .rowl{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:12px}
   .rw{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)} .rw:last-child{border-bottom:0}
   .rw .grow{flex:1;min-width:0} .rw .t{font-weight:700;font-size:.95rem;word-break:break-word} .rw .w{color:var(--mute);font-size:.8rem}
@@ -235,6 +248,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   <h3 class="bh">🔴 PERLU AKSI <i id="n-act">0</i></h3>
   <div id="queue"></div><div id="actq"></div><div id="act0"></div>
   <h3 class="bh">⏰ TERJADWAL <i id="n-sch">…</i></h3>
+  <div id="peakbar" style="margin-bottom:10px"></div>
   <div id="sched" class="hs"><div class="empty">Memuat…</div></div>
   <div id="pinwrap" style="display:none"><h3 class="bh">📋 CAPTION TIKTOK <i id="n-pin"></i></h3><div id="pins"></div></div>
   <h3 class="bh">✅ SELESAI HARI INI <i id="n-done">0</i></h3>
@@ -248,8 +262,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
     <div class="card small mute">
       Angka diambil dari YouTube &amp; Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.
       Tombol ⚡, atur jadwal, ulangi upload, kotak ide dan hapus balasan butuh token GitHub sekali aja (izin Actions + Contents: Read and write), disimpan di HP ini saja.
-      <a class="btn" href="monitor.html?web=1">💻 Buka versi web</a>
-      <a class="btn" href="dashboard.html">⬆️ Dashboard Upload</a>
+            <a class="btn" href="dashboard.html">⬆️ Dashboard Upload</a>
     </div>
   </details>
 </section>
@@ -324,7 +337,7 @@ async function dispatch(wf, inputs) {
     : r.status === 404 ? 'Workflow belum ada di main (perubahan app belum di-merge?)'
     : 'GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
 }
-const gh = (path, opt = {}) => fetch(API + path, {...opt, headers: {Accept: 'application/vnd.github+json',
+const gh = (path, opt = {}) => fetch(API + path, {cache: 'no-store', ...opt, headers: {Accept: 'application/vnd.github+json',
   ...(TOKEN ? {Authorization: 'Bearer ' + TOKEN} : {}), ...(opt.headers || {})}});
 const POLL = TOKEN ? 60e3 : 180e3;   // without a token GitHub allows 60 calls an hour per visitor
 const PL = {
@@ -1014,7 +1027,32 @@ async function renderRuns() {
 const QPL = {youtube:'YouTube', tiktok:'TikTok', instagram:'Instagram'};
 const b64 = t => btoa(unescape(encodeURIComponent(t)));
 const toLocalInput = iso => { const d = new Date(iso || Date.now() + 36e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
-let QBUSY = false, QLOADED = 0;
+let QBUSY = false, QLOADED = 0, QEDIT = 0, QITEMS = [], QTAKEN = [];   // QEDIT: owner is picking a time, don't redraw
+// 🔥 Busy hours (WIB): the best upload hours from this channel's own YouTube views (at least 2 videos in that hour),
+// filled up with the usual busy hours of Indonesian viewers (lunch, after school/work, evening).
+const PEAK_DEF = [12, 16, 17, 19, 20, 21];
+function peakHours() {
+  const by = {};
+  for (const r of (DATA?.platforms?.youtube?.recent || [])) {
+    if (r.views == null || !r.at || Date.now() - new Date(r.at) < 2 * 864e5) continue;
+    const h = +new Date(r.at).toLocaleString('en-GB', {hour: '2-digit', hour12: false, timeZone: 'Asia/Jakarta'}) % 24;
+    if (h >= 7 && h <= 22) (by[h] ||= []).push(r.views);
+  }
+  const top = Object.entries(by).filter(([, v]) => v.length >= 2)
+    .map(([h, v]) => [+h, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
+  return {hours: [...new Set([...top, ...PEAK_DEF])].slice(0, 8).sort((a, b) => a - b), data: top.length > 0};
+}
+// the first time at WIB hour h, from 10 minutes from now, at least 60 minutes away from every time in taken (ms)
+function peakAt(h, taken) {
+  const n = new Date(Date.now() + 7 * 36e5), from = Date.now() + 10 * 6e4;
+  for (let day = 0; day < 14; day++) {
+    const t = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + day, h - 7, 0);
+    if (t >= from && taken.every(x => Math.abs(x - t) >= 60 * 6e4)) return t;
+  }
+  return null;
+}
+const peakChips = taken => peakHours().hours.map(h => peakAt(h, taken)).filter(Boolean).sort((a, b) => a - b).slice(0, 4)
+  .map(t => { const iso = new Date(t).toISOString(); return `<button class="chip" data-a="pick" data-t="${iso}">🔥 ${when(iso).replace(/^Hari ini /, '')}</button>`; }).join('');
 function renderTokBox() {
   $('tokbox').innerHTML = TOKEN ? '' : `<div class="card tokin"><div class="mainl">Biar bisa atur jadwal dan upload dari sini, simpan token GitHub di HP ini
     (fine-grained, repo <b>uploader-shorts</b>, izin <b>Contents</b> + <b>Actions</b>: Read and write). Token cuma disimpan di HP ini.</div>
@@ -1043,6 +1081,7 @@ const jobChip = (k, x) => !x ? '' : `<span>${x.status !== 'completed' ? '⏳' : 
 const failedOf = jobs => Object.keys(QPL).filter(k => jobs[k] && jobs[k].status === 'completed' && !['success', 'skipped'].includes(jobs[k].conclusion));
 async function loadQueue(force) {
   if (QBUSY || (!force && Date.now() - QLOADED < 50e3)) return;
+  if (!force && Date.now() - QEDIT < 5 * 6e4) return;   // the owner is picking a time: a redraw would wipe it
   QBUSY = true; QLOADED = Date.now(); renderTokBox();
   try {
     const runsR = await gh('/actions/workflows/post-all.yml/runs?per_page=12');
@@ -1060,7 +1099,7 @@ async function loadQueue(force) {
         return {v, d}; }));
     }
     items.sort((a, b) => (a.d.post_at || '9').localeCompare(b.d.post_at || '9'));
-    const qh = [], ah = [], fv = new Set();
+    const qh = [], ah = [], fv = new Set(); QITEMS = []; QTAKEN = [];
     for (const {v, d} of items) {
       const run = runs.find(r => vidOf(r) === v);
       let jobs = {}, failed = [], badge = d.post_at ? '⏰ ' + when(d.post_at) : '🕓 Belum dijadwal', going = false;
@@ -1069,7 +1108,7 @@ async function loadQueue(force) {
         if (run.status !== 'completed') { badge = '⏳ Lagi diupload…'; going = true; }
         else if (!failed.length) { badge = '✅ Selesai'; going = true; }
       } else if (d.started) { badge = '⏳ Mulai diupload ' + hm(d.started); going = true; }
-      else if (d.post_at && new Date(d.post_at) <= Date.now()) { badge = '⏰ Waktunya tiba · dicek tiap 15 mnt'; going = true; }
+      else if (d.post_at && new Date(d.post_at) <= Date.now()) badge = '⏰ Waktunya tiba · dicek tiap 15 mnt';
       const title = (d.youtube?.title || d.tiktok?.caption || nice(v)).replace(/\s*#shorts\b/i, '');
       const jst = k => !jobs[k] ? 'wait' : jobs[k].status !== 'completed' ? 'run' : ['success', 'skipped'].includes(jobs[k].conclusion) ? 'ok' : 'bad';
       if (run && failed.length && run.status === 'completed') {
@@ -1081,15 +1120,22 @@ async function loadQueue(force) {
           <a class="bigb sec" ${ext(run.html_url)}>📄 Lihat alasan gagal</a></div>`);
         continue;
       }
+      const others = items.filter(x => x.v !== v && x.d.post_at).map(x => +new Date(x.d.post_at));
+      if (going) { if (d.post_at) QTAKEN.push(+new Date(d.post_at)); } else QITEMS.push({v, at: d.post_at});
       qh.push(`<div class="sc" data-v="${esc(v)}"><div class="cv" style="background:${cover(v)}"><span class="when">${esc(badge)}</span><div class="t">${esc(title)}</div></div>
         <div class="bd">${Object.keys(jobs).length ? `<div class="tiles">${PLATS.map(k => tile(k, jst(k))).join('')}</div>` : ''}
-        ${TOKEN && !going ? `<input type="datetime-local" value="${toLocalInput(d.post_at)}">
+        ${TOKEN && !going ? `<input type="datetime-local" min="${toLocalInput(new Date().toISOString())}" value="${toLocalInput(d.post_at)}">
+        <div class="chips">${peakChips(others)}</div>
         <div class="acts sq"><button data-a="save">💾 Simpan</button><button class="pri" data-a="now">🚀 Upload</button>
           ${d.post_at && !d.started ? '<button data-a="hold">⏸ Tahan</button>' : ''}</div>` : ''}
         ${!TOKEN ? '<div class="mute small">Simpan token GitHub (di atas) buat ubah jam / upload sekarang.</div>' : ''}</div></div>`);
     }
     FAILV = fv; $('actq').innerHTML = ah.join(''); renderQueue();
     $('n-sch').textContent = qh.length;
+    const pk = peakHours();
+    $('peakbar').innerHTML = TOKEN && QITEMS.length ? `<button class="bigb sec" id="peakall">🔥 Atur ${QITEMS.length > 1 ? 'semua' : ''} ke jam rame penonton</button>
+      <div class="mute small" style="margin:6px 4px 0">Jam rame: ${pk.hours.map(h => String(h).padStart(2, '0') + '.00').join(', ')} WIB
+      ${pk.data ? '(dari views video lu + jam rame umum)' : '(jam rame umum penonton Indonesia; nanti ikut data views lu)'}. Atau pilih jam sendiri di kartu.</div>` : '';
     $('sched').innerHTML = qh.length ? qh.join('') : '<div class="card mute small" style="flex:1">Antrean kosong: semua video sudah terupload.</div>';
     $('sched').querySelectorAll('.sc').forEach(c => c.classList.toggle('solo', qh.length === 1));
     // recent results
@@ -1106,11 +1152,15 @@ async function loadQueue(force) {
 $('sched').onclick = $('actq').onclick = async e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const card = b.closest('[data-v]'), v = card.dataset.v, a = b.dataset.a;
+  if (a === 'pick') { const i = card.querySelector('input'); i.value = toLocalInput(b.dataset.t); QEDIT = Date.now();
+    card.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); card.querySelector('[data-a=save]').classList.add('pri');
+    toast('Jam dipilih, tekan 💾 Simpan'); return; }
   card.querySelectorAll('button').forEach(x => x.disabled = true);
   try {
     if (a === 'save') { const val = card.querySelector('input').value; if (!val) throw new Error('isi tanggal & jam dulu');
       const t = new Date(val); if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat');
-      await putPost(v, d => { d.post_at = t.toISOString().replace(/\.\d+Z$/, 'Z'); delete d.started; }, 'Jadwal ' + v);
+      await putPost(v, d => { if (d.started) throw new Error('video ini sudah mulai diupload'); d.post_at = t.toISOString().replace(/\.\d+Z$/, 'Z'); }, 'Jadwal ' + v);
+      QEDIT = 0; card.querySelector('.when').textContent = '⏰ ' + when(t.toISOString());
       toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ✅'); }
     if (a === 'hold') { await putPost(v, d => { delete d.post_at; }, 'Tahan ' + v); toast('Jadwal dibatalkan, video tetap di antrean'); }
     if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
@@ -1119,8 +1169,24 @@ $('sched').onclick = $('actq').onclick = async e => {
     if (a === 'now') { if (!confirm('Upload video ini sekarang ke YouTube, TikTok, dan Instagram?')) throw new Error('batal');
       await putPost(v, d => { d.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); }, 'Start ' + v); await runPost(v);
       toast('Upload dimulai 🚀 hasilnya muncul di sini', 5000); }
-    setTimeout(() => loadQueue(true), 4000);
+    setTimeout(() => loadQueue(true), 2500);
   } catch (err) { if (err.message !== 'batal') toast(err.message, 6000); card.querySelectorAll('button').forEach(x => x.disabled = false); }
+};
+
+['focusin', 'input', 'change'].forEach(ev => $('sched').addEventListener(ev, e => { if (e.target.matches('input')) QEDIT = Date.now(); }));
+$('peakbar').onclick = async e => {
+  if (!e.target.closest('#peakall')) return;
+  const hours = peakHours().hours, taken = [...QTAKEN], plan = [];
+  for (const it of [...QITEMS].sort((a, b) => (a.at || '9').localeCompare(b.at || '9'))) {
+    const t = hours.map(h => peakAt(h, taken)).filter(Boolean).sort((a, b) => a - b)[0];
+    if (!t) break; taken.push(t); plan.push([it.v, new Date(t).toISOString().replace(/\.\d+Z$/, 'Z')]);
+  }
+  if (!plan.length || !confirm('Jadwal baru (jam rame penonton):\n\n' + plan.map(([v, t]) => '• ' + when(t) + ' — ' + nice(v)).join('\n') + '\n\nSimpan?')) return;
+  e.target.disabled = true;
+  try { for (const [v, t] of plan) await putPost(v, d => { if (!d.started) d.post_at = t; }, 'Jadwal ' + v);
+    QEDIT = 0; toast(`${plan.length} video dijadwal ke jam rame ✅`, 4000); }
+  catch (err) { toast(err.message, 6000); }
+  setTimeout(() => loadQueue(true), 2500);
 };
 
 function stamp() {
@@ -1274,6 +1340,12 @@ $('gear').onclick = () => { location.hash = location.hash === '#set' ? 'home' : 
 // Video titles, comments, ideas and captions (the owner's own content) are left alone.
 const LANG = setGet('lang') === 'en' ? 'en' : 'id';
 const EN_PHRASES = [
+  ['Atur semua ke jam rame penonton', 'Move all to busy viewer hours'], ['Atur  ke jam rame penonton', 'Move to busy viewer hours'],
+  ['(dari views video lu + jam rame umum)', '(from your video views + usual busy hours)'],
+  ['(jam rame umum penonton Indonesia; nanti ikut data views lu)', '(usual busy hours of Indonesian viewers; later from your views)'],
+  ['Atau pilih jam sendiri di kartu.', 'Or pick your own time on the card.'], ['Jam rame:', 'Busy hours:'],
+  ['Jam dipilih, tekan 💾 Simpan', 'Time picked, tap 💾 Save'], ['video ini sudah mulai diupload', 'this video has already started uploading'],
+  ['video dijadwal ke jam rame ✅', 'videos scheduled at busy hours ✅'],
   ['Sambungkan ulang TikTok (halaman tiktok-callback) biar izin baca angka ikut:', 'Reconnect TikTok (tiktok-callback page) to grant the read scopes:'],
   ['Jam tonton & dibagikan YouTube: sambungkan ulang YouTube (izin baru "lihat YouTube Analytics").', 'YouTube watch time & shares: reconnect YouTube (new "view YouTube Analytics" permission).'],
   ['Jam tonton & dibagikan YouTube: aktifkan "YouTube Analytics API" di Google Cloud.', 'YouTube watch time & shares: turn on "YouTube Analytics API" in Google Cloud.'],
