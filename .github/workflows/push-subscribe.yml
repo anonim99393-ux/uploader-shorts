@@ -34,7 +34,8 @@ jobs:
       - name: Publish the public key on the push branch (the app reads it)
         run: |
           export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
-          if git fetch -q --depth 1 origin push 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+          # refs/heads/ in full: the release tag is also called "push", and a bare "push" fetches the tag
+          if git fetch -q --depth 1 origin refs/heads/push 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
           git update-index --add --cacheinfo "100644,$(git hash-object -w "$RUNNER_TEMP/vapid.json"),vapid.json"
           T=$(git write-tree)
           [ -n "$P" ] && [ "$T" = "$(git rev-parse "$P^{tree}")" ] && exit 0
