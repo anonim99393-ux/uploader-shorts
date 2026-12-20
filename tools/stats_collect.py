@@ -97,7 +97,7 @@ def yt_analytics(access, out):
             if 'insufficient' in raw or 'scope' in raw:
                 raise Fail('Jam tonton & dibagikan YouTube: sambungkan ulang YouTube (izin baru "lihat YouTube Analytics").')
             if 'accessnotconfigured' in raw or 'has not been used' in raw or 'disabled' in raw:
-                raise Fail('Jam tonton & dibagikan YouTube: aktifkan "YouTube Analytics API" di Google Cloud.')
+                raise Fail('Jam tonton & dibagikan YouTube: aktifkan "YouTube Analytics API" di Google Cloud. Google: ' + err_text(j)[:300])
             raise Fail(f'YouTube Analytics HTTP {st}: {err_text(j)}')
         cols = [c['name'] for c in j.get('columnHeaders', [])]
         return [dict(zip(cols, r)) for r in j.get('rows') or []]
