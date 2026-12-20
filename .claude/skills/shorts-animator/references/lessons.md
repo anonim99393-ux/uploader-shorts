@@ -381,3 +381,12 @@ under the right heading, and commit it.
 - Halftone riso enak di-encode: CRF 28 = 43 MB untuk 62 dtk.
 - Riset kedip pelan: Humphrey dkk. 2020, Scientific Reports 10:16503 (Sussex & Portsmouth).
 - Kredit TTS 10 baris ≈ 399.
+## Kenapa Kesetrum Gagang Pintu (Risograph, 84 s, 30 fps, Dec 2026)
+- Owner rule: never repeat a topic. Before pitching ideas, check this file AND ask/recall which ideas the owner already made; owner said kembang api, mabuk darat, petir, bawang were already done.
+- Owner asked why ElevenLabs was used "for the animation": say up front, in one line, that ElevenLabs is only the voice and the animation is code, before generating TTS.
+- Risograph from scratch (~30 min): draw ink DENSITY into one RGB canvas (R orange, G teal, B blue plates), then a JS per-pixel print pass: precomputed halftone threshold maps per plate (screen angle + grain), offset per plate for misregistration, paper × Π(1 − cov·(1 − ink)). ~140 ms/frame; 2,528 frames with 4 workers = 135 s.
+- Inks orange/teal/blue match the channel's characters (Raka orange hoodie). Skin = orange 32 % tint, hair = blue + some teal. Titles: orange shadow plate + blue text overprinted.
+- Don't name a local `back` when an easing function `back()` exists (shadowing broke the hook scene).
+- Halftone grain = big files: CRF 21 gave 49.4 MB (too close to Telegram's 50 MB); CRF 26 preset slow gave 31 MB, looks the same.
+- First subtitle must show at t=0 (find with `i ? q0-0.05 : -1`), or frame 1 has no caption.
+- 11 TTS lines = 584 credits. Music ×0.12 with ducking ≈ 11–14 dB under voice.
