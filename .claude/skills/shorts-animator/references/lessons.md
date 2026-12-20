@@ -562,3 +562,13 @@ under the right heading, and commit it.
 - Scene-change "smoosh" must only scale up (≥1). Scaling below 1 showed black edges.
 - Two chips at the same height (PELAN → and NUMPUK → MELIPAT!) overlapped: show the second one only after hiding the first.
 - Mix: music ×0.32 with ducking sat about 14–15 dB under the voice. 1,634 frames rendered with 4 workers in 95 s. CRF 21 gave 13 MB.
+## Bintang Kelap-kelip (Neon Tubes, 62.7 s, 30 fps, Dec 2026)
+- Gemini TTS free tier = **10 requests per day per model** (gemini-2.5-flash-preview-tts, gemini-3.8-flash-tts, gemini-3.8-flash-lite-tts each have their own 10). A 429 with "per day" will not clear by retrying: switch model, don't loop. Plan ≤ 8 lines and don't waste calls on tests.
+- gemini-3.8-flash-tts **reads a style instruction aloud** ("Bacakan dengan gaya …: <line>"). Send the bare line only. 2.5 obeyed the prefix; 3.8 doesn't. Always STT every line.
+- A prefix that got read aloud can be cut off with `silencedetect` (the gap after the instruction) instead of spending a new call, but STT the cut: "coba cek" came out ambiguous ("cewek-cewek"), so that line was rewritten ("coba deh lihat langit") and regenerated.
+- Puck on 2.5 and 3.8 sounds close enough to mix within one video.
+- Neon Tubes done in Python (PIL + numpy, no library render, since ffmpeg is 6.x): tube = coloured line + thinner whitish core; glow = blur of a ¼-size and a 1/16-size copy; brick wall lit by the glow; wet street = blurred mirror under y 1560. 1,880 frames with 4 processes ≈ 7 min.
+- Strike envelope (on 50 ms, off, 70 %, off, ramp) on every new sign + a click-buzz SFX on the same cue sells the style cheaply.
+- verify_short flagged a "black gap" at a scene start where every element struck after 0.3 s: something must already be lit on the first frame of every scene.
+- Signs that appear late in a scene must swap into an existing sign position, not at y ≈ 1330 (the caption band, margin_v 490).
+- TikTok post failed: `unaudited_client_can_only_post_to_private_accounts`: until the app passes the audit, the owner's TikTok account itself must be set to private, not only TIKTOK_PRIVACY=SELF_ONLY.
