@@ -364,3 +364,13 @@ under the right heading, and commit it.
 - Ending: four icon signs (thumb, bubble, share arrow, bell) striking in sequence on the spoken words, each on its own board, read clearly.
 - Mix: compressor → +6.6 dB → alimiter at 0.7 with a 192 kHz pass gave −13.7 LUFS, TP −2.9. One alimiter at 48 kHz still left TP +0.6.
 - Auto-upload test passed: `post_all.sh` → YouTube public, Instagram Reel, TikTok as an inbox draft (app not audited), Telegram report, logged in `post-log`.
+
+## Lihat Petir? Hitung Detiknya, Bagi 3! (Chalkboard, vertical, 60.5 s, 30 fps, 20 Dec 2026)
+- Gemini TTS quota per model on the free tier: `gemini-2.5-pro-preview-tts` has **none** (429 straight away). `gemini-3.8-flash-lite-tts` worked for all lines (send plain text, no style prompt). Saving requests: 7 multi-sentence lines instead of 12–13 short ones, so a whole video fits one model's 10/day with room for retakes. Measure word times proportionally inside each line; that was close enough for the board writing.
+- Chalkboard without the demo's compositor: copy `chalk.js`, `r2d.js`, `hand.js` (+ `hz.js`, which hand.js imports), call `installDeposit()`, `loadSvgFont` the EMS SVG fonts (gitlab.com raw, OFL), build `Stroke`s, `bake(s, 2)` each once, then `drawStroke(ctx, s, t)` per frame. 399 strokes baked in a few seconds; 1,814 frames rendered with 4 workers in 91 s.
+- **EMS letters come out ~1.4× the `cap` you pass** (the SVG's cap-height doesn't match): scale cap ×0.72 and shrink any line wider than 940 px, or lines pile on top of each other.
+- A panel per line in one wide world (x = k·1080), whip-panned 0.3 s with 2 ghost copies for motion blur, gives clean boards without breaking "things only appear by being written". Keep a `PK` (current panel) that the text helper adds; forgetting the offset stacked every panel's text on panel 0.
+- Symbols missing from EMS (÷, °) are drawn strokes; lay a mixed line out with a `row()` helper that measures each piece (`latinWidth`) and places them in sequence. Hand-placed x positions overlapped.
+- Write-wipe-rewrite fit a safety myth ("NGUMPET DI POHON?" in the pupil chalk, red ✗, wiped, then "GUNTUR KEDENGARAN? MASUK!"). A rectangle "damp haze" after the wipe looked like a cut-out: drop it or give it soft edges.
+- Foley from the strokes: expose `window.EV` (t0, t1, len, colour) from the page, dump it with `openDemo` + `page.evaluate`, then make one band-passed noise scratch per stroke (duller for the orange chalk). Karplus-Strong nylon arpeggios + marimba suit the style; thunder = low-passed noise with a slow envelope + a short high crack; music dips under "DUAR".
+- Auto-upload ran clean again: YouTube public, Instagram Reel, TikTok inbox draft, Telegram report.
