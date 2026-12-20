@@ -1,0 +1,65 @@
+name: Statistik dashboard
+# Every 10 minutes (and on demand from the page's "Update sekarang" button): read the channel numbers (YouTube + Instagram), the upload log and the reply log, and save them as
+# stats.json on the "stats" branch. monitor.html (GitHub Pages) reads that file, so the owner sees every account on
+# one page. Read-only: it posts nothing and saves no token (the posting workflows own the tokens).
+# Optional repo variable TIKTOK_HANDLE (without @) if the TikTok name cannot be read from the upload log.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stats
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ vars.IG_USER_ID || '17841411028957601' }}
+      TIKTOK_HANDLE: ${{ vars.TIKTOK_HANDLE }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch tokens and logs
+        run: |
+          cd "$RUNNER_TEMP"
+          : > yt.json; : > ig.json
+          if [ -n "$YT_CLIENT_SECRET" ] && gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc -O yt.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in yt.enc -out yt.json 2>/dev/null || : > yt.json
+          fi
+          export IG_KEY="${IG_APP_SECRET:-$IG_ACCESS_TOKEN}"
+          if [ -n "$IG_KEY" ] && gh release download instagram -R "$GITHUB_REPOSITORY" -p token.enc -O ig.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_KEY -in ig.enc -out ig.json 2>/dev/null || : > ig.json
+          fi
+          W="$GITHUB_WORKSPACE"
+          { git -C "$W" fetch -q --depth 1 origin post-log && git -C "$W" show FETCH_HEAD:posted.json; } > posted.json 2>/dev/null || echo '[]' > posted.json
+          { git -C "$W" show FETCH_HEAD:replied.json; } > replied.json 2>/dev/null || echo '{}' > replied.json
+          { git -C "$W" fetch -q --depth 1 origin stats && git -C "$W" show FETCH_HEAD:stats.json; } > old.json 2>/dev/null || echo '{}' > old.json
+      - name: Collect
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 "$GITHUB_WORKSPACE/tools/stats_collect.py" --yt-token yt.json --ig-token ig.json \
+            --posted posted.json --replied replied.json --old old.json --out stats.json | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f yt.json ig.json
+      - name: Save stats.json on the stats branch
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          for i in 1 2 3; do
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"; rm -f "$GIT_INDEX_FILE"
+            if git fetch -q --depth 1 origin stats 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+            B=$(git hash-object -w "$RUNNER_TEMP/stats.json")
+            git update-index --add --cacheinfo 100644 "$B" stats.json
+            T=$(git write-tree)
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" ${P:+-p "$P"} -m "Stats")
+            git push -q origin "$C:refs/heads/stats" && break
+            sleep $((i * 5))
+          done
