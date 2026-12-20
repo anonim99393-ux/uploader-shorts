@@ -119,7 +119,36 @@ def instagram(token_file):
 
 # ---------- video format (for the app's "best videos" list) ----------
 
-FORMATS = [   # first match wins; a "format" key in post.json (kept in posted.json) beats this guess
+# One list of format names for the whole app. ROTATION = the formats CLAUDE.md rotates; the others are what older
+# videos turned out to be (explainers, how-it's-made, tips) so the per-format averages have a name for them.
+ROTATION = ['Skit Raka', 'Mitos vs fakta', 'Tebak-tebakan', 'Dialog Raka vs Raka 2027', 'Eksperimen "kalau X…"',
+            'Countdown "N hal…"', 'Gimana X dibangun?']
+EXTRA = ['Kenapa…? (penjelasan)', 'Proses pembuatan', 'Tips & trik']
+ALIASES = [   # a "format" written in post.json, in any wording -> its name above (first match wins)
+    (r'dibangun|dibuat\b.*gimana|gimana .* dibangun', 'Gimana X dibangun?'),
+    (r'dialog|raka 2027|\bvs raka', 'Dialog Raka vs Raka 2027'),
+    (r'skit|sketsa|drama', 'Skit Raka'),
+    (r'mitos|hoax|fakta atau', 'Mitos vs fakta'),
+    (r'tebak|kuis|quiz', 'Tebak-tebakan'),
+    (r'eksperimen|kalau|what if|gimana kalau', 'Eksperimen "kalau X…"'),
+    (r'countdown|\d+ hal|top \d|daftar', 'Countdown "N hal…"'),
+    (r'proses|pembuatan', 'Proses pembuatan'),
+    (r'kenapa|penjelasan|explainer', 'Kenapa…? (penjelasan)'),
+    (r'tips?\b|trik|cara', 'Tips & trik'),
+]
+
+
+def normalize_format(f):
+    t = ' '.join(str(f or '').split())
+    if not t: return None
+    for name in ROTATION + EXTRA:
+        if t.lower() == name.lower(): return name
+    for rx, name in ALIASES:
+        if re.search(rx, t.lower()): return name
+    return t[:40]
+
+
+FORMATS = [   # guess from a title; first match wins; a "format" key in post.json (kept in posted.json) beats this guess
     (r'gimana .{1,40} dibangun', 'Gimana X dibangun?'),
     (r'\bmitos\b|fakta atau|\bhoax\b', 'Mitos vs fakta'),
     (r'\btebak', 'Tebak-tebakan'),
@@ -144,7 +173,7 @@ def tag_formats(platforms, posted):
     by_link = {}
     for x in posted:
         m = re.search(r'(?:shorts/|watch\?v=|youtu\.be/|/reel/|/p/)([\w-]+)', x.get('link') or '')
-        if m and x.get('format'): by_link[m.group(1)] = x['format']
+        if m and x.get('format'): by_link[m.group(1)] = normalize_format(x['format'])
     for name in ('youtube', 'instagram'):
         for r in (platforms.get(name) or {}).get('recent') or []:
             m = re.search(r'(?:shorts/|/reel/|/p/)([\w-]+)', r.get('url') or '')
@@ -224,7 +253,10 @@ def main():
             if ups and not first:
                 f.write('🎉 Ada yang naik!\n\n' + '\n\n'.join(ups) + f'\n\nPantau: {DASHBOARD}\n')
 
+    for x in posted:
+        if x.get('format'): x['format'] = normalize_format(x['format'])
     tag_formats(data['platforms'], posted)
+    data['formats'] = {'rotation': ROTATION, 'other': EXTRA}
     data['posted'] = sorted(posted, key=lambda x: x.get('at') or '', reverse=True)[:60]
     replied = load(a.replied, {})
     data['replied'] = {k: len(v) for k, v in replied.items() if k in ('youtube', 'instagram') and isinstance(v, list)} if isinstance(replied, dict) else {}

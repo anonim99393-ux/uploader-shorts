@@ -211,7 +211,7 @@ const PL = {
 };
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard'],
                    ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot']];
-const MAXDAY = 3;   // CLAUDE.md: at most 2-3 videos a day
+const TARGET = 10;   // owner's daily target (20 Dec 2026), replacing the old 2-3 a day limit
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n == null ? '—' : n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + ' jt' : n >= 1e4 ? (n/1e3).toFixed(1).replace('.0','') + ' rb' : n.toLocaleString('id-ID');
@@ -384,6 +384,11 @@ function renderBest() {
 }
 
 // ---- Ringkasan > Hari ini: how many uploaded today (WIB), last upload, format rotation ----
+function fmtName(f) {   // a format typed in post.json -> the app's own spelling of it, when it is one of them
+  if (!f) return null;
+  const names = [...(DATA?.formats?.rotation || []), ...(DATA?.formats?.other || [])];
+  return names.find(n => n.toLowerCase() === String(f).trim().toLowerCase()) || String(f).trim();
+}
 function videoList() {   // one entry per video (any platform), newest first, with its format when known
   const posted = (LOG?.posted || DATA?.posted || []), by = new Map();
   const fmtOf = {};
@@ -391,7 +396,7 @@ function videoList() {   // one entry per video (any platform), newest first, wi
   for (const x of posted) {
     const key = x.blob || x.video, g = by.get(key) || {video: x.video, at: x.at, format: null, plats: []};
     if ((x.at || '') < (g.at || '')) g.at = x.at;
-    g.format ||= x.format || fmtOf[vidId(x.link)] || null;
+    g.format ||= fmtOf[vidId(x.link)] || fmtName(x.format) || null;
     g.plats.push(x.platform); by.set(key, g);
   }
   return [...by.values()].sort((a, b) => (b.at || '').localeCompare(a.at || ''));
@@ -400,17 +405,18 @@ function renderToday() {
   if (!DATA) return;
   const vids = videoList(), today = wibDay(new Date()), n = vids.filter(v => v.at && wibDay(v.at) === today).length;
   const last = vids[0], lines = [];
-  if (n >= MAXDAY) lines.push(`<div class="warnl">✋ Udah ${n} video hari ini. Stop dulu ya, lanjut besok biar aman buat review YPP.</div>`);
-  else if (last && Date.now() - new Date(last.at) < 2 * 36e5) lines.push(`<div class="warnl">⏳ Upload terakhir ${esc(ago(last.at))}. Kasih jeda minimal 2 jam sebelum upload lagi.</div>`);
-  else lines.push(`<div class="goodl">✅ Aman buat upload ${n ? 'lagi' : ''} sekarang (sisa ${MAXDAY - n} hari ini).</div>`);
+  if (n >= TARGET) lines.push(`<div class="goodl">🎯 Target hari ini tercapai: ${n} video! Mantap.</div>`);
+  else lines.push(`<div class="goodl">🎯 Kurang ${TARGET - n} video lagi buat target ${TARGET} hari ini.</div>`);
   const f = vids.slice(0, 2).map(v => v.format);
   if (f[0] && f[0] === f[1]) lines.push(`<div class="warnl">🔁 Dua video terakhir formatnya sama (${esc(f[0])}). Video berikutnya ganti format ya.</div>`);
-  const ALL = ['Skit Raka', 'Mitos vs fakta', 'Tebak-tebakan', 'Dialog Raka vs Raka 2027', 'Eksperimen "kalau X…"', 'Countdown "N hal…"', 'Gimana X dibangun?'];
-  const recentF = new Set(vids.slice(0, 6).map(v => v.format).filter(Boolean)), fresh = ALL.filter(x => !recentF.has(x));
-  if (fresh.length) lines.push(`<div class="mute small" style="margin-top:10px">💡 Format yang lama nggak dipakai: ${fresh.map(esc).join(', ')}</div>`);
+  // the same names stats_collect.py uses (DATA.formats), so a format guessed from a title matches the rotation list
+  const ROT = DATA.formats?.rotation || ['Skit Raka', 'Mitos vs fakta', 'Tebak-tebakan', 'Dialog Raka vs Raka 2027', 'Eksperimen "kalau X…"', 'Countdown "N hal…"', 'Gimana X dibangun?'];
+  const recentF = new Set(vids.slice(0, 6).map(v => v.format).filter(Boolean)), fresh = ROT.filter(x => !recentF.has(x));
+  if (fresh.length) lines.push(`<div class="mute small" style="margin-top:10px">💡 Format gilir yang belum dipakai di 6 video terakhir: ${fresh.map(esc).join(', ')}</div>`);
   $('today').innerHTML = `<div class="mainl">📅 Hari ini (WIB)</div>
-    <div class="row2"><div class="mini"><div class="v">${n} / ${MAXDAY}</div><div class="l">Video diupload</div></div>
-      <div class="mini"><div class="v">${last ? esc(ago(last.at)) : '—'}</div><div class="l">Upload terakhir</div></div></div>${lines.join('')}`;
+    <div class="row2"><div class="mini"><div class="v">${n} / ${TARGET}</div><div class="l">Video diupload</div></div>
+      <div class="mini"><div class="v">${last ? esc(ago(last.at)) : '—'}</div><div class="l">Upload terakhir</div></div></div>
+    <div class="bar" style="margin-top:12px"><i style="width:${Math.min(100, n / TARGET * 100).toFixed(0)}%"></i></div>${lines.join('')}`;
 }
 
 // ---- Live data that changes between stats runs: upload log + reply log (post-log), retry queue, ideas ----
