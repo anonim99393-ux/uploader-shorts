@@ -62,6 +62,9 @@ Drive all the way to a playable file; the user wants the MP4, not a tutorial.
 - Download to `work/<slug>/vo/`, measure each with ffprobe. These durations
   set the timeline for the animation.
 
+**Kalau credit ElevenLabs habis:** pakai `python3 tools/gemini_tts.py "<teks>" work/<nama>/line01.wav --voice Puck`
+(Gemini TTS, key disuntik proxy). Tanpa STT ElevenLabs, timing subtitle diambil dari durasi tiap file.
+
 ## 3. Check — ElevenLabs STT
 
 Make all TTS lines on one flow (`creative_create_flow` first), then run
