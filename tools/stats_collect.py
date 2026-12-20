@@ -139,6 +139,7 @@ def instagram(token_file):
             return {'error': 'Instagram belum disambungkan'}
         from instagram_upload import clean_token
         tok = {'access_token': clean_token(raw)}
+    src = 'tersimpan' if load(token_file, None) else 'secret IG_ACCESS_TOKEN'
     acc = tok['access_token']
     g = tok.get('graph') or ('https://graph.facebook.com' if acc.startswith('EAA') else 'https://graph.instagram.com')
     uid = tok.get('user_id') or os.environ.get('IG_USER_ID', '').strip() or 'me'
@@ -165,7 +166,12 @@ def instagram(token_file):
                               'thumb': m.get('thumbnail_url') or (m.get('media_url') if m.get('media_type') == 'IMAGE' else None),
                               'at': m.get('timestamp'), 'views': None, 'likes': num(m.get('like_count')),
                               'comments': num(m.get('comments_count')), 'id': m.get('id')})
+    out['_dbg'] = f'[token: {src}, {g.split("//")[1]}]'
+    if 'facebook' in g:
+        try: out['_dbg'] += ' izin: ' + ','.join(x['permission'] for x in get('me/permissions').get('data', []) if x.get('status') == 'granted')
+        except Fail as e: out['_dbg'] += ' izin: ? ' + str(e)[:80]
     ig_insights(get, out)
+    out.pop('_dbg', None)
     return out
 
 
@@ -182,7 +188,7 @@ def ig_insights(get, out):
             except Fail as e:
                 low = str(e).lower()
                 if 'permission' in low or '(#10)' in low or 'scope' in low or '(#200)' in low:
-                    out['note'] = 'Views & dibagikan Instagram: sambungkan ulang Instagram (izin baru "insights"). Instagram: ' + str(e)[:300]
+                    out['note'] = 'Views & dibagikan Instagram: sambungkan ulang Instagram (izin baru "insights"). Instagram: ' + str(e)[:300] + ' ' + out.get('_dbg', '')
                     return
         if vals is None: continue
         got = True
