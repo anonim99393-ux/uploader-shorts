@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-20T15:40:09+00:00",
+ "updated_at": "2026-12-20T15:42:03+00:00",
  "platforms": {
   "youtube": {
    "name": "Gabut Produktif",
@@ -64,8 +64,8 @@
      "thumb": "https://i.ytimg.com/vi/fJzL8nwlIBo/mqdefault.jpg",
      "at": "2026-12-20T08:33:34Z",
      "privacy": "public",
-     "views": 848,
-     "likes": 6,
+     "views": 497,
+     "likes": 4,
      "comments": 0,
      "format": "Eksperimen \"kalau X…\"",
      "format_guess": true
@@ -88,7 +88,7 @@
      "thumb": "https://i.ytimg.com/vi/iid_B9nrcrE/mqdefault.jpg",
      "at": "2026-12-20T04:14:12Z",
      "privacy": "public",
-     "views": 1125,
+     "views": 1126,
      "likes": 11,
      "comments": 0,
      "format": "Tips & trik",
@@ -136,7 +136,7 @@
      "thumb": "https://i.ytimg.com/vi/9InajJqFBts/mqdefault.jpg",
      "at": "2026-12-20T01:05:04Z",
      "privacy": "public",
-     "views": 1177,
+     "views": 1236,
      "likes": 30,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -172,7 +172,7 @@
      "thumb": "https://i.ytimg.com/vi/j9cMfkoQ8pw/mqdefault.jpg",
      "at": "2026-12-20T00:15:54Z",
      "privacy": "public",
-     "views": 738,
+     "views": 721,
      "likes": 4,
      "comments": 0,
      "format": "Tips & trik",
@@ -184,7 +184,7 @@
      "thumb": "https://i.ytimg.com/vi/iyy0X_zMJXs/mqdefault.jpg",
      "at": "2026-12-19T13:09:58Z",
      "privacy": "public",
-     "views": 1192,
+     "views": 1201,
      "likes": 26,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -196,7 +196,7 @@
      "thumb": "https://i.ytimg.com/vi/k1AkTNkY8PY/mqdefault.jpg",
      "at": "2026-12-19T13:08:30Z",
      "privacy": "public",
-     "views": 1166,
+     "views": 1167,
      "likes": 5,
      "comments": 0,
      "format": "Proses pembuatan",
@@ -208,7 +208,7 @@
      "thumb": "https://i.ytimg.com/vi/dKWp79xg_Dc/mqdefault.jpg",
      "at": "2026-12-19T04:44:26Z",
      "privacy": "public",
-     "views": 400,
+     "views": 404,
      "likes": 2,
      "comments": 0,
      "format": "Proses pembuatan",
@@ -232,7 +232,7 @@
      "thumb": "https://i.ytimg.com/vi/RPG1MCTjKYo/mqdefault.jpg",
      "at": "2026-12-18T14:08:25Z",
      "privacy": "public",
-     "views": 1145,
+     "views": 1143,
      "likes": 16,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -244,8 +244,8 @@
      "thumb": "https://i.ytimg.com/vi/heDczy9T1EA/mqdefault.jpg",
      "at": "2026-12-18T14:07:05Z",
      "privacy": "public",
-     "views": 306,
-     "likes": 3,
+     "views": 307,
+     "likes": 4,
      "comments": 0,
      "format": "Proses pembuatan",
      "format_guess": true
@@ -256,7 +256,7 @@
      "thumb": "https://i.ytimg.com/vi/mVqWGhfYhYw/mqdefault.jpg",
      "at": "2026-12-17T19:23:07Z",
      "privacy": "public",
-     "views": 1535,
+     "views": 1538,
      "likes": 20,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -532,8 +532,8 @@
      "thumb": "https://i.ytimg.com/vi/BgqmuTaXXcg/mqdefault.jpg",
      "at": "2026-12-13T04:16:12Z",
      "privacy": "public",
-     "views": 1425,
-     "likes": 12,
+     "views": 1426,
+     "likes": 13,
      "comments": 2,
      "format": "Lainnya",
      "format_guess": true
@@ -611,7 +611,7 @@
      "format_guess": true
     }
    ],
-   "note": "Jam tonton & dibagikan YouTube: aktifkan \"YouTube Analytics API\" di Google Cloud."
+   "note": "Jam tonton & dibagikan YouTube: aktifkan \"YouTube Analytics API\" di Google Cloud. Google: YouTube Analytics API has not been used in project 97300155791 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/youtubeanalytics.googleapis.com/overview?project=97300155791 then retry. If you enabled this API recently, wait a few minutes for the action t"
   },
   "instagram": {
    "error": "Instagram HTTP 400: API access blocked.",
@@ -760,7 +760,7 @@
   "tiktok": {
    "name": "GabutProduktif",
    "url": "https://www.tiktok.com/",
-   "avatar": "https://p16-common-sign.tiktokcdn.com/tos-alisg-avt-0068/67886764e87270b3c5e5f2a50f01e336~tplv-tiktokx-cropcenter:168:168.jpeg?dr=14577&refresh_token=94d2715c&x-expires=1797951600&x-signature=qu9smx7qWcrFc12vu92U2IicBx4%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=8aecc5ac&idc=sg1",
+   "avatar": "https://p16-common-sign.tiktokcdn.com/tos-alisg-avt-0068/67886764e87270b3c5e5f2a50f01e336~tplv-tiktokx-cropcenter:168:168.jpeg?dr=14577&refresh_token=94d2715c&x-expires=1797951600&x-signature=qu9smx7qWcrFc12vu92U2IicBx4%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=8aecc5ac&idc=my3",
    "followers": null,
    "likes": null,
    "posts": null,
