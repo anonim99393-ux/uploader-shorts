@@ -20,6 +20,11 @@ on:
         default: false
 permissions:
   contents: write
+# One run per video at a time (e.g. the app's retry button tapped twice): the second waits, then its anti-double check
+# sees what the first one posted.
+concurrency:
+  group: post-all-${{ inputs.video }}
+  cancel-in-progress: false
 defaults:
   run:
     shell: bash

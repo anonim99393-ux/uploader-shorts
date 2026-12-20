@@ -8,6 +8,8 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - Bikin video: pakai skill `shorts-animator` (`.claude/skills/shorts-animator/`), baca
   `references/lessons.md` dulu, dan jalan sampai MP4 jadi — jangan cuma kasih tutorial.
 - Belajar dari kesalahan: tiap selesai video, tambahkan pelajaran baru ke `references/lessons.md`.
+- **Kotak ide owner:** sebelum cari ide video, baca `ideas.json` di branch `ideas` (`git fetch origin ideas && git show FETCH_HEAD:ideas.json`;
+  ide yang `"done": false`). Owner mengisinya dari app (tab 💡 Ide). Ide yang dipakai boleh dicentang owner di app.
 
 ## B. Produksi video
 - TTS dan STT pakai **Gemini** (host `generativelanguage.googleapis.com`, key disuntik proxy), **bukan ElevenLabs lagi**
@@ -49,7 +51,8 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 
 ## C. Pengiriman (setelah tiap video) — otomatis, owner tidak perlu salin-tempel
 1. Tulis `post.json` (judul YouTube **dengan `#shorts` di akhir** — kecuali video **lebih dari 3 menit**: itu bukan Shorts,
-   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`)
+   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`,
+   dan `"format"` = format video, mis. `"mitos vs fakta"`, dipakai app buat ranking format)
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
    → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan ke Telegram**
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati), video-nya, dan teks pin comment untuk disematkan manual.
@@ -71,7 +74,10 @@ dan kirim ringkasannya ke Telegram. TikTok tidak bisa (tidak ada API komentar). 
 **Dashboard pantau akun:** `monitor.html` (GitHub Pages) menampilkan subscriber/followers, views, video terbaru,
 catatan upload dan status workflow. Datanya dari workflow `stats.yml` (tiap 10 menit + tombol ⚡ di halaman, read-only) → `stats.json` di branch `stats`.
 Subscriber YouTube / followers IG naik → notifikasi Telegram (hanya kalau lewat angka tertinggi yang sudah diumumkan, plus 🏆 milestone; matikan: variabel repo `SUB_NOTIFY` = `off`).
-Angka TikTok belum ada (app cuma punya izin upload). Versi HP: `app.html` (tulisan besar, menu bawah); HP yang buka `monitor.html` otomatis dialihkan ke sana (`?web=1` untuk versi web). Bisa dipasang di layar utama HP (PWA: `monitor.webmanifest`, `monitor-sw.js`).
+Angka TikTok belum ada (app cuma punya izin upload). Versi HP `app.html` juga punya: kartu "Hari ini" (video hari ini vs maks 3, jeda, format berulang),
+grafik 7/30 hari, 🏆 video terbaik + rata-rata views per format, tombol 🔁 ulangi upload yang gagal (video yang masih di `post-queue`),
+💡 kotak ide (`idea.yml` → `ideas.json` di branch `ideas`), 💬 komentar + balasan bot dengan tombol hapus (`comment-delete.yml`; riwayat 100 terakhir
+di `replied.json` → `history`). Semua tombol menjalankan workflow di `main`, pakai token GitHub owner (Actions: Read and write) yang disimpan di HP. Versi HP: `app.html` (tulisan besar, menu bawah); HP yang buka `monitor.html` otomatis dialihkan ke sana (`?web=1` untuk versi web). Bisa dipasang di layar utama HP (PWA: `monitor.webmanifest`, `monitor-sw.js`).
 (Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
 
 ## D. Git & keamanan

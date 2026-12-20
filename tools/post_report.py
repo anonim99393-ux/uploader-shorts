@@ -94,7 +94,9 @@ def cmd_send(a):
         log = load_log(a.log); now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
         for p, r in res.items():
             if r.get('ok') and state.get(p) == 'yes':
-                log.append({'video': a.video, 'blob': a.blob, 'platform': p, 'link': r.get('link', ''), 'at': now})
+                e = {'video': a.video, 'blob': a.blob, 'platform': p, 'link': r.get('link', ''), 'at': now}
+                if post.get('format'): e['format'] = str(post['format'])[:40]   # shown in the app's "best videos" list
+                log.append(e)
         with open(a.log, 'w') as f: json.dump(log, f, indent=1)
 
     if not os.environ.get('TELEGRAM_BOT_TOKEN', '').strip():

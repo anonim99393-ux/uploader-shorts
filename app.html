@@ -44,8 +44,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .refresh:disabled{opacity:.6} .refresh.spin span{display:inline-block;animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
   /* bottom nav */
   nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);
-      display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:var(--bot)}
-  nav button{height:var(--nav);border:0;background:none;color:var(--mute);font:inherit;font-size:.8rem;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+      display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:var(--bot)}
+  nav button{height:var(--nav);border:0;background:none;color:var(--mute);font:inherit;font-size:.72rem;padding:0;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
   nav button .i{font-size:1.55rem;line-height:1;filter:grayscale(1);opacity:.7}
   nav button.on{color:var(--accent)} nav button.on .i{filter:none;opacity:1}
   /* content */
@@ -74,8 +74,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .spark .cap{color:var(--mute);font-size:.8rem}
   .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:.85rem;padding:4px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%);display:none}
   /* segmented control */
-  .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
-  .seg button{height:48px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.95rem}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
+  .seg button{height:48px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;padding:0 2px}
   .seg button.on{background:var(--ink);color:var(--card)}
   /* video list */
   .vid{display:flex;gap:12px;align-items:flex-start;text-decoration:none}
@@ -96,6 +96,29 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .mute{color:var(--mute)} .small{font-size:.85rem}
   .btn{display:block;text-align:center;padding:14px;border-radius:14px;background:var(--bg);font-weight:700;text-decoration:none;margin-top:10px}
   .empty{color:var(--mute);text-align:center;padding:30px 10px}
+  /* actions, forms, lists */
+  .act{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:12px;border:0;
+       background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:.95rem;text-decoration:none}
+  .act.sec{background:var(--bg);color:var(--ink)} .act.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+  .act:disabled{opacity:.5} .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  textarea{width:100%;min-height:96px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:12px;resize:vertical}
+  .alert{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))} .ok-card{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)} .kv:last-child{border-bottom:0}
+  .kv b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .warnl{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:.92rem;background:color-mix(in srgb,var(--warn) 14%,transparent)}
+  .goodl{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:.92rem;background:color-mix(in srgb,var(--ok) 13%,transparent)}
+  .rk{font-size:1.6rem;line-height:1;flex:none;width:34px;text-align:center}
+  .fmt{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--bg);font-size:.8rem;font-weight:700;margin-top:6px}
+  .barrow{margin:12px 0} .barrow .lb{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}
+  .bar{height:12px;border-radius:6px;background:var(--bg);margin-top:5px;overflow:hidden} .bar i{display:block;height:100%;border-radius:6px;background:var(--accent)}
+  .rng{display:flex;gap:6px;margin-top:12px} .rng button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.85rem;font-weight:700}
+  .rng button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .cm .who{font-weight:700} .cm .q{margin:6px 0;white-space:pre-wrap;word-break:break-word}
+  .cm .re{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--bg);white-space:pre-wrap;word-break:break-word}
+  .cm .re.del{text-decoration:line-through;opacity:.6}
+  .idea{display:flex;gap:12px;align-items:flex-start} .idea .tx{flex:1;min-width:0;word-break:break-word;font-size:1.02rem}
+  .idea.done .tx{text-decoration:line-through;color:var(--mute)}
+  details summary{cursor:pointer;font-weight:700;padding:6px 4px;color:var(--mute)}
   .toast{position:fixed;left:16px;right:16px;bottom:calc(var(--nav) + var(--bot) + 14px);z-index:6;background:var(--ink);color:var(--card);padding:14px 16px;border-radius:14px;font-size:.95rem;display:none}
 </style>
 </head>
@@ -108,6 +131,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 
 <section id="s-home">
   <div class="card hero"><div class="l">Total pengikut</div><div class="big" id="total">—</div><div class="s" id="totals"></div></div>
+  <div id="needfix"></div>
+  <div class="card" id="today"><div class="empty">Memuat jadwal…</div></div>
   <div id="cards"></div>
 </section>
 
@@ -117,27 +142,41 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 </section>
 
 <section id="s-upload">
+  <div id="queue"></div>
   <h2>Catatan upload</h2>
   <div id="ups"></div>
-</section>
-
-<section id="s-status">
-  <h2>Status otomatis</h2>
+  <h2 id="status">Status otomatis</h2>
   <div class="card" id="runs"><div class="empty">Memuat…</div></div>
   <div class="card" id="replied"></div>
   <div class="card small mute">
     Angka diambil dari YouTube &amp; Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.
-    Tombol ⚡ butuh token GitHub sekali aja: tekan ⚡, tempel token, beres (disimpan di HP ini saja).
+    Tombol ⚡, ulangi upload, kotak ide dan hapus balasan butuh token GitHub sekali aja (izin Actions: Read and write), disimpan di HP ini saja.
     <a class="btn" href="monitor.html?web=1">💻 Buka versi web</a>
     <a class="btn" href="dashboard.html">⬆️ Dashboard Upload</a>
   </div>
+</section>
+
+<section id="s-ide">
+  <h2>💡 Kotak ide video</h2>
+  <div class="card">
+    <textarea id="ideatx" maxlength="500" placeholder="Ketik ide video yang kepikiran… (misal: kenapa kucing suka kardus?)"></textarea>
+    <div class="acts"><button class="act" id="ideasave">💾 Simpan ide</button></div>
+    <div class="mute small" style="margin-top:8px">Tersimpan di repo. Pas lu minta bikin video, Claude ambil dari sini.</div>
+  </div>
+  <div id="ideas"><div class="empty">Memuat…</div></div>
+</section>
+
+<section id="s-komen">
+  <h2>💬 Komentar &amp; balasan bot</h2>
+  <div id="cms"><div class="empty">Memuat…</div></div>
 </section>
 
 <nav id="nav">
   <button data-s="home"><span class="i">🏠</span>Ringkasan</button>
   <button data-s="video"><span class="i">🎬</span>Video</button>
   <button data-s="upload"><span class="i">📤</span>Upload</button>
-  <button data-s="status"><span class="i">⚙️</span>Status</button>
+  <button data-s="ide"><span class="i">💡</span>Ide</button>
+  <button data-s="komen"><span class="i">💬</span>Komentar</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -146,13 +185,22 @@ const REPO = 'anonim99393-ux/uploader-shorts';
 const API = `https://api.github.com/repos/${REPO}`;
 let TOKEN = localStorage.getItem('ghTok') || '';   // the same token the upload dashboard saves; optional
 // ⚡ without a saved token: ask for it right here (stored only in this browser, same key as the upload dashboard)
-function askToken() {
-  if (!confirm('Tombol ⚡ butuh token GitHub (cukup sekali di HP/browser ini, disimpan di sini aja). Tempel token sekarang?')) return false;
+function askToken(what = 'Tombol ⚡') {
+  if (!confirm(what + ' butuh token GitHub (cukup sekali di HP/browser ini, disimpan di sini aja). Tempel token sekarang?')) return false;
   const v = (prompt('Tempel token GitHub (izin Actions: Read and write):') || '').trim();
   if (!v) return false;
   TOKEN = v; localStorage.setItem('ghTok', v); return true;
 }
 function dropBadToken(status) { if (status === 401) { TOKEN = ''; localStorage.removeItem('ghTok'); } }
+// Every button that changes something runs a workflow on main (the token only needs Actions: Read and write).
+async function dispatch(wf, inputs) {
+  const r = await gh(`/actions/workflows/${wf}/dispatches`, {method: 'POST', body: JSON.stringify({ref: 'main', ...(inputs ? {inputs} : {})})});
+  if (r.status === 204) return;
+  dropBadToken(r.status);
+  throw new Error(r.status === 401 ? 'Token salah atau kedaluwarsa, sudah dihapus. Coba lagi lalu tempel token baru.'
+    : r.status === 404 ? 'Workflow belum ada di main (perubahan app belum di-merge?)'
+    : 'GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
+}
 const gh = (path, opt = {}) => fetch(API + path, {...opt, headers: {Accept: 'application/vnd.github+json',
   ...(TOKEN ? {Authorization: 'Bearer ' + TOKEN} : {}), ...(opt.headers || {})}});
 const POLL = TOKEN ? 60e3 : 180e3;   // without a token GitHub allows 60 calls an hour per visitor
@@ -161,7 +209,9 @@ const PL = {
   instagram: {label:'Instagram', short:'IG', color:'#c2298a', fl:'Followers',  pl:'Post'},
   tiktok:    {label:'TikTok',    short:'TT', color:'#0f9ba8', fl:'Followers',  pl:'Video'},
 };
-const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard']];
+const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard'],
+                   ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot']];
+const MAXDAY = 3;   // CLAUDE.md: at most 2-3 videos a day
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n == null ? '—' : n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + ' jt' : n >= 1e4 ? (n/1e3).toFixed(1).replace('.0','') + ' rb' : n.toLocaleString('id-ID');
@@ -170,16 +220,24 @@ const ago = iso => { if (!iso) return ''; const m = (Date.now() - new Date(iso))
 const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
 const ext = u => `href="${esc(safeUrl(u))}" target="_blank" rel="noopener"`;
-let DATA = null, SHA = null, busy = false, VTAB = 'youtube';
+let DATA = null, SHA = null, busy = false, VTAB = 'best';
+let LOG = null, LOGSHA = null, QUEUE = null, IDEAS = null, IDEASHA = null, RUNNING = [], extrasAt = 0;
+const RANGE = {youtube: 30, instagram: 30};
+const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 'null') : localStorage.setItem(k, JSON.stringify(v));
+const wibDay = iso => new Date(iso).toLocaleDateString('en-CA', {timeZone: 'Asia/Jakarta'});   // the owner's calendar day
+const vidId = u => ((u || '').match(/(?:shorts\/|watch\?v=|youtu\.be\/|\/reel\/|\/p\/)([\w-]+)/) || [])[1];
 
 function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms); }
 
 // ---- navigation: the screen lives in the URL hash, so Android's back button works ----
 function show(s) {
-  if (!['home','video','upload','status'].includes(s)) s = 'home';
+  const jump = s === 'status';   // the old Status screen now sits at the bottom of Upload
+  if (jump) s = 'upload';
+  if (!['home','video','upload','ide','komen'].includes(s)) s = 'home';
   document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === 's-' + s));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
-  window.scrollTo(0, 0);
+  if (jump) $('status').scrollIntoView(); else window.scrollTo(0, 0);
+  if (s !== 'home' && s !== 'video') loadExtras();
 }
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.s; };
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
@@ -192,14 +250,17 @@ function delta(hist, key) {   // change against the point from ~7 days ago
   return `<span class="delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '▲ +' : d < 0 ? '▼ −' : '± '}${fmt(Math.abs(d))} dalam ${days} hari</span>`;
 }
 
-function spark(el, hist, key, color, label) {
-  const pts = (hist || []).filter(x => x[key] != null);
+function spark(el, hist, key, color, label, days) {
+  const cut = days ? Date.now() - days * 864e5 : 0;
+  const pts = (hist || []).filter(x => x[key] != null && new Date(x.d) >= cut);
   if (pts.length < 2) { el.innerHTML = `<div class="cap">Grafik ${label.toLowerCase()} muncul setelah ada data 2 hari.</div>`; return; }
   const W = 300, H = 84, P = 6, vals = pts.map(p => p[key]);
   let lo = Math.min(...vals), hi = Math.max(...vals); if (hi === lo) { hi += 1; lo -= 1; }
   const X = i => P + i * (W - 2*P) / (pts.length - 1), Y = v => H - P - (v - lo) * (H - 2*P) / (hi - lo);
   const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p[key]).toFixed(1)}`).join('');
-  el.innerHTML = `<div class="cap">${esc(label)} ${pts.length} hari terakhir — sentuh grafik buat lihat angkanya</div>
+  const gain = vals[vals.length - 1] - vals[0], per = gain / Math.max(1, (new Date(pts[pts.length-1].d) - new Date(pts[0].d)) / 864e5);
+  el.innerHTML = `<div class="cap">${esc(label)} ${pts.length} hari: ${gain >= 0 ? '+' : '−'}${fmt(Math.abs(gain))}
+      (rata-rata ${per >= 0 ? '+' : '−'}${Math.abs(per) < 10 ? Math.abs(per).toFixed(1).replace('.', ',') : fmt(Math.round(Math.abs(per)))}/hari) — sentuh grafik buat lihat angkanya</div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}: ${fmt(vals[0])} ke ${fmt(vals[vals.length-1])}">
       <line x1="0" x2="${W}" y1="${H-P}" y2="${H-P}" stroke="var(--grid)"/>
       <path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
@@ -242,16 +303,25 @@ function renderHome(d) {
     return `<div class="card">${head}${body}
       ${p.error ? `<div class="msg err">⚠️ ${esc(p.error)}${p.stale_since ? ` — angka dari ${esc(tgl(p.stale_since))}` : ''}</div>` : ''}
       ${p.note ? `<div class="msg note">ℹ️ ${esc(p.note)}</div>` : ''}
-      ${k !== 'tiktok' ? `<div class="spark" id="sp-${k}"></div>` : ''}</div>`;
+      ${k !== 'tiktok' ? `<div class="rng" data-k="${k}">${[[7,'7 hari'],[30,'30 hari'],[0,'Semua']].map(([n, t]) =>
+          `<button data-n="${n}" class="${RANGE[k] === n ? 'on' : ''}">${t}</button>`).join('')}</div><div class="spark" id="sp-${k}"></div>` : ''}</div>`;
   }).join('');
-  for (const k of ['youtube', 'instagram']) { const el = $('sp-' + k); if (el) spark(el, d.history?.[k], 'f', PL[k].color, PL[k].fl); }
+  const draw = k => { const el = $('sp-' + k); if (el) spark(el, d.history?.[k], 'f', PL[k].color, PL[k].fl, RANGE[k]); };
+  ['youtube', 'instagram'].forEach(draw);
+  $('cards').querySelectorAll('.rng').forEach(g => g.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    RANGE[g.dataset.k] = +b.dataset.n; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(g.dataset.k);
+  });
+  renderToday();
 }
 
 // ---- Video ----
 function renderVideo() {
-  $('seg').innerHTML = Object.keys(PL).map(k => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}">${PL[k].label}</button>`).join('');
+  $('seg').innerHTML = [['best', '🏆 Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
+    .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}">${t}</button>`).join('');
   $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; renderVideo(); });
   if (!DATA) return;
+  if (VTAB === 'best') return renderBest();
   const p = DATA.platforms?.[VTAB] || {};
   let rows = p.recent || [];
   if (VTAB === 'tiktok') rows = (DATA.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
@@ -281,6 +351,208 @@ function renderUploads(d) {
   $('replied').innerHTML = `<div class="mainl">Komentar dibalas otomatis</div>
     <div class="row2"><div class="mini"><div class="v">${r.youtube ?? 0}</div><div class="l">YouTube</div></div>
     <div class="mini"><div class="v">${r.instagram ?? 0}</div><div class="l">Instagram</div></div></div>`;
+}
+
+// ---- Video > Terbaik: most-viewed YouTube videos of the last 7 days, and which format pulls the most views ----
+function renderBest() {
+  const all = (DATA.platforms?.youtube?.recent || []).filter(r => r.views != null && (r.privacy || 'public') === 'public');
+  if (!all.length) { $('vids').innerHTML = '<div class="empty">Belum ada video YouTube dengan angka views.</div>'; return; }
+  const week = all.filter(r => Date.now() - new Date(r.at) < 7 * 864e5);
+  const pool = week.length ? week : all, top = [...pool].sort((a, b) => b.views - a.views).slice(0, 5);
+  const medal = ['🥇', '🥈', '🥉', '4', '5'];
+  const fm = r => r.format ? `<span class="fmt">${esc(r.format)}${r.format_guess ? ' ?' : ''}</span>` : '';
+  let html = `<h2>${week.length ? 'Video terbaik 7 hari terakhir' : 'Video terbaik (belum ada video minggu ini)'}</h2>` + top.map((r, i) => `<a class="card vid" ${ext(r.url)}>
+      <div class="rk">${medal[i]}</div>
+      ${r.thumb ? `<img src="${esc(safeUrl(r.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:64px;height:113px" onerror="this.outerHTML='<div class=ph style=width:64px;height:113px></div>'">` : ''}
+      <div style="min-width:0;flex:1"><div class="t">${esc((r.title || '').replace(/\s*#shorts\b/i, ''))}</div>
+        <div class="w">${esc(ago(r.at))}</div>
+        <div class="stats"><span>👁 ${fmt(r.views)}</span>${r.likes != null ? `<span>❤️ ${fmt(r.likes)}</span>` : ''}${r.comments != null ? `<span>💬 ${fmt(r.comments)}</span>` : ''}</div>${fm(r)}</div></a>`).join('');
+  // per format: average views of videos older than a day (a fresh video has not had its chance yet)
+  const old = all.filter(r => Date.now() - new Date(r.at) > 864e5), ripe = old.length >= 5 ? old : all, by = {};
+  for (const r of ripe) (by[r.format || 'Lainnya'] ||= []).push(r.views);
+  const rows = Object.entries(by).map(([f, v]) => [f, Math.round(v.reduce((a, b) => a + b, 0) / v.length), v.length]).sort((a, b) => b[1] - a[1]);
+  if (rows.length) {
+    const max = rows[0][1] || 1;
+    html += `<h2>Format paling disukai</h2><div class="card">${rows.map(([f, avg, n]) => `<div class="barrow">
+        <div class="lb"><span>${esc(f)}</span><b>${fmt(avg)} views <span class="mute small">(${n} video)</span></b></div>
+        <div class="bar"><i style="width:${Math.max(3, avg / max * 100).toFixed(0)}%"></i></div></div>`).join('')}
+      <div class="mute small">Rata-rata views per video YouTube (${ripe.length} video${ripe === old ? ' yang umurnya lewat 1 hari' : ''}). Format bertanda ? ditebak dari judul;
+        isi "format" di post.json biar pasti.</div>
+      ${rows[0][2] >= 2 ? `<div class="goodl">💡 Paling laku sekarang: <b>${esc(rows[0][0])}</b>. Coba bikin lagi, tapi jangan dua kali berturut-turut.</div>` : ''}</div>`;
+  }
+  $('vids').innerHTML = html;
+}
+
+// ---- Ringkasan > Hari ini: how many uploaded today (WIB), last upload, format rotation ----
+function videoList() {   // one entry per video (any platform), newest first, with its format when known
+  const posted = (LOG?.posted || DATA?.posted || []), by = new Map();
+  const fmtOf = {};
+  for (const k of ['youtube', 'instagram']) for (const r of DATA?.platforms?.[k]?.recent || []) { const id = vidId(r.url); if (id && r.format) fmtOf[id] = r.format; }
+  for (const x of posted) {
+    const key = x.blob || x.video, g = by.get(key) || {video: x.video, at: x.at, format: null, plats: []};
+    if ((x.at || '') < (g.at || '')) g.at = x.at;
+    g.format ||= x.format || fmtOf[vidId(x.link)] || null;
+    g.plats.push(x.platform); by.set(key, g);
+  }
+  return [...by.values()].sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+}
+function renderToday() {
+  if (!DATA) return;
+  const vids = videoList(), today = wibDay(new Date()), n = vids.filter(v => v.at && wibDay(v.at) === today).length;
+  const last = vids[0], lines = [];
+  if (n >= MAXDAY) lines.push(`<div class="warnl">✋ Udah ${n} video hari ini. Stop dulu ya, lanjut besok biar aman buat review YPP.</div>`);
+  else if (last && Date.now() - new Date(last.at) < 2 * 36e5) lines.push(`<div class="warnl">⏳ Upload terakhir ${esc(ago(last.at))}. Kasih jeda minimal 2 jam sebelum upload lagi.</div>`);
+  else lines.push(`<div class="goodl">✅ Aman buat upload ${n ? 'lagi' : ''} sekarang (sisa ${MAXDAY - n} hari ini).</div>`);
+  const f = vids.slice(0, 2).map(v => v.format);
+  if (f[0] && f[0] === f[1]) lines.push(`<div class="warnl">🔁 Dua video terakhir formatnya sama (${esc(f[0])}). Video berikutnya ganti format ya.</div>`);
+  const ALL = ['Skit Raka', 'Mitos vs fakta', 'Tebak-tebakan', 'Dialog Raka vs Raka 2027', 'Eksperimen "kalau X…"', 'Countdown "N hal…"', 'Gimana X dibangun?'];
+  const recentF = new Set(vids.slice(0, 6).map(v => v.format).filter(Boolean)), fresh = ALL.filter(x => !recentF.has(x));
+  if (fresh.length) lines.push(`<div class="mute small" style="margin-top:10px">💡 Format yang lama nggak dipakai: ${fresh.map(esc).join(', ')}</div>`);
+  $('today').innerHTML = `<div class="mainl">📅 Hari ini (WIB)</div>
+    <div class="row2"><div class="mini"><div class="v">${n} / ${MAXDAY}</div><div class="l">Video diupload</div></div>
+      <div class="mini"><div class="v">${last ? esc(ago(last.at)) : '—'}</div><div class="l">Upload terakhir</div></div></div>${lines.join('')}`;
+}
+
+// ---- Live data that changes between stats runs: upload log + reply log (post-log), retry queue, ideas ----
+async function branchFile(branch, file) {   // [commit sha, parsed file] or [null, null] when the branch does not exist
+  const b = await gh('/branches/' + branch);
+  if (b.status === 404) return [null, null];
+  if (!b.ok) throw new Error('HTTP ' + b.status);
+  const sha = (await b.json()).commit.sha, r = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${file}`);
+  return [sha, r.ok ? await r.json() : null];
+}
+async function loadExtras(force) {
+  if (!force && Date.now() - extrasAt < (TOKEN ? 45e3 : 300e3)) return;   // without a token GitHub allows 60 calls an hour
+  extrasAt = Date.now();
+  try {
+    const b = await gh('/branches/post-log');
+    if (b.ok) {
+      const sha = (await b.json()).commit.sha;
+      if (sha !== LOGSHA) {
+        const [p, r] = await Promise.all(['posted.json', 'replied.json'].map(f => fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${f}`).then(x => x.ok ? x.json() : null).catch(() => null)));
+        LOG = {posted: Array.isArray(p) ? p : [], replied: r && typeof r === 'object' ? r : {}}; LOGSHA = sha;
+      }
+    }
+  } catch {}
+  try {
+    const runs = (await (await gh('/actions/workflows/post-all.yml/runs?per_page=5')).json()).workflow_runs || [];
+    RUNNING = runs.filter(r => r.status !== 'completed');
+    QUEUE = [];
+    const b = await gh('/branches/post-queue');
+    if (b.ok) {
+      const c = (await b.json()).commit, tree = (await (await gh(`/git/trees/${c.commit.tree.sha}?recursive=1`)).json()).tree || [];
+      for (const t of tree.filter(t => /^queue\/[^/]+\.mp4$/i.test(t.path))) {
+        const video = t.path.slice(6), post = await fetch(`https://raw.githubusercontent.com/${REPO}/${c.sha}/queue/${video}.post.json`).then(x => x.ok ? x.json() : {}).catch(() => ({}));
+        const want = ['youtube', 'tiktok', 'instagram'].filter(k => post[k]);
+        const done = new Set((LOG?.posted || DATA?.posted || []).filter(x => x.blob === t.sha || x.video === video).map(x => x.platform));
+        QUEUE.push({video, missing: want.filter(k => !done.has(k)), done: [...done]});
+      }
+    }
+  } catch { QUEUE = QUEUE || null; }
+  try { const [sha, list] = await branchFile('ideas', 'ideas.json'); IDEASHA = sha; IDEAS = Array.isArray(list) ? list : []; } catch {}
+  renderQueue(); renderIdeas(); renderComments(); renderToday();
+}
+
+// ---- Upload > Perlu diulang: a video still on the queue, minus the platforms it already reached ----
+function renderQueue() {
+  const items = (QUEUE || []).filter(q => q.missing.length), run = RUNNING.length;
+  const html = items.map(q => `<div class="card alert">
+      <div class="mainl">⚠️ Belum ke semua platform</div><div class="up-v">${esc(q.video.replace(/\.mp4$/, ''))}</div>
+      <div class="mute small">Udah: ${q.done.map(p => PL[p]?.label || p).join(', ') || 'belum ada'} · Kurang: ${q.missing.map(p => PL[p]?.label || p).join(', ')}</div>
+      <div class="acts">${q.missing.map(p => `<button class="act" data-v="${esc(q.video)}" data-p="${p}" ${run ? 'disabled' : ''}>🔁 Ulangi ${PL[p]?.label || p}</button>`).join('')}
+        ${q.missing.length > 1 ? `<button class="act sec" data-v="${esc(q.video)}" data-p="${q.missing.join(',')}" ${run ? 'disabled' : ''}>Ulangi semua</button>` : ''}</div>
+      ${run ? '<div class="warnl">⏳ Upload lagi jalan. Tombol nyala lagi kalau udah selesai.</div>' : ''}</div>`).join('');
+  $('queue').innerHTML = html || (run ? '<div class="card"><div class="warnl" style="margin:0">⏳ Ada upload yang lagi jalan…</div></div>' : '');
+  $('needfix').innerHTML = items.length ? `<a class="card alert" href="#upload" style="display:block;text-decoration:none">
+      <div class="mainl">⚠️ ${items.length} video gagal ke sebagian platform</div><b>Buka tab Upload buat ulangi →</b></a>` : '';
+  $('queue').querySelectorAll('button[data-p]').forEach(b => b.onclick = async () => {
+    const plats = b.dataset.p.split(',').map(p => PL[p]?.label || p).join(' + ');
+    if (!confirm(`Ulangi upload "${b.dataset.v}" ke ${plats}?`)) return;
+    if (!TOKEN && !askToken('Tombol ulangi')) return;
+    try {
+      await dispatch('post-all.yml', {video: b.dataset.v, platforms: b.dataset.p});
+      RUNNING = [{status: 'queued'}]; renderQueue();
+      toast('Upload diulang ✅ Laporannya nanti masuk Telegram (sekitar 2–5 menit).', 6000);
+      setTimeout(() => loadExtras(true), 20e3);
+    } catch (e) { toast(e.message, 6000); }
+  });
+}
+
+// ---- Ide ----
+function renderIdeas() {
+  const pend = (store('ideaPending') || []).filter(p => Date.now() - p.t < 10 * 6e4 && !(IDEAS || []).some(i => i.text === p.text));
+  store('ideaPending', pend);
+  const busyIds = store('ideaBusy') || {};
+  const open = (IDEAS || []).filter(i => !i.done).reverse(), done = (IDEAS || []).filter(i => i.done).reverse();
+  const row = i => `<div class="card idea ${i.done ? 'done' : ''}"><div class="tx">${esc(i.text)}<div class="mute small">${esc(tgl(i.at))}</div></div>
+      ${busyIds[i.id] && Date.now() - busyIds[i.id] < 3 * 6e4 ? '<span class="mute small">⏳</span>' : `<div style="display:flex;flex-direction:column;gap:6px">
+        <button class="act sec" data-a="${i.done ? 'undo' : 'done'}" data-id="${esc(i.id)}" aria-label="${i.done ? 'Balikin' : 'Udah dibikin'}">${i.done ? '↩️' : '✅'}</button>
+        <button class="act bad" data-a="delete" data-id="${esc(i.id)}" aria-label="Hapus">🗑</button></div>`}</div>`;
+  $('ideas').innerHTML = (IDEAS === null && !pend.length ? '<div class="empty">Memuat…</div>' : '')
+    + pend.map(p => `<div class="card idea"><div class="tx">${esc(p.text)}<div class="mute small">⏳ lagi disimpan…</div></div></div>`).join('')
+    + open.map(row).join('')
+    + (IDEAS && !open.length && !pend.length ? '<div class="empty">Belum ada ide. Ketik di atas, nanti muncul di sini.</div>' : '')
+    + (done.length ? `<details><summary>Udah dibikin (${done.length})</summary>${done.map(row).join('')}</details>` : '');
+  $('ideas').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+    if (b.dataset.a === 'delete' && !confirm('Hapus ide ini?')) return;
+    if (!TOKEN && !askToken('Kotak ide')) return;
+    try {
+      await dispatch('idea.yml', {action: b.dataset.a, id: b.dataset.id});
+      store('ideaBusy', {...(store('ideaBusy') || {}), [b.dataset.id]: Date.now()}); renderIdeas(); pollIdeas();
+    } catch (e) { toast(e.message, 6000); }
+  });
+}
+function pollIdeas() {   // the workflow takes ~15-25 s; look again a few times
+  const before = IDEASHA;
+  [20, 35, 55, 90].forEach(s => setTimeout(async () => {
+    if (IDEASHA !== before) return;
+    try { const [sha, list] = await branchFile('ideas', 'ideas.json'); if (sha !== IDEASHA) { IDEASHA = sha; IDEAS = Array.isArray(list) ? list : []; store('ideaBusy', {}); renderIdeas(); } } catch {}
+  }, s * 1000));
+}
+$('ideasave').onclick = async () => {
+  const text = $('ideatx').value.replace(/\s+/g, ' ').trim();
+  if (!text) { toast('Ketik idenya dulu ya'); return; }
+  if (!TOKEN && !askToken('Kotak ide')) return;
+  $('ideasave').disabled = true;
+  try {
+    await dispatch('idea.yml', {action: 'add', text});
+    store('ideaPending', [...(store('ideaPending') || []), {text, t: Date.now()}]);
+    $('ideatx').value = ''; renderIdeas(); pollIdeas(); toast('Ide disimpan 👍 (muncul permanen dalam ±30 detik)');
+  } catch (e) { toast(e.message, 6000); }
+  $('ideasave').disabled = false;
+};
+
+// ---- Komentar: what the auto-reply bot answered (or skipped), with a button to delete a reply that misses ----
+function renderComments() {
+  const hist = [...(LOG?.replied?.history || [])].reverse(), gone = store('cmDeleting') || {};
+  if (!LOG) { $('cms').innerHTML = '<div class="empty">Memuat…</div>'; return; }
+  const err = ['youtube', 'instagram'].map(k => LOG.replied?.[k + '_error'] ? `<div class="msg err">⚠️ ${PL[k].label}: ${esc(LOG.replied[k + '_error'])}</div>` : '').join('');
+  if (!hist.length) {
+    $('cms').innerHTML = err + `<div class="empty">Belum ada catatan komentar.<br>Mulai dari run auto-balas berikutnya (tiap jam),
+      komentar yang dibalas bot muncul di sini.<br><br>Total dibalas sejauh ini: YouTube ${(LOG.replied?.youtube || []).length}, Instagram ${(LOG.replied?.instagram || []).length}</div>`;
+    return;
+  }
+  $('cms').innerHTML = err + hist.map(h => {
+    const key = h.p + ':' + h.rid, del = h.deleted, wait = !del && gone[key] && Date.now() - gone[key] < 5 * 6e4;
+    return `<div class="card cm">
+      <div class="plat" style="margin-bottom:6px"><span class="badge" style="background:${PL[h.p]?.color || '#888'};width:36px;height:36px;font-size:.8rem">${PL[h.p]?.short || '?'}</span>
+        <div style="min-width:0"><div class="who">${esc(h.author)}</div><div class="mute small">${esc(ago(h.at))}${h.title ? ' · ' + esc(h.title.slice(0, 60)) : ''}</div></div></div>
+      <div class="q">${esc(h.text)}</div>
+      ${h.reply ? `<div class="re ${del ? 'del' : ''}">🤖 ${esc(h.reply)}</div>` : `<div class="warnl">⏭️ Dilewati bot: ${esc(h.why || '-')}</div>`}
+      <div class="acts">${h.url ? `<a class="act sec" ${ext(h.url)}>Buka ↗</a>` : ''}
+        ${h.reply && h.rid ? (del ? '<span class="mute small" style="align-self:center">🗑 Balasan udah dihapus</span>'
+          : wait ? '<span class="mute small" style="align-self:center">⏳ Lagi dihapus…</span>'
+          : `<button class="act bad" data-p="${esc(h.p)}" data-rid="${esc(h.rid)}">🗑 Hapus balasan</button>`) : ''}</div></div>`;
+  }).join('');
+  $('cms').querySelectorAll('button[data-rid]').forEach(b => b.onclick = async () => {
+    if (!confirm('Hapus balasan bot ini dari ' + (PL[b.dataset.p]?.label || b.dataset.p) + '?')) return;
+    if (!TOKEN && !askToken('Hapus balasan')) return;
+    try {
+      await dispatch('comment-delete.yml', {platform: b.dataset.p, reply_id: b.dataset.rid});
+      store('cmDeleting', {...(store('cmDeleting') || {}), [b.dataset.p + ':' + b.dataset.rid]: Date.now()}); renderComments();
+      toast('Balasan lagi dihapus… (±30 detik)'); setTimeout(() => loadExtras(true), 40e3);
+    } catch (e) { toast(e.message, 6000); }
+  });
 }
 
 // ---- Status ----
@@ -316,7 +588,7 @@ async function load() {
       DATA = await res.json(); SHA = sha;
       renderHome(DATA); renderVideo(); renderUploads(DATA);
     }
-    stamp();
+    stamp(); loadExtras();
   } catch (e) {
     $('upd').textContent = navigator.onLine === false ? 'Offline — nyambung lagi otomatis' : 'Gagal memuat: ' + e.message;
   }
@@ -333,8 +605,7 @@ $('now').onclick = async () => {
   busy = true; $('now').disabled = true; $('now').classList.add('spin');
   const before = SHA;
   try {
-    const r = await gh('/actions/workflows/stats.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main'})});
-    if (r.status !== 204) { dropBadToken(r.status); throw new Error(r.status === 401 ? 'Token salah atau kedaluwarsa, sudah dihapus. Tekan ⚡ lagi buat tempel token baru.' : 'GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write'); }
+    await dispatch('stats.yml');
     toast('Lagi ngambil angka terbaru… sekitar 30 detik', 30000);
     for (let i = 0; i < 24; i++) {
       await new Promise(ok => setTimeout(ok, 5000));

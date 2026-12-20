@@ -1,0 +1,44 @@
+name: Kotak ide video
+# From the monitoring app (app.html, "Ide" tab): add an idea, tick it off, or delete it. The list is ideas.json on the
+# "ideas" branch; Claude reads it when the owner asks for a new video.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'add, done, undo atau delete'
+        required: true
+        default: add
+      text:
+        description: 'Isi ide (untuk add)'
+        required: false
+      id:
+        description: 'Id ide (untuk done/undo/delete)'
+        required: false
+permissions:
+  contents: write
+concurrency: ideas
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update ideas.json on the ideas branch
+        env:
+          ACTION: ${{ inputs.action }}
+          IDEA_TEXT: ${{ inputs.text }}
+          IDEA_ID: ${{ inputs.id }}
+        run: |
+          case "$ACTION" in add|done|undo|delete) ;; *) echo "unknown action"; exit 1;; esac
+          export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
+          if git fetch -q --depth 1 origin ideas 2>/dev/null; then
+            P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; git show "$P:ideas.json" > "$RUNNER_TEMP/ideas.json"
+          else
+            P=""; echo '[]' > "$RUNNER_TEMP/ideas.json"
+          fi
+          python3 tools/ideas.py "$RUNNER_TEMP/ideas.json" "$ACTION" "$IDEA_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+          git update-index --add --cacheinfo "100644,$(git hash-object -w "$RUNNER_TEMP/ideas.json"),ideas.json"
+          T=$(git write-tree)
+          [ -n "$P" ] && [ "$T" = "$(git rev-parse "$P^{tree}")" ] && exit 0
+          C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" ${P:+-p "$P"} -m "Idea: $ACTION")
+          git push -q origin "$C:refs/heads/ideas"
