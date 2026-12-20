@@ -500,7 +500,9 @@ async function renderPush() {
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches;
   const msg = {on: '✅ Nyala di HP ini. Laporan upload, komentar, dan angka naik masuk sebagai notifikasi, bukan Telegram.',
     off: 'Mati. Laporan masih lewat Telegram.',
-    blocked: '🚫 Notifikasi diblokir di pengaturan HP/browser buat app ini. Izinkan dulu, lalu buka app lagi.',
+    blocked: /Android/.test(navigator.userAgent)
+      ? '🚫 Notifikasi diblokir buat app ini. Buka Pengaturan HP → Aplikasi → Pantau GP → Notifikasi → nyalakan, lalu buka app lagi. (Kalau dibuka lewat Chrome: ikon gembok/⋮ di alamat → Izin → Notifikasi → Izinkan.)'
+      : '🚫 Notifikasi diblokir di pengaturan HP/browser buat app ini. Izinkan dulu, lalu buka app lagi.',
     unsupported: ios ? 'Di iPhone, notifikasi cuma bisa dari app yang dipasang: Share → Add to Home Screen, lalu buka dari ikonnya.'
       : 'Browser ini nggak bisa notifikasi. Buka app dari ikon di layar utama (Chrome).'}[st];
   $('pushset').innerHTML = `<div class="mainl">🔔 Notifikasi app</div><div style="margin-top:6px">${msg}</div>
@@ -514,9 +516,16 @@ async function renderPush() {
   if ($('pushtest')) $('pushtest').onclick = async () => { try { await dispatch('push-subscribe.yml', {action: 'test'}); toast('Tes dikirim, muncul dalam ±30 detik'); } catch (e) { toast(e.message, 6000); } };
 }
 async function pushOn() {
+  // Ask the phone for permission first, straight from the tap: on Android Chrome a permission request that comes after
+  // the token dialogs (confirm/prompt) is often turned down automatically.
+  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') {
+    toast(perm === 'denied' ? 'HP menolak izin notifikasi buat app ini. Lihat cara ngizinin di kartu Notifikasi (tab Upload).'
+      : 'Izin notifikasi belum dikasih. Tekan lagi lalu pilih "Izinkan".', 7000);
+    return renderPush();
+  }
   if (!TOKEN && !askToken('Notifikasi')) return;
   try {
-    if (await Notification.requestPermission() !== 'granted') { toast('Izin notifikasi ditolak'); return renderPush(); }
     toast('Nyiapin notifikasi… (pertama kali bisa ±1 menit)', 60000);
     let [, v] = await branchFile('push', 'vapid.json');
     if (!v?.publicKey) {   // first time: the workflow makes the key pair, then we wait for the public key
@@ -531,7 +540,7 @@ async function pushOn() {
     await dispatch('push-subscribe.yml', {action: 'subscribe', sub: JSON.stringify(sub)});
     store('pushOn', sub.endpoint); store('pushKey', v.publicKey);
     toast('Notifikasi nyala ✅ Notif tes bakal muncul sebentar lagi.', 6000);
-  } catch (e) { toast('Gagal: ' + e.message, 7000); }
+  } catch (e) { toast('Gagal nyalain notifikasi: ' + e.message, 8000); }
   renderPush();
 }
 async function pushOff() {
