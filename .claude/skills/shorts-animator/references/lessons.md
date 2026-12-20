@@ -637,3 +637,11 @@ under the right heading, and commit it.
 - Render CPU: ~1.500 frame dengan efek glow/shadow ≈ 12 menit (4 worker). Jangan render still di saat yang sama (memperlambat). Kerjakan film berikutnya selama render jalan.
 - Gaya terpakai batch ini: Neon Tubes (kembang api), Safety-card pictogram (banjir), Paper cut-out collage (3 amplop), Chalkboard (charger), Watercolor wash (ngantuk).
 - Telegram: workflow pakai `concurrency: telegram`, jadi kalau antre banyak video sekaligus, run yang lagi nunggu ketimpa run berikutnya. Antre satu per satu dan tunggu commit "Sent <nama>" di branch tg-queue sebelum kirim yang berikutnya. Kalau commit "Sent" nggak muncul, video belum tentu gagal: kembang api, 3 amplop, charger sampai ke owner padahal masih ada di antrean. Tanya owner dulu sebelum kirim ulang.
+
+## 4 Fakta Random (campur gaya dari paket animation-skills yang tidak dipakai lagi, 64.8 s, Dec 2026)
+- KOREKSI OWNER: jangan campur gaya dalam satu video — satu video = satu gaya, ganti gaya antar video. (Video ini salah tafsir: campur kurzgesagt (hook) → graph gelap → breakdown 3D → low-poly → minecraft + end card. Jangan ulang kombinasi/pembuka ini.
+- Klip 3D (WebGL) di container tanpa GPU lambat: breakdown/low-poly/minecraft ~7 menit tiap klip kalau 4 dirender paralel. Vox (meja kertas, shader berat) >30 menit dan kena batas background → gagal. Render 3D maksimal 2 paralel, timeout panjang, dan hindari vox kecuali ada waktu; gaya 2D (graph, kurzgesagt, dan-koe, minimalistic) jadi dalam ~10 detik.
+- Klip skill cuma ~4–5 detik: pakai klipnya untuk baris pertama tiap fakta, lalu frame terakhir (`ffmpeg -sseof`) sebagai scene image zoom untuk baris penjelas. Klip 4,5 dtk menutupi ~15 dtk narasi.
+- Teks bawaan klip (caption low-poly di y≈1300, Moon label kurz y≈1340) bentrok dengan subtitle (margin_v 560). Isi `lines` kosong/pendek di spec, atau hapus pakai `delogo`.
+- Ikon 👍💬↗🔔 untuk end card: `npm pack emoji-datasource-twitter` → PNG di img/twitter/64 (1f44d, 1f4ac, 2197-fe0f, 1f514). Container tidak punya font emoji.
+- 10 baris TTS = 423 credit. scipy perlu `pip install scipy` dulu.
