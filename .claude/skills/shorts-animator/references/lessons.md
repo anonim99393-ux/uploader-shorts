@@ -491,3 +491,29 @@ under the right heading, and commit it.
 - Low-poly character from boxes (orange hoodie torso, hood back, drawstrings, box head with hair cap) reads fine at Shorts size; give it pose modes (wave/shock/flail/walk/cheer) driven by scene time. An opaque ice box with only the head out sells "frozen".
 - Mix with numpy/scipy (pip install scipy first): marimba ostinato + bells in space scenes, voice −17…−21 dB vs music −29…−33 dB. Wind bed at 0.55 was only 5 dB under the voice → 0.3.
 - 13 TTS lines = 580 credits.
+## Kalau 8 Miliar Orang Lompat (Scale Zoom Explainer / flat-space-explainer, 52.5 s, 30 fps, Dec 2026)
+- Retention format: a "what if" question as the hook + "tonton sampai habis, jawabannya bikin kaget" in line 1, the answer held back to ~30 s, then a joke twist ("yang kerasa cuma gedebuknya") before the CTA. Keep it ~50 s.
+- Credits were low (955 left). 8 short lines = 348 credits (~1 credit per character). Remaining after: ~607 — warn the owner before the next video.
+- Flat Scale Zoom in Canvas2D from scratch (~30 min): night ground, `shadedCirc` (one shade step), `halo` (two hard rings), next-stop `ring`, `rise` (word rises through a clip), a circle-wipe "through the ring" between scenes (0.45 s, yellow edge), corner readout "LEBAR PANDANG". Render 1,575 frames / 4 workers = 40 s; 5 MB at CRF 21.
+- Jost font: raw.githubusercontent.com/google/fonts/main/ofl/jost/Jost%5Bwght%5D.ttf.
+- Raka's hood drawn as a full circle behind the lower head read as an orange beard. Put the hood circle behind the top of the head and add a small collar ellipse at the neck.
+- Balance scale: compute both pan positions first and draw the beam between them; rotating the beam separately had the heavy side going *up*.
+- Jumping character: the jump height + raised arms reach ~y 350; keep the title above y 260 in that shot.
+- Music synth ×0.14 with ducking = 12–13 dB under the voice. Two-pass linear loudnorm landed at −15.2; +1.2 dB `volume` + limiter → −14.0.
+
+## Bulan Hilang (Colored-Pencil look in Canvas2D, 55.5 s, 30 fps, Dec 2026)
+- "3 hal" + "nomor 3 paling serem" in the hook = a countdown that holds viewers to the end. 8 lines = 366 credits; the account is now at ~240 credits — next video needs the monthly reset or a top-up.
+- Pencil look without three.js: draw flat fills into canvas A and outlines/text into canvas L. Composite: paper → A multiply at .55 → (A masked by a precomputed white hatch-stroke canvas, destination-in) multiply twice → L → paper multiply .6. Three hatch masks swapped at 12 fps = boil. 4,200 patches per mask; 1,500 left camouflage-like gaps.
+- Anything drawn with `sh()` (fills to A) inside a transform applied only to L lands in the wrong place (the fire icon vanished). Draw icons inside an L-only transform with L fills.
+- A meter bar drawn on A under a tag box on L gets hidden by the tag. Draw UI bars on L.
+- Boiling hatch at 30 fps made a 131 MB file. Re-encode `-crf 30 -preset slow -tune grain` → 45.8 MB, still clean (under the Telegram 50 MB limit). Next time: boil at 8 fps or fewer hatch strokes on big backgrounds.
+- Caveat font: raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf. Caveat bold 74 px on a cream tag reads well as subtitles.
+
+## Lubang Tembus Bumi (Blueprint look in Canvas2D, 29 s, 30 fps, Dec 2026)
+- A low-credit Short works: 5 lines = 194 credits for a 29 s video. Keep the hook as three short sentences ("Lubang tembus Bumi dari Jakarta. Lu lompat. Berapa lama?") and end on a twist that makes viewers rewatch ("bolak-balik selamanya").
+- Blueprint from scratch (~25 min): blue ground + 40/200 px grid, double title-block frame, a scale note in the corner, white draw-on arcs/lines, dimension line, info boxes (timer + speedometer) driven by one physics value (simple harmonic fall: p = (1−cos πφ)/2, v = v_max·sin πφ).
+- Reuse the flat Raka rig from an earlier film by extracting `function raka … x.restore();}` with sed plus its colour table. Rotate it by π for a head-down fall.
+- Every element of the hook (hole, pins, layers, question) must be fully drawn at t = 0. A "draw-on" intro left frame 1 nearly empty.
+- Keep counters consistent with the narration: say "± 40 menit" and count to 40, not the model's 42 (explain the 38–42 range in the description).
+- Labels under a bottom pin collide with info boxes. Put the pin label centred under the pin, between the boxes.
+- Mix landed at −13.4; a −0.6 dB `volume` pass (video copy) fixed it to −14.0.
