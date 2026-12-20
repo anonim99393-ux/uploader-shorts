@@ -26,6 +26,10 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
   - Hindari kata yang bunyinya mirip di kalimat penting (STT pernah dengar "berbulu lebat" jadi "berburu lebah").
   - Kalau durasi kalimat berubah, geser semua animasi/SFX yang nempel ke kalimat itu.
   - Sumber fakta harus beneran dibuka; kalau situsnya keblokir, bilang ke owner.
+- Skill gaya tambahan (`animate`, dan 16 skill dari madhavsomani/animation-skills: `retro-space-poster`, `pixel-arcade`,
+  `case-file-explainer`, dll.) boleh dipakai buat **referensi gaya/teknik** saja. Aturan di file ini tetap menang:
+  suara tetap Gemini (abaikan bagian ElevenLabs/HeyGen/voice clone di skill itu), tokoh tetap Raka (bukan wajah presenter),
+  jangan pakai nama "Madhav"/"P1 MADHAV" atau meniru video contoh mereka.
 - Animasi dibuat dengan kode pakai Lemo-Opuscar. Claude yang pilih gaya, dan gaya harus
   **beda-beda** antar video (cek lessons.md gaya apa yang sudah dipakai). **Satu video = satu gaya**, jangan dicampur
   (koreksi owner). Hindari gaya ✦.
