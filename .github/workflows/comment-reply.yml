@@ -1,6 +1,6 @@
 name: Auto-balas komentar
-# Every hour: reply to new comments on YouTube and Instagram (replies written by Gemini). The count shows in the app
-# (app.html); a Telegram summary goes out only with repo variable COMMENT_TG = on. TikTok has no comment API for apps like this one, so it is not covered.
+# Every hour: reply to new comments on YouTube and Instagram (replies written by Gemini), then send the owner a
+# Telegram summary of what was answered. TikTok has no comment API for apps like this one, so it is not covered.
 # Secrets: GEMINI_API_KEY (Google AI Studio key), plus the ones the YouTube / Instagram / Telegram workflows use.
 # Turn it off without code: repo variable COMMENT_REPLY = off.
 on:
@@ -33,6 +33,7 @@ jobs:
       IG_USER_ID: ${{ vars.IG_USER_ID || '17841411028957601' }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
       DRY: ${{ inputs.dry_run && '1' || '' }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -60,14 +61,23 @@ jobs:
           cd "$RUNNER_TEMP"
           python3 "$GITHUB_WORKSPACE/tools/comment_reply.py" --yt-token yt.json --ig-token ig.json \
             --log replied.json --report report.txt | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Telegram summary (only with repo variable COMMENT_TG = on; the app shows the count)
-        if: always() && vars.COMMENT_TG == 'on'
+      - name: Summary (app notification, else Telegram)
+        if: always()
         run: |
           cd "$RUNNER_TEMP"
           [ -s report.txt ] && [ -n "$TELEGRAM_BOT_TOKEN" ] || exit 0
           python3 - <<'EOF'
           import os, re, sys
           sys.path.insert(0, os.path.join(os.environ['GITHUB_WORKSPACE'], 'tools'))
+          import push
+          lines = open('report.txt').read().split('\n')
+          skipped = sum(l.startswith('⏭️') for l in lines)
+          errs = [l for l in lines if l.startswith('❌')]
+          firsts = [l.strip() for l in lines[1:] if l.strip().startswith(('💬', '❌'))][:3]
+          body = '\n'.join(firsts) + (f'\n⏭️ {skipped} komentar dilewati bot: cek di app, mungkin perlu dibalas sendiri' if skipped else '')
+          title = lines[0] + (' ⚠️' if errs else '')
+          if push.notify(title, body, 'app.html#komen', 'comments'):
+              sys.exit(0)
           import telegram_send as tg
           m = re.search(r'-?\d{5,}', os.environ.get('TELEGRAM_CHAT_ID', ''))
           chat = m.group(0) if m else (open('chat.txt').read().strip() if os.path.exists('chat.txt') else '')

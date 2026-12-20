@@ -86,7 +86,15 @@ atau langsung saat lu klik <b>⚡ Update sekarang</b> (butuh token GitHub yang s
 <script>
 const REPO = 'anonim99393-ux/uploader-shorts';
 const API = `https://api.github.com/repos/${REPO}`;
-const TOKEN = localStorage.getItem('ghTok') || '';   // the same token the upload dashboard saves; optional
+let TOKEN = localStorage.getItem('ghTok') || '';   // the same token the upload dashboard saves; optional
+// ⚡ without a saved token: ask for it right here (stored only in this browser, same key as the upload dashboard)
+function askToken() {
+  if (!confirm('Tombol ⚡ butuh token GitHub (cukup sekali di HP/browser ini, disimpan di sini aja). Tempel token sekarang?')) return false;
+  const v = (prompt('Tempel token GitHub (izin Actions: Read and write):') || '').trim();
+  if (!v) return false;
+  TOKEN = v; localStorage.setItem('ghTok', v); return true;
+}
+function dropBadToken(status) { if (status === 401) { TOKEN = ''; localStorage.removeItem('ghTok'); } }
 const gh = (path, opt = {}) => fetch(API + path, {...opt, headers: {Accept: 'application/vnd.github+json',
   ...(TOKEN ? {Authorization: 'Bearer ' + TOKEN} : {}), ...(opt.headers || {})}});
 const POLL = TOKEN ? 60e3 : 180e3;   // without a token GitHub allows 60 calls an hour per visitor
@@ -236,12 +244,14 @@ async function load() {
 }
 
 $('now').onclick = async () => {
-  if (!TOKEN) { alert('Simpan dulu token GitHub di halaman Dashboard Upload (sekali aja), baru tombol ini bisa dipakai.'); return; }
-  if (busy) return; busy = true; $('now').disabled = true;
+  if (busy) return;
+  if (!TOKEN && !askToken()) {   // no token: just re-check for new numbers
+    busy = true; SHA = null; await load(); busy = false; stamp('data dicek ulang'); return;
+  } busy = true; $('now').disabled = true;
   const before = SHA;
   try {
     const r = await gh('/actions/workflows/stats.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main'})});
-    if (r.status !== 204) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
+    if (r.status !== 204) { dropBadToken(r.status); throw new Error(r.status === 401 ? 'Token salah atau kedaluwarsa, sudah dihapus. Tekan ⚡ lagi buat tempel token baru.' : 'GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write'); }
     for (let i = 0; i < 24; i++) {   // the run takes about half a minute
       $('now').textContent = `⏳ Ngambil angka… ${i * 5}s`;
       await new Promise(ok => setTimeout(ok, 5000));

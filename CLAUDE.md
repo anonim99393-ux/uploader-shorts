@@ -8,6 +8,8 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - Bikin video: pakai skill `shorts-animator` (`.claude/skills/shorts-animator/`), baca
   `references/lessons.md` dulu, dan jalan sampai MP4 jadi — jangan cuma kasih tutorial.
 - Belajar dari kesalahan: tiap selesai video, tambahkan pelajaran baru ke `references/lessons.md`.
+- **Kotak ide owner:** sebelum cari ide video, baca `ideas.json` di branch `ideas` (`git fetch origin ideas && git show FETCH_HEAD:ideas.json`;
+  ide yang `"done": false`). Owner mengisinya dari app (tab 💡 Ide). Ide yang dipakai boleh dicentang owner di app.
 
 ## B. Produksi video
 - TTS dan STT pakai **Gemini** (host `generativelanguage.googleapis.com`, key disuntik proxy), **bukan ElevenLabs lagi**
@@ -50,15 +52,20 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 
 ## C. Pengiriman (setelah tiap video) — otomatis, owner tidak perlu salin-tempel
 1. Tulis `post.json` (judul YouTube **dengan `#shorts` di akhir** — kecuali video **lebih dari 3 menit**: itu bukan Shorts,
-   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`)
+   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`,
+   dan `"format"` = format video, tulis persis salah satu: `Skit Raka`, `Mitos vs fakta`, `Tebak-tebakan`, `Dialog Raka vs Raka 2027`,
+   `Eksperimen "kalau X…"`, `Countdown "N hal…"`, `Gimana X dibangun?`, `Kenapa…? (penjelasan)`, `Proses pembuatan`, `Tips & trik` — dipakai app buat ranking format)
    — **selalu pakai `"post_at": "auto"`** (owner minta 20 Des 2026: atur jadwal dari app GP): video menunggu di antrean `post-queue`
    dengan jam otomatis (slot 90 menit setelah upload/jadwal terakhir, 07.00–22.00 WIB), lalu workflow `post-scheduled.yml` (tiap 15 menit)
    upload ke semua platform pada jamnya. Owner bisa ubah jam, batalkan, "Upload sekarang", lihat yang gagal dan "Ulangi yang gagal"
    di `app.html` tab Upload (butuh token GitHub di HP). Tanpa `post_at` = langsung upload; `youtube.publish_at: "auto"` = cuma YouTube yang dijadwal —
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
-   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus. **Hasil (✅ link / ❌ gagal) dilihat di app GP**, tidak dikirim
-   ke Telegram lagi (owner minta 20 Des 2026; nyalakan lagi: variabel repo `TG_REPORT` = `on`). Telegram cuma dapat yang tidak ada di app:
-   file video, teks pin comment untuk disematkan manual, dan caption draf TikTok.
+   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan**
+   (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati). Kalau **notifikasi app Pantau GP** nyala (tombol 🔔 di app,
+   `push-subscribe.yml` + `tools/push.py`), laporan masuk sebagai notifikasi HP dan **Telegram dilewati**; pin comment &
+   caption draf TikTok muncul di tab Upload app dengan tombol Salin (`pins.json` di `post-log`). Kalau notifikasi app mati,
+   laporan, video-nya, dan pin comment tetap ke Telegram seperti dulu. Ringkasan auto-balas komentar dan notif angka naik
+   (subscriber/followers + video tembus 1.000/5.000/… views) ikut aturan yang sama.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
@@ -73,11 +80,14 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 3. Tambah lessons, commit, push.
 **Auto-balas komentar:** workflow `comment-reply.yml` jalan tiap jam, membalas komentar baru YouTube + Instagram
 (balasan ditulis Gemini, spam/link/kebencian di-skip, maks 20 per jam, id yang sudah dibalas dicatat di `post-log`/`replied.json`)
-jumlahnya tampil di app (ringkasan Telegram cuma kalau variabel repo `COMMENT_TG` = `on`). TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
+dan kirim ringkasannya (notifikasi app, Telegram kalau notifikasi app mati). TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
 **Dashboard pantau akun:** `monitor.html` (GitHub Pages) menampilkan subscriber/followers, views, video terbaru,
 catatan upload dan status workflow. Datanya dari workflow `stats.yml` (tiap 10 menit + tombol ⚡ di halaman, read-only) → `stats.json` di branch `stats`.
-Notifikasi Telegram subscriber/followers naik sekarang mati (angkanya ada di app); nyalakan lagi: variabel repo `SUB_NOTIFY` = `on`.
-Angka TikTok belum ada (app cuma punya izin upload). Versi HP: `app.html` (tulisan besar, menu bawah); HP yang buka `monitor.html` otomatis dialihkan ke sana (`?web=1` untuk versi web). Bisa dipasang di layar utama HP (PWA: `monitor.webmanifest`, `monitor-sw.js`).
+Subscriber YouTube / followers IG naik → notifikasi Telegram (hanya kalau lewat angka tertinggi yang sudah diumumkan, plus 🏆 milestone; matikan: variabel repo `SUB_NOTIFY` = `off`).
+Angka TikTok belum ada (app cuma punya izin upload). Versi HP `app.html` juga punya: kartu "Hari ini" (video hari ini vs target 10, format berulang, format gilir yang belum dipakai),
+grafik 7/30 hari, 🏆 video terbaik + rata-rata views per format, tab Upload: antrean & jadwal (ubah jam / upload sekarang / tahan) + tombol 🔁 ulangi upload yang gagal (video yang masih di `post-queue`),
+💡 kotak ide (`idea.yml` → `ideas.json` di branch `ideas`), 💬 komentar + balasan bot dengan tombol hapus (`comment-delete.yml`; riwayat 100 terakhir
+di `replied.json` → `history`). Semua tombol menjalankan workflow di `main`, pakai token GitHub owner (Actions: Read and write) yang disimpan di HP. Versi HP: `app.html` (tulisan besar, menu bawah); HP yang buka `monitor.html` otomatis dialihkan ke sana (`?web=1` untuk versi web). Bisa dipasang di layar utama HP (PWA: `monitor.webmanifest`, `monitor-sw.js`).
 (Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
 
 ## D. Git & keamanan

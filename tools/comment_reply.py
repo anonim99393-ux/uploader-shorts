@@ -7,6 +7,8 @@ Each new comment (from someone else, not answered before, at most --days old) go
 casual reply as the channel admin, or says to skip it (spam, links, promotion, hate, sexual content, nonsense).
 Answered comment ids are kept in --log (a JSON file the workflow keeps on the "post-log" branch) so nothing is
 answered twice. At most --max replies per run, so the account does not look like a spam bot.
+The last 100 handled comments (text, reply or skip reason, reply id) are kept in the log's "history" list, so the
+monitoring app can show them and the owner can have a bad reply deleted (comment-delete.yml).
 Env: GEMINI_API_KEY, GEMINI_MODEL (default gemini-flash-latest), YT_CLIENT_ID, YT_CLIENT_SECRET,
      IG_* as in instagram_upload.py, DRY=1 (write the replies but post nothing).
 The report (only when something was answered or an error is new) is plain text for Telegram.
@@ -169,13 +171,16 @@ def youtube(a, done, budget, since):
             items = yt_get('videos', access, part='snippet', id=vid).get('items') or [{}]
             titles[vid] = (items[0].get('snippet') or {}).get('title', '')
         reply, why = write_reply(titles.get(vid, ''), author, text)
+        rid = ''
         if reply and not DRY:
             st, j = http(YT + 'comments?part=snippet', {'snippet': {'parentId': cid, 'textOriginal': reply}},
                          {'Authorization': 'Bearer ' + access}, 'POST')
             if st != 200:
                 raise Fail(f'gagal membalas di YouTube (HTTP {st}: {err_text(j)})')
+            rid = j.get('id', '')
         if not DRY: done.add(cid)
-        out.append((author, text, reply, why))
+        out.append((author, text, reply, why, {'cid': cid, 'rid': rid, 'title': titles.get(vid, ''),
+                                               'url': f'https://www.youtube.com/watch?v={vid}&lc={cid}' if vid else ''}))
     return out, max(0, len(todo) - budget)
 
 
@@ -200,7 +205,7 @@ def instagram(a, done, budget, since):
             raise Fail(f'Instagram HTTP {st}: {msg}')
         return j
 
-    media = get(f'{g}/{v}/{uid}/media', fields='id,caption,timestamp,comments_count', limit=25).get('data', [])
+    media = get(f'{g}/{v}/{uid}/media', fields='id,caption,timestamp,comments_count,permalink', limit=25).get('data', [])
     oldest_post = (datetime.now(timezone.utc) - timedelta(days=60)).strftime('%Y-%m-%dT%H:%M:%S')
     todo, checked = [], 0
     for i, m in enumerate(media):
@@ -214,19 +219,21 @@ def instagram(a, done, budget, since):
             if any((r.get('username') or '').lower() == me for r in (c.get('replies') or {}).get('data', [])):
                 done.add(c['id']); continue
             title = (m.get('caption') or '').split('\n')[0][:150]
-            todo.append((c.get('timestamp', ''), c['id'], title, c.get('username', ''), c.get('text', '')))
+            todo.append((c.get('timestamp', ''), c['id'], title, c.get('username', ''), c.get('text', ''), m.get('permalink', '')))
     todo.sort()
     print(f'Instagram @{me}: {len(media)} post terbaru dicek, {checked} daftar komentar dibaca, {len(todo)} komentar baru')
     out = []
-    for _, cid, title, author, text in todo[:budget]:
+    for _, cid, title, author, text, link in todo[:budget]:
         reply, why = write_reply(title, '@' + author, text)
+        rid = ''
         if reply and not DRY:
             st, j = http(f'{g}/{v}/{cid}/replies', urllib.parse.urlencode({'message': reply, 'access_token': acc}).encode(),
                          {'Content-Type': 'application/x-www-form-urlencoded'}, 'POST')
             if st != 200:
                 raise Fail(f'gagal membalas di Instagram (HTTP {st}: {err_text(j)})')
+            rid = j.get('id', '')
         if not DRY: done.add(cid)
-        out.append(('@' + author, text, reply, why))
+        out.append(('@' + author, text, reply, why, {'cid': cid, 'rid': rid, 'title': title, 'url': link}))
     return out, max(0, len(todo) - budget)
 
 
@@ -268,7 +275,14 @@ def main():
         n = sum(1 for r in res if r[2])
         total += n; budget -= len(res)
         print(f'{name}: {n} dibalas, {len(res) - n} dilewati' + (f', {left} menunggu run berikutnya' if left else ''))
-        for author, text, reply, why in res:
+        if not DRY:
+            now = datetime.now(timezone.utc).isoformat(timespec='seconds')
+            hist = log.get('history') if isinstance(log.get('history'), list) else []
+            for author, text, reply, why, meta in res:
+                hist.append({'p': key, 'author': author, 'text': text[:500], 'reply': reply or '', 'why': '' if reply else why,
+                             'at': now, **meta})
+            log['history'] = hist[-100:]
+        for author, text, reply, why, _ in res:
             print(f'  {author}: {short(text, 120)}\n    -> ' + (reply if reply else f'(skip: {why})'))
             lines.append(f'{"💬" if reply else "⏭️"} {name} · {author}: "{short(text)}"\n'
                          + (f'   ↳ {reply}' if reply else f'   (dilewati: {why})'))

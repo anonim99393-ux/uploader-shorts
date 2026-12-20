@@ -9,6 +9,7 @@
 #    "instagram": {"caption": "..."},
 #    "pins":      {"youtube": "...", "tiktok": "...", "instagram": "..."},   <- sent to Telegram to paste (no API pins comments)
 #    "telegram":  true,                                                       <- also send the video file itself to Telegram
+#    "format":    "mitos vs fakta",                                           <- the video's format, for the app (optional)
 #    "post_at":   "auto" or an ISO time}                                      <- optional: wait in the queue and post then
 # post_at "auto": the next free slot (90 min after the last upload or scheduled video, 07:00-22:00 WIB, a few random
 #   minutes). The video waits on post-queue; workflow post-scheduled.yml posts it when the time comes (checks every
@@ -25,7 +26,7 @@ case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - on
 python3 - "$J" "$F" "$(dirname "$0")" <<'EOF'
 import json, os, sys
 d = json.load(open(sys.argv[1]))
-bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'pins', 'telegram', 'post_at')]
+bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'pins', 'telegram', 'format', 'post_at')]
 if bad: sys.exit(f'unknown keys in post.json: {bad}')
 y = d.get('youtube') or {}
 for k in ('title', 'description'):
