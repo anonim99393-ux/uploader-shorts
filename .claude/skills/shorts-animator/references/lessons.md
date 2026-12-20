@@ -78,6 +78,7 @@ under the right heading, and commit it.
   Stick-figure Explainer, reuse `assets/stick-character.js` (`dressed()`,
   `LOOKS`). Arms must start at the shirt's shoulders, not the spine.
 - **Deliver the upload text in code blocks** (one block each: YouTube title, description, tags, TikTok caption, each pin comment), so the user can copy each with one tap on the phone. Plain markdown text is hard to copy.
+- **No `<` or `>` in YouTube titles/descriptions (owner rule, Dec 2026):** YouTube rejects them. Write "lebih dari 1.500°C", not ">1.500°C" (the Proses Kaca description had it and the owner had to point it out). Avoid `[` `]` too. `tools/telegram_queue.sh` now refuses text with `<` or `>`.
 - **Ending (owner rule, Dec 2026):** after the come-back CTA, always add "Jangan lupa like, komen, share, dan subscribe!" (voice + icons on screen). All four words are required.
 - **Every video ends with a come-back call to action**: one short line (voice
   + on screen) giving viewers a reason to return to the channel, tied to the
@@ -572,3 +573,34 @@ under the right heading, and commit it.
 - verify_short flagged a "black gap" at a scene start where every element struck after 0.3 s: something must already be lit on the first frame of every scene.
 - Signs that appear late in a scene must swap into an existing sign position, not at y ≈ 1330 (the caption band, margin_v 490).
 - TikTok post failed: `unaudited_client_can_only_post_to_private_accounts`: until the app passes the audit, the owner's TikTok account itself must be set to private, not only TIKTOK_PRIVACY=SELF_ONLY.
+## Proses Nikel (Assembly-Line Diagram, 71.5 s, 30 fps, Dec 2026)
+- Gemini TTS (`gemini-2.5-flash-preview-tts`, voice Puck) gives 429 after ~10 calls in a row. The limit clears within a minute: loop the script with a 40 s wait and skip lines already on disk. Trim silence at both ends with `silenceremove` (forward + `areverse`).
+- Gemini STT (`gemini-3.5-flash-lite`): send all lines in **one** request (one inline audio part per file). Per-file calls hit a 503. The transcript has no word timings, so time caption chunks by character share within each line. This was accurate enough.
+- Assembly-Line style without the demo: one Canvas2D page (~300 lines). Layout: header plaque y 100–330, a dark cut-away band y 360–1240 holding one room per line (920×760, slides in sideways 0.55 s before each line), a white caption plaque at y 1340, and a decorative conveyor at y 1470–1570 in the UI zone. Raka works as a small worker (helmet over the orange hoodie) in the room's bottom-left corner, so scene content stays at x > 250.
+- `back()` overshoot easing makes scales slightly negative at t≈0, and `arc` then throws IndexSizeError. That killed the render at frame 120. Clamp radii by wrapping `arc`/`ellipse` with Math.max(0, r).
+- Collisions found in stills: a split-pipe label crossed by the pipe, a pressure gauge over the vessel title, a thermometer behind Raka. Labels must not sit on a pipe's path.
+- Industrial groove music (kick, metal clank on the off-beat, square bass A–A–F–G, plucked arpeggio, 100 bpm) at ×0.33 with ducking sat about 15 dB under the voice. Final mix −14.7 LUFS, 7 MB.
+- Credits: 0 ElevenLabs (Gemini only).
+
+## Gemini TTS quota (Dec 2026)
+- **Free tier = 10 TTS requests per day per model** (`gemini-2.5-flash-tts`). One line per request burned the whole day's quota on one video. The 429 message says "per day … retry in 17h"; don't loop on it.
+- Fix: **one request per video**. `gemini-3.8-flash-tts` (voice Puck, separate quota) reads the whole script in one go: send the script **only**. A style instruction in the text gets read aloud (9 s of "Bacakan naskah berikut…" at the start), and `systemInstruction` returns 400 "Developer instruction is not enabled". Check the head of the audio with STT.
+- Splitting the single file into lines: Gemini STT timestamps per paragraph were wrong (off by several seconds). What worked: estimate each boundary from the cumulative character share, snap it to the nearest `silencedetect` gap (−38 dB, d 0.18), then verify each clip with STT **one request per clip**. A multi-clip STT request leaked text between neighbouring clips (it "heard" the next line inside the previous clip).
+- Scripts: `work/tools/tts_one.py`, `tools/split.py`, `tools/stt.py`, `tools/timeline.py <dir> <maxchars>`, `tools/mix.py <dir> <kaca|garam> <music gain>`, `tools/final.sh <dir> <name>` (two-pass loudnorm plus a gain/limiter fix-up to about −14.5 LUFS). `work/` is not committed; copy them out if they're needed again.
+
+## Proses Kaca (Isometric Infographic, 79.9 s, 30 fps, Dec 2026)
+- Iso engine from scratch in Canvas2D (~1 h): `P3(x,y,z)` with camera {x,y,k}. `box()` draws the three faces with tones from one base (top +24% warm white, right −26% toward #231A2C). Hand-ordered painter list along +x. A ribbon that passes through a tunnel is drawn in two parts (before the tunnel shell and after the next table), or the shell covers the table.
+- The board runs diagonally top-left → bottom-right in a 9:16 frame. That leaves the bottom-left free for the presenter (Raka at x 165, feet y 1255) and the top-right free for insets, the legend, CTA and icons.
+- Cutaway: draw the inner back walls → contents → low hatched front rims, then slide the skin out (+y / +z) while it fades.
+- Pin labels for four neighbouring bins: give each its own row (leader top at y 400 + 72·k) so no label sits on another's leader.
+- A circular inset (r 185–255) in the top-right worked for "what if" (crack), bottle forming and the myth. Long verdict text inside the circle gets clipped: put it outside, below the inset.
+- Frame 1: draw the first caption fully at t=0 (skip its wipe) and give the hook props no pop-in.
+
+## Proses Garam (Watercolor Brush, 72.3 s, 30 fps, Dec 2026)
+- Watercolor without the demo: paper canvas made once (keep the noise light: blobs alpha ≤ 0.02, vignette 0.07, or the page looks like grey clouds). Washes = 3 jittered passes with `multiply` and a faint darker edge. Brush = width-profiled ribbon plus dashed bristles.
+- Paint the panorama background as **one continuous wash across all panels**. Per-panel washes overlapped with `multiply` and made dark vertical seams at every panel edge.
+- Things that must keep their own colour (character, sun, packet, shaker) need an opaque paper `under()` fill first. Otherwise `multiply` over the sky/land makes the orange hoodie brown and the sun olive.
+- A presenter fixed to the screen over a panning panorama: keep every panel's content at x > 300 local and away from y > 880 on the left.
+- Transition from the hook (the end of the story, the kitchen) back to the start (the sea): a paper-mist wipe instead of a 7,500 px pan.
+- Two-line serif italic subtitles: chunk at ~66 characters. At 46 the chunker split "AIR | LAUT" across two cards.
+- Fonts: Caveat and Cormorant Garamond from raw.githubusercontent.com/google/fonts (OFL).
