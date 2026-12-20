@@ -1,0 +1,42 @@
+name: Notifikasi app
+# From the Pantau GP app (🔔 button): set up Web Push keys once, add or remove the owner's phone, or send a test.
+# Afterwards the upload report, comment summary and "followers/views went up" messages go to the app as notifications
+# instead of Telegram (Telegram stays the fallback when no phone is subscribed). See tools/push.py.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'setup, subscribe, unsubscribe atau test'
+        required: true
+        default: test
+      sub:
+        description: 'Langganan push dari app (JSON) / endpoint untuk unsubscribe'
+        required: false
+permissions:
+  contents: write
+concurrency: push
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
+      ACTION: ${{ inputs.action }}
+      SUB: ${{ inputs.sub }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        run: |
+          case "$ACTION" in setup|subscribe|unsubscribe|test) ;; *) echo "unknown action"; exit 1;; esac
+          pip install -q pywebpush
+          cd "$RUNNER_TEMP" && python3 "$GITHUB_WORKSPACE/tools/push.py" "$ACTION" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish the public key on the push branch (the app reads it)
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
+          if git fetch -q --depth 1 origin push 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+          git update-index --add --cacheinfo "100644,$(git hash-object -w "$RUNNER_TEMP/vapid.json"),vapid.json"
+          T=$(git write-tree)
+          [ -n "$P" ] && [ "$T" = "$(git rev-parse "$P^{tree}")" ] && exit 0
+          C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" ${P:+-p "$P"} -m "Push public key")
+          git push -q origin "$C:refs/heads/push"

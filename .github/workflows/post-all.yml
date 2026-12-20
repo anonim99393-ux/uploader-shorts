@@ -20,6 +20,11 @@ on:
         default: false
 permissions:
   contents: write
+# One run per video at a time (e.g. the app's retry button tapped twice): the second waits, then its anti-double check
+# sees what the first one posted.
+concurrency:
+  group: post-all-${{ inputs.video }}
+  cancel-in-progress: false
 defaults:
   run:
     shell: bash
@@ -206,6 +211,7 @@ jobs:
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
       VIDEO: ${{ needs.prep.outputs.video }}
       SHA: ${{ needs.prep.outputs.sha }}
     steps:
@@ -221,6 +227,7 @@ jobs:
             git show "$SHA:queue/$VIDEO" > "$RUNNER_TEMP/$VIDEO"; VF="$RUNNER_TEMP/$VIDEO"
           fi
           { git fetch -q --depth 1 origin post-log && git show FETCH_HEAD:posted.json; } > "$RUNNER_TEMP/posted.json" 2>/dev/null || echo '[]' > "$RUNNER_TEMP/posted.json"
+          git show FETCH_HEAD:pins.json > "$RUNNER_TEMP/pins.json" 2>/dev/null || echo '[]' > "$RUNNER_TEMP/pins.json"
           if gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc -D "$RUNNER_TEMP" 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in "$RUNNER_TEMP/chat.enc" -out "$RUNNER_TEMP/chat.txt" || rm -f "$RUNNER_TEMP/chat.txt"
           fi
@@ -231,8 +238,9 @@ jobs:
             --chat-file "$RUNNER_TEMP/chat.txt" ${VF:+--video-file "$VF"} \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --status-file "$RUNNER_TEMP/status.txt" --log "$RUNNER_TEMP/posted.json" --blob "${{ needs.prep.outputs.blob }}" \
+            --pins-log "$RUNNER_TEMP/pins.json" \
             | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Save the list of posted videos (anti-double-upload)
+      - name: Save the list of posted videos (anti-double-upload) and the pin comments for the app
         if: always()
         run: |
           # posted.json lives on the "post-log" branch; one commit per run that posted something.
@@ -240,6 +248,7 @@ jobs:
           export GIT_INDEX_FILE="$RUNNER_TEMP/logidx"
           if git fetch -q --depth 1 origin post-log 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
           git update-index --add --cacheinfo "100644,$(git hash-object -w "$RUNNER_TEMP/posted.json"),posted.json"
+          [ -s "$RUNNER_TEMP/pins.json" ] && git update-index --add --cacheinfo "100644,$(git hash-object -w "$RUNNER_TEMP/pins.json"),pins.json"
           T=$(git write-tree)
           [ -n "$P" ] && [ "$T" = "$(git rev-parse "$P^{tree}")" ] && exit 0
           C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" ${P:+-p "$P"} -m "Posted $VIDEO")

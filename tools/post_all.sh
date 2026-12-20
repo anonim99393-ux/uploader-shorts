@@ -6,7 +6,8 @@
 #    "tiktok":    {"caption": "..."},
 #    "instagram": {"caption": "..."},
 #    "pins":      {"youtube": "...", "tiktok": "...", "instagram": "..."},   <- sent to Telegram to paste (no API pins comments)
-#    "telegram":  true}                                                       <- also send the video file itself to Telegram
+#    "telegram":  true,                                                       <- also send the video file itself to Telegram
+#    "format":    "mitos vs fakta"}                                           <- the video's format, for the app (optional)
 # platforms: all (default) or e.g. "instagram" / "youtube,tiktok" to run only those (e.g. to retry one that failed).
 # Anti-dobel: a video already posted to a platform (same file content, any name) is refused; FORCE=1 posts it anyway.
 # NO_RUN=1: only queue it. REF: the branch whose workflow runs (default: current branch if on origin, else main).
@@ -19,7 +20,7 @@ case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - on
 python3 - "$J" "$F" "$(dirname "$0")" <<'EOF'
 import json, os, sys
 d = json.load(open(sys.argv[1]))
-bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'pins', 'telegram')]
+bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'pins', 'telegram', 'format')]
 if bad: sys.exit(f'unknown keys in post.json: {bad}')
 y = d.get('youtube') or {}
 for k in ('title', 'description'):

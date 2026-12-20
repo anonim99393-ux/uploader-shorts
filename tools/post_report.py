@@ -3,7 +3,8 @@
 
   result PLATFORM OUTCOME LOG   -> prints one platform's result as JSON (ok, link, error), read from its upload log
   send --video NAME --res DIR --post post.json --youtube S --tiktok S --instagram S ...
-                                -> sends the owner one report message (plus the video, and the pin comments to paste)
+                                -> sends the owner one report: as a Pantau GP app notification when the app's
+                                   notifications are on (tools/push.py), else to Telegram (plus the video and pins)
   check --log posted.json --blob SHA --video NAME --platform P   -> prints the link if this video was already posted there
 A platform state S from the prep job is "yes" (attempted), "off" (not asked for this run) or "no: <reason>" (skipped).
 """
@@ -94,8 +95,31 @@ def cmd_send(a):
         log = load_log(a.log); now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
         for p, r in res.items():
             if r.get('ok') and state.get(p) == 'yes':
-                log.append({'video': a.video, 'blob': a.blob, 'platform': p, 'link': r.get('link', ''), 'at': now})
+                e = {'video': a.video, 'blob': a.blob, 'platform': p, 'link': r.get('link', ''), 'at': now}
+                if post.get('format'): e['format'] = str(post['format'])[:40]   # shown in the app's "best videos" list
+                log.append(e)
         with open(a.log, 'w') as f: json.dump(log, f, indent=1)
+
+    pins = {k: v for k, v in (post.get('pins') or {}).items() if v and state.get(k) == 'yes' and k not in failed}
+    cap = ((post.get('tiktok') or {}).get('caption') or '').strip()
+    if a.pins_log:   # the app's Upload tab shows these with a copy button (no platform has an API to pin a comment)
+        try: plog = json.load(open(a.pins_log))
+        except Exception: plog = []
+        plog = [x for x in plog if x.get('video') != a.video] if isinstance(plog, list) else []
+        if pins or ('tiktok' in drafts and cap):
+            import datetime
+            plog.append({'video': a.video, 'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+                         'pins': pins, 'tiktok_caption': cap if 'tiktok' in drafts else ''})
+        with open(a.pins_log, 'w') as f: json.dump(plog[-30:], f, ensure_ascii=False, indent=1)
+
+    # The owner's phone gets it as an app notification when the app's notifications are on; Telegram only otherwise.
+    import push
+    lines = [l for l in report.splitlines()[1:] if l.strip() and not l.startswith('Log: ')]
+    body = '\n'.join(re.sub(r'\s*https?://\S+', '', l) for l in lines)
+    if pins or 'tiktok' in drafts: body += '\n📌 ' + ('Caption TikTok & pin comment' if 'tiktok' in drafts else 'Pin comment') + ' siap disalin di app'
+    title = (f'❌ Upload ada yang gagal: ' if failed else '✅ Upload beres: ') + a.video.replace('.mp4', '')
+    if push.notify(title, body, 'app.html#upload', 'upload-' + a.video):
+        print('report sent as an app notification: Telegram skipped'); return
 
     if not os.environ.get('TELEGRAM_BOT_TOKEN', '').strip():
         print('TELEGRAM_BOT_TOKEN is not set: report not sent to Telegram'); return
@@ -106,11 +130,9 @@ def cmd_send(a):
                 {'video': a.video_file}, timeout=600)
     tg.call('sendMessage', {'chat_id': chat, 'text': report[:4000], 'disable_web_page_preview': True})
     # A TikTok draft still needs its caption: send it alone, easy to copy into TikTok.
-    cap = ((post.get('tiktok') or {}).get('caption') or '').strip()
     if 'tiktok' in drafts and cap:
         tg.call('sendMessage', {'chat_id': chat, 'text': cap[:4000], 'disable_web_page_preview': True})
     # Pinning a comment has no API on these platforms: send each pin text as its own message, easy to copy.
-    pins = {k: v for k, v in (post.get('pins') or {}).items() if v and state.get(k) == 'yes' and k not in failed}
     if pins:
         tg.call('sendMessage', {'chat_id': chat, 'text': '📌 Pin comment ' + ' & '.join(NAMES.get(k, k) for k in pins)
                                 + ' (salin, komen di videonya, lalu sematkan). Urutan: ' + ', '.join(NAMES.get(k, k) for k in pins)})
@@ -123,7 +145,7 @@ s = p.add_subparsers(dest='cmd', required=True)
 x = s.add_parser('result'); x.add_argument('platform'); x.add_argument('outcome'); x.add_argument('log')
 x = s.add_parser('send')
 for k in ('video', 'res', 'post', 'chat-file', 'run-url', 'status-file'): x.add_argument('--' + k, required=True)
-for k in ('youtube', 'tiktok', 'instagram', 'job-results', 'video-file', 'log', 'blob'): x.add_argument('--' + k, default='')
+for k in ('youtube', 'tiktok', 'instagram', 'job-results', 'video-file', 'log', 'blob', 'pins-log'): x.add_argument('--' + k, default='')
 x = s.add_parser('check')
 for k in ('log', 'video', 'platform'): x.add_argument('--' + k, required=True)
 x.add_argument('--blob', default='')
