@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 DRY = os.environ.get('DRY', '') not in ('', '0', 'false')
 MODEL = os.environ.get('GEMINI_MODEL', '').strip() or 'gemini-flash-latest'
+FALLBACK = ['gemini-2.5-flash', 'gemini-flash-lite-latest']
 GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/'
 YT = 'https://www.googleapis.com/youtube/v3/'
 
@@ -52,6 +53,8 @@ def http(url, data=None, headers=None, method=None, timeout=60):
         raw = e.read()
         try: return e.code, json.loads(raw)
         except ValueError: return e.code, {'error': {'message': raw[:300].decode(errors='replace')}}
+    except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:   # timeout, dropped connection
+        return 0, {'error': {'message': f'koneksi gagal: {e}'}}
 
 
 def err_text(body):
@@ -66,15 +69,28 @@ class Fail(Exception):
     pass
 
 
+class Busy(Fail):
+    """A passing problem (Gemini overloaded): logged, not reported to the owner; the next run retries."""
+
+
 # ---------- Gemini ----------
 
 def write_reply(title, author, text):
     key = os.environ.get('GEMINI_API_KEY', '').strip()
-    st, j = http(GEMINI + MODEL + ':generateContent',
-                 {'contents': [{'role': 'user', 'parts': [{'text': PROMPT.format(title=title or '-', author=author or '-',
-                                                                                 text=text[:1500])}]}],
-                  'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.8}},
-                 {'x-goog-api-key': key} if key else {}, 'POST')
+    body = {'contents': [{'role': 'user', 'parts': [{'text': PROMPT.format(title=title or '-', author=author or '-',
+                                                                           text=text[:1500])}]}],
+            'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.8}}
+    # Busy (429/5xx): wait and retry, then try the fallback models; still busy -> Busy, the next run tries again.
+    for model in dict.fromkeys([MODEL] + FALLBACK):
+        for wait in (0, 5, 15):
+            time.sleep(wait)
+            st, j = http(GEMINI + model + ':generateContent', body, {'x-goog-api-key': key} if key else {}, 'POST')
+            if st == 200 or (st not in (0, 429, 500, 502, 503, 504) and st != 404):
+                break
+        if st == 200 or st not in (0, 429, 500, 502, 503, 504, 404):
+            break
+    if st in (0, 429, 500, 502, 503, 504):
+        raise Busy(f'Gemini lagi sibuk ({"timeout" if st == 0 else "HTTP " + str(st)})')
     if st != 200:
         raise Fail(f'Gemini HTTP {st}: {err_text(j)}')
     try:
@@ -186,10 +202,11 @@ def instagram(a, done, budget, since):
 
     media = get(f'{g}/{v}/{uid}/media', fields='id,caption,timestamp,comments_count', limit=25).get('data', [])
     oldest_post = (datetime.now(timezone.utc) - timedelta(days=60)).strftime('%Y-%m-%dT%H:%M:%S')
-    todo = []
-    for m in media:
+    todo, checked = [], 0
+    for i, m in enumerate(media):
         if m.get('timestamp', '') < oldest_post: break
-        if not m.get('comments_count'): continue
+        if not m.get('comments_count') and i: continue   # the newest post is always read: shows a missing permission at once
+        checked += 1
         cs = get(f'{g}/{v}/{m["id"]}/comments', fields='id,text,username,timestamp,replies{username}', limit=50)
         for c in cs.get('data', []):
             if c['id'] in done or (c.get('username') or '').lower() == me: continue
@@ -199,6 +216,7 @@ def instagram(a, done, budget, since):
             title = (m.get('caption') or '').split('\n')[0][:150]
             todo.append((c.get('timestamp', ''), c['id'], title, c.get('username', ''), c.get('text', '')))
     todo.sort()
+    print(f'Instagram @{me}: {len(media)} post terbaru dicek, {checked} daftar komentar dibaca, {len(todo)} komentar baru')
     out = []
     for _, cid, title, author, text in todo[:budget]:
         reply, why = write_reply(title, '@' + author, text)
@@ -241,9 +259,11 @@ def main():
             res, left = [], 0
             msg = str(e)
             print(f'{name}: ERROR {msg}')
-            if log.get(err_key) != msg:   # tell the owner once, not every hour
+            if isinstance(e, Busy):
+                pass
+            elif log.get(err_key) != msg:   # tell the owner once, not every hour
                 lines.append(f'❌ {name}: {msg}')
-            log[err_key] = msg
+            if not isinstance(e, Busy): log[err_key] = msg
         log[key] = sorted(done)
         n = sum(1 for r in res if r[2])
         total += n; budget -= len(res)
