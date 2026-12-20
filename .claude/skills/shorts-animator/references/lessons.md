@@ -645,3 +645,16 @@ under the right heading, and commit it.
 - Teks bawaan klip (caption low-poly di y≈1300, Moon label kurz y≈1340) bentrok dengan subtitle (margin_v 560). Isi `lines` kosong/pendek di spec, atau hapus pakai `delogo`.
 - Ikon 👍💬↗🔔 untuk end card: `npm pack emoji-datasource-twitter` → PNG di img/twitter/64 (1f44d, 1f4ac, 2197-fe0f, 1f514). Container tidak punya font emoji.
 - 10 baris TTS = 423 credit. scipy perlu `pip install scipy` dulu.
+
+## Gimana Roket Dibangun? (Retro Space Poster, Remotion, format "Gimana X dibangun?", 74.4 s, 30 fps, 20 Des 2026)
+- Format: "Gimana X dibangun?" ep. 2 (panah api → gagal → Goddard 1926 → bertingkat → Saturn V → booster ditangkap menara). Gaya: Retro Space Poster (skill `retro-space-poster`), pertama kali. Kode tersimpan di `series/retro-poster/`.
+- Skill retro-space-poster dibuat untuk presenter asli + Remotion. Yang dipakai cuma kit-nya (kit.tsx: halftone, misreg, PaperFinish, Ink/Badge; rocket.tsx: Booster/Tower/Arms/SnapBurst/Smoke; widgets.tsx: Burst). Presenter, IG question card, `scenes.tsx`, globe, dump scripts dibuang; Raka digambar SVG (pose = 4 sudut lengan, mulut dari `voLevel`).
+- Remotion di container ini: `npm install` tanpa three/@react-three (~1 menit). Render pakai `--browser-executable=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`. 2.233 frame, 4 worker ≈ 4 menit. Still `--scale=0.5` ≈ 15 detik untuk 24 frame (`stills.sh`).
+- `@remotion/google-fonts` gagal (ERR_CERT_AUTHORITY_INVALID: browser tidak percaya CA proxy). Taruh TTF di `public/fonts` (raw.githubusercontent.com/google/fonts) dan muat dengan `FontFace` + `delayRender`.
+- Tanpa word timing dari Gemini: `build.py` bikin words.json dari porsi huruf per baris (angka diberi bobot ucapannya, mis. "1926" = 36 huruf). Cukup akurat buat `cue("kata")`. `cue()` membuang tanda baca: "pulang sendiri," dan "pulang sendiri:" dianggap sama → pakai `nth`.
+- Kuota `gemini-2.5-flash-preview-tts` habis → `gemini-3.8-flash-tts` dengan `--style ""` (tool batch sekarang mengirim naskah polos kalau style kosong). 1 request untuk 11 baris + 1 request ulang baris 9: STT dengar "raksasa" jadi "tersasar" dan "lengan menara" jadi "dengan menara" waktu dibaca cepat (21 huruf/dtk). Kalimatnya ditulis ulang ("booster setinggi 70 meter ditangkap menara"). Batas potong 10/11 meleset; dipotong manual di jeda terdekat.
+- Momen puncak ("Jepret!") yang jatuh di ujung baris cuma kelihatan 0,4 detik sebelum adegan ganti. Tambah jeda khusus setelah baris itu (`build.py`: +1,2 s setelah baris 9) biar tangkapannya sempat dinikmati.
+- Tabrakan yang ketemu di still: chip di bawah judul nempel ke baris judul kedua, stempel/badge kena tangan Raka (x < 360), panah terbang nembus judul (titik jalur harus x > 780 kalau y < 600), starburst numpuk ke chip. Tulisan "SUPER HEAVY" bawaan kit kepotong di 30 px → 25 px.
+- Audio: amix vo + bed peaknya 0 dBFS, loudnorm `linear=true` malah keluar +4,5 dBTP. Kompresor + `alimiter` (limit 0,5 di 192 kHz) dulu, baru loudnorm 2-pass → −14,0 LUFS, peak −2,9.
+- Tekstur kertas yang berubah tiap frame bikin render mentah 121 MB; x264 CRF 24 slow → 14,7 MB.
+- Situs sumber (NASA, Wikipedia, Britannica) diblokir proxy: fakta belum dibuka langsung, bilang ke owner sebelum posting.

@@ -19,9 +19,11 @@ L = [l.strip() for l in open(a.lines) if l.strip()]
 SR = 24000
 
 def tts(text):
-    body = {"contents": [{"parts": [{"text": f"Say in a {a.style} tone, in Indonesian, at a lively natural pace, "
-                                     f"reading EVERY paragraph of the script below to the very end without stopping, "
-                                     f"with a clear one-second pause between paragraphs:\n\n" + text}]}],
+    # --style "" = kirim naskah polos (gemini-3.8-flash-tts membacakan arahan apa pun)
+    prompt = (f"Say in a {a.style} tone, in Indonesian, at a lively natural pace, "
+              f"reading EVERY paragraph of the script below to the very end without stopping, "
+              f"with a clear one-second pause between paragraphs:\n\n" + text) if a.style else text
+    body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": a.voice}}}}}
     req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{a.model}:generateContent",
