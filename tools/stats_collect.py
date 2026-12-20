@@ -430,6 +430,28 @@ def main():
                 ups.append(f'🔥 {"TikTok " if plat == "tiktok" else ""}"{t[:70]}" tembus {reached:,} views!'.replace(',', '.'))
             seen[vid] = max(reached, seen.get(vid, 0))
     data['video_announced'] = seen
+
+    # connections that run out: TikTok refresh token (365 days), Instagram token (60 days, renewed by uploads).
+    # One app notification at 14 and at 3 days left; a renewed token (new expiry) starts over.
+    toks, warned = {}, dict(old.get('token_warned') or {})
+    for plat, path, key in (('tiktok', a.tt_token, 'refresh_expires_at'), ('instagram', a.ig_token, 'expires_at')):
+        exp = (load(path, None) or {}).get(key)
+        if not exp: continue
+        toks[plat] = {'expires_at': datetime.fromtimestamp(int(exp), timezone.utc).isoformat()}
+        left = (int(exp) - now.timestamp()) / 86400
+        w = warned.get(plat) or {}
+        if w.get('exp') != int(exp): w = {'exp': int(exp), 'at': []}
+        hit = [th for th in (14, 3) if left <= th and th not in w['at']]
+        if hit:   # one message even when both marks are passed at once
+            w['at'] += hit
+            label = {'tiktok': 'TikTok', 'instagram': 'Instagram'}[plat]
+            ups.append(f'⚠️ Sambungan {label} habis {max(0, round(left))} hari lagi: sambungkan ulang biar upload nggak gagal.'
+                       if left > 0 else f'❌ Sambungan {label} sudah habis: sambungkan ulang.')
+        warned[plat] = w
+    yt_err = (data['platforms'].get('youtube') or {}).get('error') or ''
+    if 'ditolak' in yt_err or 'sambungkan ulang' in yt_err.lower():
+        toks['youtube'] = {'broken': yt_err}
+    data['tokens'], data['token_warned'] = toks, warned
     if a.notify:
         with open(a.notify, 'w') as f:   # the workflow sends it as an app notification, else to Telegram (+ link)
             if ups and not first:

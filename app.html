@@ -68,6 +68,14 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .hero{background:linear-gradient(135deg,#ff8a1f,#e8502f);color:#fff;border:0}
   .hero .l{font-size:.95rem;opacity:.9} .hero .big{font-size:3rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
   .hero .s{font-size:.85rem;opacity:.9}
+  .hgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .hgrid div{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 8px;min-width:0}
+  .hgrid b{display:block;font-size:1.6rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hgrid span{font-size:.8rem;opacity:.95} .hgrid i{display:block;font-style:normal;font-size:.75rem;opacity:.9;margin-top:2px}
+  .wk{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+  .wk th{color:var(--mute);font-size:.75rem;font-weight:600;text-align:right;padding:4px} .wk th:first-child,.wk td:first-child{text-align:left}
+  .wk td{padding:9px 4px;border-top:1px solid var(--line);text-align:right;font-weight:700;white-space:nowrap} .wk td:first-child{white-space:normal;font-size:.88rem} .wk td:first-child{font-weight:600}
+  .wk .ch{font-size:.85rem;white-space:nowrap}
   .plat{display:flex;align-items:center;gap:12px;margin-bottom:12px}
   .plat img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--line)}
   .badge{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:1.1rem;flex:none}
@@ -157,7 +165,9 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 </div>
 
 <section id="s-home">
-  <div class="card hero"><div class="l">Total pengikut</div><div class="big" id="total">—</div><div class="s" id="totals"></div></div>
+  <div class="card hero"><div class="l">Pengikut per akun</div><div class="hgrid" id="hfol"></div></div>
+  <div id="tokwarn"></div>
+  <div class="card" id="week"></div>
   <div class="card" id="sum"></div>
   <div class="card" id="daily"></div>
   <div id="needfix"></div>
@@ -338,9 +348,9 @@ function spark(el, hist, key, color, label, days) {
 // ---- Ringkasan ----
 function renderHome(d) {
   const P = d.platforms || {}, posted = d.posted || [];
-  const parts = ['youtube', 'instagram', 'tiktok'].filter(k => P[k]?.followers != null);
-  $('total').textContent = parts.length ? fmt(parts.reduce((s, k) => s + P[k].followers, 0)) : '—';
-  $('totals').textContent = parts.map(k => `${PL[k].label} ${fmt(P[k].followers)}`).join(' · ') + (parts.length && P.tiktok?.followers == null ? ' (TikTok belum terbaca)' : '');
+  $('hfol').innerHTML = Object.keys(PL).map(k => { const f = P[k]?.followers, g = gainDays(d.history?.[k], 'f', 7);
+    return `<div><b>${fmt(f)}</b><span>${PL[k].label}</span><i>${f == null ? 'belum terbaca' : g == null ? '&nbsp;' : (g >= 0 ? '▲ +' : '▼ −') + fmt(Math.abs(g)) + ' / 7 hari'}</i></div>`; }).join('');
+  renderTokWarn(d); renderWeek(d);
   $('cards').innerHTML = Object.keys(PL).map(k => {
     const p = P[k] || {}, c = PL[k], h = d.history?.[k], mine = posted.filter(x => x.platform === k);
     const head = `<div class="plat">${p.avatar ? `<img src="${esc(safeUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=badge style=background:${c.color}>${c.short}</span>'">`
@@ -374,6 +384,72 @@ function renderHome(d) {
   });
   renderSum(d); renderDaily(d);
   renderToday();
+}
+
+
+// change of a history value over the last n days (null when there is no point that old)
+function gainDays(hist, key, n, back = 0) {
+  const h = (hist || []).filter(x => x[key] != null); if (!h.length) return null;
+  const day = i => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+  const at = d0 => { let v = null; for (const x of h) if (x.d <= d0) v = x[key]; return v; };
+  const a = at(day(back)), b = at(day(back + n));
+  return a == null || b == null || !h.some(x => x.d <= day(back + n)) ? null : a - b;
+}
+
+// ---- Ringkasan > connections that run out soon (TikTok 1 year, Instagram 60 days) or broke (YouTube) ----
+function renderTokWarn(d) {
+  const T = d.tokens || {}, items = [];
+  const page = {tiktok: 'tiktok-callback.html', instagram: 'instagram-callback.html', youtube: 'youtube-callback.html'};
+  for (const k of ['tiktok', 'instagram']) {
+    if (!T[k]?.expires_at) continue;
+    const left = Math.round((new Date(T[k].expires_at) - Date.now()) / 864e5);
+    if (left <= 14) items.push([k, left > 0 ? `Sambungan ${PL[k].label} habis ${left} hari lagi` : `Sambungan ${PL[k].label} sudah habis`]);
+  }
+  if (T.youtube?.broken) items.push(['youtube', 'Sambungan YouTube putus']);
+  $('tokwarn').innerHTML = items.map(([k, t]) => `<div class="card msg err" style="margin-top:0">⚠️ <b>${esc(t)}</b>: upload ke ${PL[k].label} bisa gagal.
+    <a class="btn" href="${page[k]}">🔗 Sambungkan ulang ${PL[k].label}</a></div>`).join('');
+}
+
+// ---- Ringkasan > this week vs last week ----
+function renderWeek(d) {
+  const P = d.platforms || {}, H = d.history || {}, rows = [];
+  const daily = P.youtube?.daily || [];
+  const wsum = (key, from, to) => daily.slice(from, to).reduce((a, r) => a + (r[key] || 0), 0);
+  if (daily.length >= 14) {
+    const n = daily.length;
+    rows.push(['👁 Views YT', wsum('v', n - 7), wsum('v', n - 14, n - 7), fmt]);
+    if (daily.some(r => r.w != null)) rows.push(['⏱ Jam tonton YT', wsum('w', n - 7), wsum('w', n - 14, n - 7), v => fmtH(Math.round(v * 10) / 10)]);
+    if (daily.some(r => r.s != null)) rows.push(['↗ Dibagikan YT', wsum('s', n - 7), wsum('s', n - 14, n - 7), fmt]);
+  } else {
+    const a = gainDays(H.youtube, 'v', 7), b = gainDays(H.youtube, 'v', 7, 7);
+    if (a != null && b != null) rows.push(['👁 Views YT', a, b, fmt]);
+  }
+  for (const k of ['youtube', 'instagram', 'tiktok']) {
+    const a = gainDays(H[k], 'f', 7), b = gainDays(H[k], 'f', 7, 7);
+    if (a != null && b != null) rows.push([`👥 ${PL[k].fl} ${PL[k].short}`, a, b, fmt]);
+  }
+  const ch = (a, b) => { if (!b) return a > 0 ? '<span class="ch up">▲ baru</span>' : '<span class="ch mute">—</span>';
+    const p = Math.round((a - b) / Math.abs(b) * 100);
+    return `<span class="ch ${p > 0 ? 'up' : p < 0 ? 'down' : 'mute'}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}%</span>`; };
+  $('week').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📅 Minggu ini vs minggu lalu</div><div class="mute small">👥 = pengikut baru selama 7 hari.</div>` + (rows.length
+    ? `<table class="wk"><tr><th></th><th>7 hari ini</th><th>7 hari lalu</th><th></th></tr>${rows.map(([l, a, b, f]) =>
+        `<tr><td>${l}</td><td>${f(a)}</td><td class="mute">${f(b)}</td><td>${ch(a, b)}</td></tr>`).join('')}</table>`
+    : '<div class="mute small" style="margin-top:6px">Muncul setelah ada data 2 minggu (angkanya dicatat tiap hari).</div>');
+}
+
+// ---- Video > Terbaik: which WIB upload hour got the most views (YouTube, videos older than 2 days) ----
+function bestHours() {
+  const vids = (DATA.platforms?.youtube?.recent || []).filter(r => r.views != null && r.at && Date.now() - new Date(r.at) > 2 * 864e5);
+  if (vids.length < 4) return `<h2>⏰ Jam upload terbaik</h2><div class="card mute small">Muncul setelah ada minimal 4 video YouTube yang umurnya lewat 2 hari.</div>`;
+  const by = {};
+  for (const r of vids) { const h = +new Date(r.at).toLocaleString('en-GB', {hour: '2-digit', hour12: false, timeZone: 'Asia/Jakarta'}) % 24; (by[h] ||= []).push(r.views); }
+  const rows = Object.entries(by).map(([h, v]) => [+h, Math.round(v.reduce((a, b) => a + b, 0) / v.length), v.length]).sort((a, b) => b[1] - a[1]);
+  const max = rows[0][1] || 1, hh = h => String(h).padStart(2, '0') + '.00–' + String((h + 1) % 24).padStart(2, '0') + '.00';
+  return `<h2>⏰ Jam upload terbaik</h2><div class="card">${rows.slice(0, 6).map(([h, avg, n]) => `<div class="barrow">
+      <div class="lb"><span>${hh(h)} WIB</span><b>${fmt(avg)} views <span class="mute small">(${n} video)</span></b></div>
+      <div class="bar"><i style="width:${Math.max(3, avg / max * 100).toFixed(0)}%;background:var(--yt)"></i></div></div>`).join('')}
+    <div class="mute small">Rata-rata views video YouTube menurut jam upload (${vids.length} video). Makin banyak video, makin bisa dipercaya.</div>
+    ${rows[0][2] >= 2 ? `<div class="goodl">💡 Jam paling rame: <b>${hh(rows[0][0])} WIB</b>. Coba taruh jadwal antrean di jam ini (tab Upload).</div>` : ''}</div>`;
 }
 
 // ---- Ringkasan > views & shares per account, as bars (no grand total: the owner wants each account on its own) ----
@@ -505,6 +581,7 @@ function renderBest() {
         isi "format" di post.json biar pasti.</div>
       ${rows[0][2] >= 2 ? `<div class="goodl">💡 Paling laku sekarang: <b>${esc(rows[0][0])}</b>. Coba bikin lagi, tapi jangan dua kali berturut-turut.</div>` : ''}</div>`;
   }
+  html += bestHours();
   $('vids').innerHTML = html;
 }
 
@@ -974,6 +1051,17 @@ const EN_PHRASES = [
   ['Instagram belum disambungkan', 'Instagram not connected'],
   ['angka dari', 'numbers from'],
   ['muncul setelah ada data 2 hari', 'appears after 2 days of data'],
+  ['Muncul setelah ada minimal 4 video YouTube yang umurnya lewat 2 hari.', 'Appears once there are at least 4 YouTube videos older than 2 days.'],
+  ['Rata-rata views video YouTube menurut jam upload', 'Average YouTube views by upload hour'],
+  ['Makin banyak video, makin bisa dipercaya.', 'The more videos, the more reliable.'],
+  ['Coba taruh jadwal antrean di jam ini (tab Upload).', 'Try scheduling the queue at this hour (Upload tab).'],
+  ['Muncul setelah ada data 2 minggu (angkanya dicatat tiap hari).', 'Appears after 2 weeks of data (numbers are saved daily).'],
+  ['upload ke', 'uploads to'], [' bisa gagal.', ' may fail.'],
+  ['Sambungkan ulang', 'Reconnect'], ['sudah habis', 'has expired'], ['habis', 'expires in'], ['hari lagi', 'days'],
+  ['Sambungan', 'Connection to'], ['putus', 'is broken'],
+  ['Jam upload terbaik', 'Best upload hours'], ['Jam paling rame', 'Busiest hour'],
+  ['Minggu ini vs minggu lalu', 'This week vs last week'], ['pengikut baru selama 7 hari.', 'new followers in 7 days.'], ['7 hari ini', 'last 7 days'], ['7 hari lalu', 'previous 7 days'],
+  ['Pengikut per akun', 'Followers per account'], ['Subscriber baru', 'New subscribers'], ['Followers baru', 'New followers'], ['▲ baru', '▲ new'], ['/ 7 hari', '/ 7 days'],
   ['Pengaturan ini cuma disimpan di HP/browser ini.', 'These settings are kept on this phone/browser only.'],
   ['Otomatis = ikut mode terang/gelap HP.', 'Auto = follows the phone\'s light/dark mode.'],
   ['Bahasa tulisan di app ini. Judul video & komentar tetap aslinya.', 'Language of the app text. Video titles & comments stay as they are.'],
