@@ -134,9 +134,12 @@ def cmd_send(a):
         title = ((post.get('youtube') or {}).get('title') or a.video)[:1024]
         tg.call('sendVideo', {'chat_id': chat, 'supports_streaming': 'true', 'caption': title, **tg.probe(a.video_file)},
                 {'video': a.video_file}, timeout=600)
-    tg.call('sendMessage', {'chat_id': chat, 'text': report[:4000], 'disable_web_page_preview': True})
+    # The upload report (links, failures) lives in the app (app.html, Upload); Telegram only gets it with TG_REPORT=on.
+    if os.environ.get('TG_REPORT', '').lower() == 'on':
+        tg.call('sendMessage', {'chat_id': chat, 'text': report[:4000], 'disable_web_page_preview': True})
     # A TikTok draft still needs its caption: send it alone, easy to copy into TikTok.
     if 'tiktok' in drafts and cap:
+        tg.call('sendMessage', {'chat_id': chat, 'text': '📥 TikTok masuk DRAF: buka notifikasi TikTok, tempel caption ini, lalu Posting'})
         tg.call('sendMessage', {'chat_id': chat, 'text': cap[:4000], 'disable_web_page_preview': True})
     # Pinning a comment has no API on these platforms: send each pin text as its own message, easy to copy.
     if pins:

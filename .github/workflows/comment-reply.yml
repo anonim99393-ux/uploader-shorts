@@ -1,6 +1,6 @@
 name: Auto-balas komentar
-# Every hour: reply to new comments on YouTube and Instagram (replies written by Gemini), then send the owner a
-# Telegram summary of what was answered. TikTok has no comment API for apps like this one, so it is not covered.
+# Every hour: reply to new comments on YouTube and Instagram (replies written by Gemini), then an app notification
+# with what was answered (the app shows it too); a Telegram summary only with repo variable COMMENT_TG = on. TikTok has no comment API for apps like this one, so it is not covered.
 # Secrets: GEMINI_API_KEY (Google AI Studio key), plus the ones the YouTube / Instagram / Telegram workflows use.
 # Turn it off without code: repo variable COMMENT_REPLY = off.
 on:
@@ -34,6 +34,7 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
+      COMMENT_TG: ${{ vars.COMMENT_TG }}
       DRY: ${{ inputs.dry_run && '1' || '' }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -61,7 +62,7 @@ jobs:
           cd "$RUNNER_TEMP"
           python3 "$GITHUB_WORKSPACE/tools/comment_reply.py" --yt-token yt.json --ig-token ig.json \
             --log replied.json --report report.txt | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Summary (app notification, else Telegram)
+      - name: Summary (app notification; Telegram only with repo variable COMMENT_TG = on)
         if: always()
         run: |
           cd "$RUNNER_TEMP"
@@ -78,6 +79,8 @@ jobs:
           title = lines[0] + (' ⚠️' if errs else '')
           if push.notify(title, body, 'app.html#komen', 'comments'):
               sys.exit(0)
+          if os.environ.get('COMMENT_TG', '').lower() != 'on':
+              sys.exit(0)   # owner: what the app shows does not go to Telegram
           import telegram_send as tg
           m = re.search(r'-?\d{5,}', os.environ.get('TELEGRAM_CHAT_ID', ''))
           chat = m.group(0) if m else (open('chat.txt').read().strip() if os.path.exists('chat.txt') else '')
