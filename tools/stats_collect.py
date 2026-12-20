@@ -9,11 +9,13 @@ views, likes and comments, and any error in plain Indonesian. Also keeps a daily
 (last 120 days) so the page can draw a trend, the upload log (posted.json) and how many comments were auto-answered.
 Writes --notify (a Telegram message) when YouTube subscribers or Instagram followers pass the highest count already
 announced, with a line for milestones (10, 25, 50, 100, ...).
-Read-only: it posts nothing and does not refresh or save any token (the posting workflows own those).
-TikTok: the app only has the user.info.basic permission, so TikTok numbers are not read; the page shows the upload log.
-Env: YT_CLIENT_ID, YT_CLIENT_SECRET (for the YouTube refresh token).
+Read-only: it posts nothing. It saves no token, except the TikTok one: when its 24-hour access token has run out
+(no upload for a day), it is refreshed here and written back to --tt-token so the workflow can store it again.
+TikTok: needs the scopes user.info.stats (followers, likes, video count) and video.list (views per video); with an
+older connection (upload scopes only) the page shows the upload log and a note to reconnect TikTok.
+Env: YT_CLIENT_ID, YT_CLIENT_SECRET (YouTube refresh token); TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET (TikTok refresh).
 """
-import argparse, json, os, re, sys, urllib.parse
+import argparse, json, os, re, sys, time, urllib.parse
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -118,6 +120,91 @@ def instagram(token_file):
     return out
 
 
+# ---------- TikTok ----------
+
+TT = os.environ.get('TIKTOK_API_BASE', 'https://open.tiktokapis.com')   # override only for local tests
+TT_FIELDS = {   # user/info fields each scope unlocks; only fields of granted scopes are asked for
+    'user.info.basic': ['open_id', 'avatar_url', 'display_name'],
+    'user.info.profile': ['username', 'profile_deep_link'],
+    'user.info.stats': ['follower_count', 'following_count', 'likes_count', 'video_count'],
+}
+TT_RECENT = 20
+TT_RECONNECT = ('Sambungkan ulang TikTok (halaman tiktok-callback) biar izin baca angka ikut: '
+                'user.info.profile, user.info.stats, video.list.')
+
+
+def tt_access(token_file):
+    """The stored access token while it is still valid (uploads refresh it); else refresh it here and save it back."""
+    tok = load(token_file, None)
+    if not tok or not tok.get('refresh_token'):
+        return None, None
+    if (tok.get('access_expires_at') or 0) > time.time() + 300:
+        return tok['access_token'], tok
+    key, secret = os.environ.get('TIKTOK_CLIENT_KEY', '').strip(), os.environ.get('TIKTOK_CLIENT_SECRET', '').strip()
+    if not key or not secret:
+        raise Fail('token TikTok kedaluwarsa dan secret TIKTOK_CLIENT_KEY/SECRET tidak ada di workflow')
+    if tok.get('refresh_expires_at') and tok['refresh_expires_at'] < time.time():
+        raise Fail('izin TikTok habis (sudah setahun): sambungkan ulang TikTok')
+    body = urllib.parse.urlencode({'client_key': key, 'client_secret': secret, 'grant_type': 'refresh_token',
+                                   'refresh_token': tok['refresh_token']}).encode()
+    st, j = http(TT + '/v2/oauth/token/', body, {'Content-Type': 'application/x-www-form-urlencoded'}, method='POST')
+    if st != 200 or not j.get('access_token'):
+        raise Fail(f'refresh token TikTok gagal (HTTP {st}): {j.get("error_description") or err_text(j)}')
+    if os.environ.get('GITHUB_ACTIONS'):
+        print('::add-mask::' + j['access_token']); print('::add-mask::' + j['refresh_token'])
+    now = int(time.time())
+    tok.update({'access_token': j['access_token'], 'refresh_token': j.get('refresh_token') or tok['refresh_token'],
+                'scope': j.get('scope') or tok.get('scope'), 'access_expires_at': now + int(j.get('expires_in', 0)),
+                'refresh_expires_at': now + int(j.get('refresh_expires_in', 0)) if j.get('refresh_expires_in') else tok.get('refresh_expires_at')})
+    fd = os.open(token_file, os.O_WRONLY | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f: json.dump(tok, f)
+    print('tiktok: access token refreshed (saved back)')
+    return tok['access_token'], tok
+
+
+def tiktok(token_file):
+    access, tok = tt_access(token_file)
+    if not access:
+        return {'error': 'TikTok belum disambungkan'}
+    scopes = set((tok.get('scope') or '').replace(' ', ',').split(','))
+    auth = {'Authorization': 'Bearer ' + access}
+
+    def check(st, j, what):
+        e = j.get('error') if isinstance(j.get('error'), dict) else {}
+        if st != 200 or e.get('code') not in (None, '', 'ok'):
+            if e.get('code') == 'access_token_invalid': raise Fail('token TikTok tidak berlaku: sambungkan ulang TikTok')
+            if e.get('code') == 'scope_not_authorized': raise Fail('izin TikTok kurang. ' + TT_RECONNECT)
+            raise Fail(f'TikTok {what} HTTP {st}: {e.get("code") or ""} {e.get("message") or err_text(j)}'.strip())
+        return j.get('data') or {}
+
+    fields = [f for sc, fs in TT_FIELDS.items() if sc in scopes or sc == 'user.info.basic' for f in fs]
+    u = check(*http(TT + '/v2/user/info/?fields=' + ','.join(fields), headers=auth), 'user/info').get('user') or {}
+    handle = u.get('username') or os.environ.get('TIKTOK_HANDLE', '').strip().lstrip('@')
+    out = {'name': '@' + handle if handle else (u.get('display_name') or 'TikTok'),
+           'url': u.get('profile_deep_link') or (f'https://www.tiktok.com/@{handle}' if handle else 'https://www.tiktok.com/'),
+           'avatar': u.get('avatar_url'), 'followers': num(u.get('follower_count')), 'likes': num(u.get('likes_count')),
+           'posts': num(u.get('video_count')), 'views': None, 'recent': []}
+    if 'video.list' in scopes:
+        vf = 'id,title,video_description,create_time,cover_image_url,share_url,view_count,like_count,comment_count,share_count'
+        d = check(*http(TT + '/v2/video/list/?fields=' + vf, {'max_count': TT_RECENT}, auth, method='POST'), 'video/list')
+        for v in d.get('videos') or []:
+            t = ' '.join((v.get('title') or v.get('video_description') or '').split())
+            at = datetime.fromtimestamp(int(v['create_time']), timezone.utc).isoformat() if v.get('create_time') else None
+            out['recent'].append({'title': t[:90] + ('…' if len(t) > 90 else ''), 'id': v.get('id'),
+                                  'url': v.get('share_url') or (f'https://www.tiktok.com/@{handle}/video/{v.get("id")}' if handle else None),
+                                  'thumb': v.get('cover_image_url'), 'at': at, 'views': num(v.get('view_count')),
+                                  'likes': num(v.get('like_count')), 'comments': num(v.get('comment_count')),
+                                  'shares': num(v.get('share_count'))})
+        out['recent'].sort(key=lambda r: r['at'] or '', reverse=True)
+        if out['recent']:   # TikTok has no channel total: the sum over the listed videos
+            out['views'] = sum(r['views'] or 0 for r in out['recent'])
+            out['views_partial'] = bool(d.get('has_more'))
+    missing = [s for s in ('user.info.stats', 'video.list') if s not in scopes]
+    if missing:
+        out['note'] = TT_RECONNECT
+    return out
+
+
 # ---------- video format (for the app's "best videos" list) ----------
 
 # One list of format names for the whole app. ROTATION = the formats CLAUDE.md rotates; the others are what older
@@ -173,11 +260,11 @@ def tag_formats(platforms, posted):
     """Give each YouTube / Instagram video a format: from the upload log when post.json named one, else a guess."""
     by_link = {}
     for x in posted:
-        m = re.search(r'(?:shorts/|watch\?v=|youtu\.be/|/reel/|/p/)([\w-]+)', x.get('link') or '')
+        m = re.search(r'(?:shorts/|watch\?v=|youtu\.be/|/reel/|/p/|/video/)([\w-]+)', x.get('link') or '')
         if m and x.get('format'): by_link[m.group(1)] = normalize_format(x['format'])
-    for name in ('youtube', 'instagram'):
+    for name in ('youtube', 'instagram', 'tiktok'):
         for r in (platforms.get(name) or {}).get('recent') or []:
-            m = re.search(r'(?:shorts/|/reel/|/p/)([\w-]+)', r.get('url') or '')
+            m = re.search(r'(?:shorts/|/reel/|/p/|/video/)([\w-]+)', r.get('url') or '')
             known = by_link.get(m.group(1)) if m else None
             r['format'], r['format_guess'] = (known, False) if known else (guess_format(r.get('title')), True)
 
@@ -186,7 +273,7 @@ def tag_formats(platforms, posted):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--yt-token'); ap.add_argument('--ig-token')
+    ap.add_argument('--yt-token'); ap.add_argument('--ig-token'); ap.add_argument('--tt-token')
     ap.add_argument('--posted'); ap.add_argument('--replied')
     ap.add_argument('--old'); ap.add_argument('--out', required=True)
     ap.add_argument('--notify', help='write a Telegram message here when followers went up')
@@ -195,7 +282,7 @@ def main():
     now = datetime.now(timezone.utc).replace(microsecond=0)
     old = load(a.old, {})
     data = {'updated_at': now.isoformat(), 'platforms': {}}
-    for name, fn, tok in (('youtube', youtube, a.yt_token), ('instagram', instagram, a.ig_token)):
+    for name, fn, tok in (('youtube', youtube, a.yt_token), ('instagram', instagram, a.ig_token), ('tiktok', tiktok, a.tt_token)):
         try:
             data['platforms'][name] = fn(tok)
         except Fail as e:
@@ -205,19 +292,24 @@ def main():
         p = data['platforms'][name]
         if p.get('error'):   # keep the last good numbers so the page still shows something
             prev = (old.get('platforms') or {}).get(name) or {}
-            for k in ('name', 'handle', 'url', 'avatar', 'followers', 'views', 'posts', 'recent'):
+            for k in ('name', 'handle', 'url', 'avatar', 'followers', 'views', 'posts', 'likes', 'recent'):
                 if k in prev and k not in p: p[k] = prev[k]
             p['stale_since'] = prev.get('stale_since') or old.get('updated_at')
         print(f'{name}: ' + (p['error'] if p.get('error') else f'followers {p.get("followers")}, posts {p.get("posts")}'))
     posted = load(a.posted, [])
     posted = posted if isinstance(posted, list) else []
-    handle = os.environ.get('TIKTOK_HANDLE', '').strip().lstrip('@')
-    for x in posted:   # else take it from an upload link such as https://www.tiktok.com/@name/...
-        m = re.search(r'tiktok\.com/@([\w.]+)', x.get('link') or '')
-        if not handle and m: handle = m.group(1)
-    data['platforms']['tiktok'] = {'name': '@' + handle if handle else 'TikTok',
-                                   'url': f'https://www.tiktok.com/@{handle}' if handle else 'https://www.tiktok.com/',
-                                   'note': 'Angka TikTok belum bisa dibaca (izin app cuma upload). Daftar video dari catatan upload.'}
+    tt = data['platforms']['tiktok']
+    if tt.get('followers') is None and not tt.get('recent'):   # not readable (yet): fall back to the upload log
+        handle = os.environ.get('TIKTOK_HANDLE', '').strip().lstrip('@')
+        for x in posted:   # else take it from an upload link such as https://www.tiktok.com/@name/...
+            m = re.search(r'tiktok\.com/@([\w.]+)', x.get('link') or '')
+            if not handle and m: handle = m.group(1)
+        tt.setdefault('name', '@' + handle if handle else 'TikTok')
+        tt.setdefault('url', f'https://www.tiktok.com/@{handle}' if handle else 'https://www.tiktok.com/')
+        if not tt.get('error') and not tt.get('note'):
+            tt['note'] = 'Angka TikTok belum terbaca. Daftar video dari catatan upload.'
+        if tt.get('error') == 'TikTok belum disambungkan':
+            tt.pop('error'); tt.pop('stale_since', None); tt['note'] = 'TikTok belum disambungkan. Daftar video dari catatan upload.'
 
     # daily history: one point per day per platform, the last value of that day wins
     hist = old.get('history') or {}
@@ -235,7 +327,7 @@ def main():
     best = dict(old.get('announced') or {})
     first = not best
     ups = []
-    for name, label in (('youtube', 'Subscriber YouTube'), ('instagram', 'Followers Instagram')):
+    for name, label in (('youtube', 'Subscriber YouTube'), ('instagram', 'Followers Instagram'), ('tiktok', 'Followers TikTok')):
         p = data['platforms'].get(name) or {}
         now_n = p.get('followers')
         if p.get('error') or now_n is None:
@@ -254,16 +346,18 @@ def main():
     # first time (or the first run) only records where it stands, so old videos do not all ring at once
     seen = dict(old.get('video_announced') or {})
     first_v = 'video_announced' not in old
-    yt = data['platforms'].get('youtube') or {}
-    if not yt.get('error'):
-        for r in yt.get('recent') or []:
-            m = re.search(r'shorts/([\w-]+)', r.get('url') or '')
+    for plat, rx, key in (('youtube', r'shorts/([\w-]+)', '{}'), ('tiktok', r'/video/(\d+)', 'tt:{}')):
+        p = data['platforms'].get(plat) or {}
+        if p.get('error'): continue
+        for r in p.get('recent') or []:
+            m = re.search(rx, r.get('url') or '')
             if not m or r.get('views') is None: continue
-            vid, views = m.group(1), r['views']
+            vid, views = key.format(m.group(1)), r['views']
             reached = max([x for x in VIEW_MILESTONES if x <= views], default=0)
             if not first_v and vid in seen and reached > seen[vid]:
-                t = re.sub(r'\s*#shorts\b', '', r.get('title') or '', flags=re.I).strip()
-                ups.append(f'🔥 "{t[:70]}" tembus {reached:,} views!'.replace(',', '.'))
+                t = re.sub(r'\s*#\w+', '', r.get('title') or '').strip() if plat == 'tiktok' else \
+                    re.sub(r'\s*#shorts\b', '', r.get('title') or '', flags=re.I).strip()
+                ups.append(f'🔥 {"TikTok " if plat == "tiktok" else ""}"{t[:70]}" tembus {reached:,} views!'.replace(',', '.'))
             seen[vid] = max(reached, seen.get(vid, 0))
     data['video_announced'] = seen
     if a.notify:

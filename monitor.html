@@ -102,7 +102,7 @@ let SHA = null, busy = false;
 const PL = {
   youtube:   {label:'YouTube',   color:'#e5484d', fl:'Subscriber', vl:'Total views', pl:'Video'},
   instagram: {label:'Instagram', color:'#c2298a', fl:'Followers',  vl:'Total views', pl:'Post'},
-  tiktok:    {label:'TikTok',    color:'#0f9ba8', fl:'Followers',  vl:'Total views', pl:'Video'},
+  tiktok:    {label:'TikTok',    color:'#0f9ba8', fl:'Followers',  vl:'Views video terbaru', pl:'Video'},
 };
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard']];
 const $ = id => document.getElementById(id);
@@ -156,7 +156,7 @@ function cards(d) {
   $('cards').innerHTML = Object.keys(PL).map(k => {
     const p = d.platforms?.[k] || {}, c = PL[k], h = d.history?.[k];
     const count = posted.filter(x => x.platform === k).length;
-    const tiles = k === 'tiktok'
+    const tiles = k === 'tiktok' && p.followers == null   // TikTok numbers not readable (old connection): upload log
       ? `<div class="tile"><div class="v">${count}</div><div class="l">Upload tercatat</div></div>
          <div class="tile"><div class="v" style="font-size:17px;line-height:32px">${esc(ago(posted.find(x => x.platform === k)?.at) || '—')}</div><div class="l">Upload terakhir</div></div><div></div>`
       : `<div class="tile"><div class="v">${fmt(p.followers)}</div><div class="l">${c.fl}</div>${delta(h, 'f')}</div>
@@ -169,10 +169,10 @@ function cards(d) {
       <div class="tiles">${tiles}</div>
       ${p.error ? `<div class="err">⚠️ ${esc(p.error)}${p.stale_since ? ` — angka di atas dari ${esc(tgl(p.stale_since))}` : ''}</div>` : ''}
       ${p.note ? `<div class="note">ℹ️ ${esc(p.note)}</div>` : ''}
-      ${k !== 'tiktok' ? `<div class="spark" id="sp-${k}"></div>` : ''}
+      ${k !== 'tiktok' || p.followers != null ? `<div class="spark" id="sp-${k}"></div>` : ''}
     </div>`;
   }).join('');
-  for (const k of ['youtube', 'instagram']) { const el = $('sp-' + k); if (el) spark(el, d.history?.[k], 'f', PL[k].color, PL[k].fl); }
+  for (const k of ['youtube', 'instagram', 'tiktok']) { const el = $('sp-' + k); if (el) spark(el, d.history?.[k], 'f', PL[k].color, PL[k].fl); }
 }
 
 function recent() {
@@ -180,7 +180,7 @@ function recent() {
   $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { TAB = b.dataset.k; recent(); });
   const p = DATA.platforms?.[TAB] || {};
   let rows = p.recent || [];
-  if (TAB === 'tiktok') rows = (DATA.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video, url: x.link, at: x.at}));
+  if (TAB === 'tiktok' && !rows.length) rows = (DATA.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video, url: x.link, at: x.at}));
   if (!rows.length) { $('recent').innerHTML = `<tr><td class="mute">Belum ada data${p.error ? ': ' + esc(p.error) : ''}.</td></tr>`; return; }
   const hasViews = rows.some(r => r.views != null), hasEng = rows.some(r => r.likes != null);
   $('recent').innerHTML = `<tr><th></th><th>Judul</th><th>Diunggah</th>${hasViews ? '<th class="n">Views</th>' : ''}${hasEng ? '<th class="n">Like</th><th class="n">Komen</th>' : ''}</tr>` +

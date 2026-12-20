@@ -301,29 +301,33 @@ function spark(el, hist, key, color, label, days) {
 // ---- Ringkasan ----
 function renderHome(d) {
   const P = d.platforms || {}, posted = d.posted || [];
-  const parts = ['youtube', 'instagram'].filter(k => P[k]?.followers != null);
+  const parts = ['youtube', 'instagram', 'tiktok'].filter(k => P[k]?.followers != null);
   $('total').textContent = parts.length ? fmt(parts.reduce((s, k) => s + P[k].followers, 0)) : '—';
-  $('totals').textContent = parts.map(k => `${PL[k].label} ${fmt(P[k].followers)}`).join(' · ') + (parts.length ? ' (TikTok belum terbaca)' : '');
+  $('totals').textContent = parts.map(k => `${PL[k].label} ${fmt(P[k].followers)}`).join(' · ') + (parts.length && P.tiktok?.followers == null ? ' (TikTok belum terbaca)' : '');
   $('cards').innerHTML = Object.keys(PL).map(k => {
     const p = P[k] || {}, c = PL[k], h = d.history?.[k], mine = posted.filter(x => x.platform === k);
     const head = `<div class="plat">${p.avatar ? `<img src="${esc(safeUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=badge style=background:${c.color}>${c.short}</span>'">`
         : `<span class="badge" style="background:${c.color}">${c.short}</span>`}
       <div style="min-width:0"><div class="p">${c.label}</div><a class="n" ${ext(p.url)}>${esc(p.name || c.label)}</a></div></div>`;
-    const body = k === 'tiktok'
+    const ttOld = k === 'tiktok' && p.followers == null;   // TikTok numbers not readable (old connection): upload log
+    const vl = k === 'tiktok' ? `Views ${(p.recent || []).length} video terbaru` : 'Total views';
+    const body = ttOld
       ? `<div class="main">${mine.length}</div><div class="mainl">Video diupload lewat uploader</div>
          <div class="row2"><div class="mini"><div class="v">${esc(ago(mine[0]?.at) || '—')}</div><div class="l">Upload terakhir</div></div>
          <a class="mini" ${ext(p.url)} style="text-decoration:none"><div class="v">Buka ↗</div><div class="l">Profil TikTok</div></a></div>`
       : `<div class="main">${fmt(p.followers)}</div><div class="mainl">${c.fl}</div>${delta(h, 'f')}
-         <div class="row2"><div class="mini"><div class="v">${p.views != null ? fmt(p.views) : mine.length}</div><div class="l">${p.views != null ? 'Total views' : 'Upload tercatat'}</div></div>
-         <div class="mini"><div class="v">${fmt(p.posts)}</div><div class="l">${c.pl}</div></div></div>`;
+         <div class="row2"><div class="mini"><div class="v">${p.views != null ? fmt(p.views) : mine.length}</div><div class="l">${p.views != null ? vl : 'Upload tercatat'}</div></div>
+         <div class="mini"><div class="v">${fmt(p.posts)}</div><div class="l">${c.pl}</div></div></div>
+         ${p.likes != null ? `<div class="row2"><div class="mini"><div class="v">${fmt(p.likes)}</div><div class="l">Total likes</div></div>
+         <a class="mini" ${ext(p.url)} style="text-decoration:none"><div class="v">Buka ↗</div><div class="l">Profil</div></a></div>` : ''}`;
     return `<div class="card">${head}${body}
       ${p.error ? `<div class="msg err">⚠️ ${esc(p.error)}${p.stale_since ? ` — angka dari ${esc(tgl(p.stale_since))}` : ''}</div>` : ''}
       ${p.note ? `<div class="msg note">ℹ️ ${esc(p.note)}</div>` : ''}
-      ${k !== 'tiktok' ? `<div class="rng" data-k="${k}">${[[7,'7 hari'],[30,'30 hari'],[0,'Semua']].map(([n, t]) =>
+      ${!ttOld ? `<div class="rng" data-k="${k}">${[[7,'7 hari'],[30,'30 hari'],[0,'Semua']].map(([n, t]) =>
           `<button data-n="${n}" class="${RANGE[k] === n ? 'on' : ''}">${t}</button>`).join('')}</div><div class="spark" id="sp-${k}"></div>` : ''}</div>`;
   }).join('');
   const draw = k => { const el = $('sp-' + k); if (el) spark(el, d.history?.[k], 'f', PL[k].color, PL[k].fl, RANGE[k]); };
-  ['youtube', 'instagram'].forEach(draw);
+  ['youtube', 'instagram', 'tiktok'].forEach(draw);
   $('cards').querySelectorAll('.rng').forEach(g => g.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     RANGE[g.dataset.k] = +b.dataset.n; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(g.dataset.k);
@@ -340,7 +344,7 @@ function renderVideo() {
   if (VTAB === 'best') return renderBest();
   const p = DATA.platforms?.[VTAB] || {};
   let rows = p.recent || [];
-  if (VTAB === 'tiktok') rows = (DATA.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
+  if (VTAB === 'tiktok' && !rows.length) rows = (DATA.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
   if (!rows.length) { $('vids').innerHTML = `<div class="empty">Belum ada video${p.error ? '<br>' + esc(p.error) : ''}.</div>`; return; }
   $('vids').innerHTML = rows.map(r => `<a class="card vid" ${ext(r.url)}>
       ${r.thumb ? `<img src="${esc(safeUrl(r.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph></div>'">` : '<div class="ph"></div>'}

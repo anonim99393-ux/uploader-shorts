@@ -17,7 +17,7 @@ import argparse, json, os, secrets, sys, time, urllib.error, urllib.parse, urlli
 
 API = os.environ.get('TIKTOK_API_BASE', 'https://open.tiktokapis.com')   # override only for local tests
 AUTH = 'https://www.tiktok.com/v2/auth/authorize/'
-SCOPES = 'user.info.basic,video.upload,video.publish'
+SCOPES = 'user.info.basic,user.info.profile,user.info.stats,video.list,video.upload,video.publish'   # read scopes: app GP stats
 MB = 1024 * 1024
 
 
@@ -122,6 +122,8 @@ def cmd_connect(a):
     print(f'connected. scopes: {tok["scope"]}')
     if 'video.upload' not in (tok['scope'] or ''): die('the video.upload scope was not granted')
     if 'video.publish' not in (tok['scope'] or ''): print('note: video.publish not granted - direct posting will not work, drafts will')
+    miss = [s for s in ('user.info.stats', 'video.list') if s not in (tok['scope'] or '')]
+    if miss: print('note: not granted: ' + ', '.join(miss) + ' - the app GP cannot show TikTok followers/views (add them to the TikTok app, then connect again)')
 
 
 def chunks_for(size):
