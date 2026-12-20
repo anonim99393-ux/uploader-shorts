@@ -21,7 +21,7 @@ def parse():
     if len(argv) == 4 and not any(x.startswith('--') for x in argv):   # old form: voice style text out
         voice, style, text, out = argv
         return argparse.Namespace(voice=voice, style=style, text=text, out=out,
-                                  model=os.environ.get('GEMINI_TTS_MODEL', 'gemini-3.8-flash-tts'))
+                                  model=os.environ.get('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts'))
     ap = argparse.ArgumentParser()
     ap.add_argument('text'); ap.add_argument('out')
     ap.add_argument('--voice', default='Puck')

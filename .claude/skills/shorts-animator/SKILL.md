@@ -1,6 +1,6 @@
 ---
 name: shorts-animator
-description: Produce a finished, upload-ready YouTube Short / TikTok / Reels video (vertical 9:16, 1080x1920) from a brief or a one-line idea, the low-cost way — animation made in code with the Lemo-Opuscar style library (99 styles to choose from), narration via ElevenLabs text-to-speech, speech-to-text check, music, SFX and big subtitles — then verified and handed over with a YouTube title, description and tags. Use this whenever the user asks to make, produce or render a Short, Reel, TikTok, "video pendek", "video shorts", animated explainer or skit, science/space fact video, pastes a storyboard/scene-by-scene script with narration, or says things like "bikinin shorts soal X" — even when they don't name tools or say "animation". Not for editing or trimming a video file the user already has.
+description: Produce a finished, upload-ready YouTube Short / TikTok / Reels video (vertical 9:16, 1080x1920) from a brief or a one-line idea, the low-cost way — animation made in code with the Lemo-Opuscar style library (99 styles to choose from), narration via Gemini text-to-speech, speech-to-text check, music, SFX and big subtitles — then verified and handed over with a YouTube title, description and tags. Use this whenever the user asks to make, produce or render a Short, Reel, TikTok, "video pendek", "video shorts", animated explainer or skit, science/space fact video, pastes a storyboard/scene-by-scene script with narration, or says things like "bikinin shorts soal X" — even when they don't name tools or say "animation". Not for editing or trimming a video file the user already has.
 ---
 
 # Shorts Animator
@@ -12,9 +12,10 @@ they set:
 1. **Learn from mistakes, never repeat them.** Read `references/lessons.md`
    before you start. When something goes wrong, fix the cause, and at the end
    append the lesson to that file (what happened → what to do instead).
-2. **ElevenLabs is only for text-to-speech and speech-to-text.** No ElevenLabs
-   image, video, music or SFX generation. (Those cost 10–100x more; one Short
-   made with AI video cost ~18,000 credits, the voice in it 128.)
+2. **Voice and speech check use Gemini** (owner rule since 17 Dec 2026; ElevenLabs is
+   being cancelled). No paid AI image, video, music or SFX generation, ElevenLabs or
+   other. (Those cost 10–100x more; one Short made with AI video cost ~18,000
+   credits, the voice in it 128.)
 3. **The animation comes from Lemo-Opuscar** — a library of 99 film styles made
    entirely in code (0 credits). The user picks the style.
 
@@ -53,8 +54,10 @@ Drive all the way to a playable file; the user wants the MP4, not a tutorial.
 
 ## 2. Voice — Gemini TTS (default since 2026-12-17; ElevenLabs credit ran out)
 
-Use `python3 tools/gemini_tts.py <voice> "<English style>" "<line>" work/<slug>/vo/NN.wav`
-(Raka = Puck, Raka 2027 = Orus; style text must be English or it gets spoken),
+Use `python3 tools/gemini_tts.py "<line>" work/<slug>/vo/NN.wav --voice Puck [--style "<English tone>"] [--model M]`
+(Raka = Puck, Raka 2027 = Orus; a style must be English or it gets spoken, and
+`gemini-3.8-flash-tts` speaks any style aloud, so give that model `--style ""`;
+~10 requests a day per model, see CLAUDE.md for the other models),
 then check each line with `tools/gemini_stt.py` (no word timings: time captions
 from each line's measured duration). The ElevenLabs steps below apply only if
 the owner says ElevenLabs has credit again.
@@ -69,10 +72,9 @@ the owner says ElevenLabs has credit again.
 - Download to `work/<slug>/vo/`, measure each with ffprobe. These durations
   set the timeline for the animation.
 
-**Kalau credit ElevenLabs habis:** pakai `python3 tools/gemini_tts.py "<teks>" work/<nama>/line01.wav --voice Puck`
-(Gemini TTS, key disuntik proxy). Tanpa STT ElevenLabs, timing subtitle diambil dari durasi tiap file.
+Tanpa STT ElevenLabs, timing subtitle diambil dari durasi tiap file Gemini.
 
-## 3. Check — ElevenLabs STT
+## 3. Check — Gemini STT (`tools/gemini_stt.py`); ElevenLabs STT only if the owner says so
 
 Make all TTS lines on one flow (`creative_create_flow` first), then run
 `creative_transcribe_audio` with `connect_from` the TTS node(s) on that same

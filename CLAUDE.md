@@ -27,7 +27,8 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
   - Kalau durasi kalimat berubah, geser semua animasi/SFX yang nempel ke kalimat itu.
   - Sumber fakta harus beneran dibuka; kalau situsnya keblokir, bilang ke owner.
 - Animasi dibuat dengan kode pakai Lemo-Opuscar. Claude yang pilih gaya, dan gaya harus
-  **beda-beda** antar video (cek lessons.md gaya apa yang sudah dipakai). Hindari gaya ✦.
+  **beda-beda** antar video (cek lessons.md gaya apa yang sudah dipakai). **Satu video = satu gaya**, jangan dicampur
+  (koreksi owner). Hindari gaya ✦.
 - Tokoh pakai baju dan **berwarna**: Raka = hoodie oranye; Raka 2027 = hoodie teal + ikat kepala merah.
   Jangan meniru tokoh/judul karya orang lain; tidak ada kredit LemoLab di film.
 - Hook muncul di detik pertama; tiap video **ditutup CTA ke "Gabut Produktif"** yang nyambung ke topik,
