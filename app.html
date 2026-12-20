@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Pantau GP</title>
+<link rel="manifest" href="monitor.webmanifest">
+<meta name="theme-color" content="#ff7a00">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/monitor-192.png">
+<link rel="apple-touch-icon" href="assets/monitor-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pantau GP">
+<style>
+  :root{--bg:#f2f2f6;--card:#fff;--ink:#16161a;--mute:#5f5f66;--line:#e3e3e8;--grid:#e6e6eb;--ok:#1a7f37;--bad:#c62828;--warn:#9a6700;--accent:#ff7a00;
+        --nav:72px;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e0e10;--card:#1b1b1f;--ink:#f4f4f6;--mute:#b0b0b8;--line:#2d2d33;--grid:#2b2b30;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{font-size:18px}
+  body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+       padding:calc(var(--toph, 110px) + 12px) 14px calc(var(--nav) + var(--bot) + 24px);overscroll-behavior-y:contain}
+  a{color:inherit}
+  /* top bar */
+  .top{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--bg);padding:calc(var(--top) + 12px) 16px 10px;
+       display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+  .top h1{font-size:1.45rem;margin:0;line-height:1.1}
+  .top .sub{color:var(--mute);font-size:.85rem;margin-top:2px}
+  .top .grow{flex:1;min-width:0}
+  .live{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.8rem;color:var(--mute)}
+  .live.on{color:var(--bad)} .ldot{width:9px;height:9px;border-radius:50%;background:currentColor}
+  .live.on .ldot{animation:pulse 1.6s infinite} @keyframes pulse{50%{opacity:.25}}
+  .refresh{width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:1.5rem;display:grid;place-items:center;flex:none}
+  .refresh:disabled{opacity:.6} .refresh.spin span{display:inline-block;animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
+  /* bottom nav */
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);
+      display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:var(--bot)}
+  nav button{height:var(--nav);border:0;background:none;color:var(--mute);font:inherit;font-size:.8rem;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  nav button .i{font-size:1.55rem;line-height:1;filter:grayscale(1);opacity:.7}
+  nav button.on{color:var(--accent)} nav button.on .i{filter:none;opacity:1}
+  /* content */
+  section{display:none} section.on{display:block}
+  h2{font-size:1.2rem;margin:20px 4px 10px}
+  .card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
+  .hero{background:linear-gradient(135deg,#ff8a1f,#e8502f);color:#fff;border:0}
+  .hero .l{font-size:.95rem;opacity:.9} .hero .big{font-size:3rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .hero .s{font-size:.85rem;opacity:.9}
+  .plat{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .plat img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--line)}
+  .badge{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:1.1rem;flex:none}
+  .plat .n{font-weight:700;font-size:1.1rem;text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .plat .p{color:var(--mute);font-size:.85rem}
+  .main{font-size:2.6rem;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+  .mainl{color:var(--mute);font-size:.95rem}
+  .delta{display:inline-block;margin-top:4px;font-size:.9rem;font-weight:700} .up{color:var(--ok)} .down{color:var(--bad)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .mini{background:var(--bg);border-radius:14px;padding:10px 12px}
+  .mini .v{font-size:1.45rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mini .l{color:var(--mute);font-size:.8rem}
+  .msg{margin-top:12px;padding:12px;border-radius:14px;font-size:.9rem}
+  .msg.err{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+  .msg.note{background:color-mix(in srgb,var(--warn) 14%,transparent)}
+  .spark{margin-top:14px;position:relative} .spark svg{width:100%;height:84px;display:block}
+  .spark .cap{color:var(--mute);font-size:.8rem}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:.85rem;padding:4px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%);display:none}
+  /* segmented control */
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
+  .seg button{height:48px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.95rem}
+  .seg button.on{background:var(--ink);color:var(--card)}
+  /* video list */
+  .vid{display:flex;gap:12px;align-items:flex-start;text-decoration:none}
+  .vid img,.vid .ph{width:78px;height:138px;border-radius:12px;object-fit:cover;background:var(--line);flex:none}
+  .vid .t{font-weight:700;font-size:1rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .vid .w{color:var(--mute);font-size:.85rem;margin:4px 0 8px}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .stats span{white-space:nowrap}
+  /* uploads */
+  .up-v{font-weight:700;font-size:1.05rem;word-break:break-word}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:var(--bg);font-weight:700;font-size:.9rem;text-decoration:none;min-height:44px}
+  .chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  /* status */
+  .wf{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none}
+  .wf:last-child{border-bottom:0} .wf .nm{font-weight:700} .wf .ago{color:var(--mute);font-size:.85rem}
+  .st{font-weight:800;white-space:nowrap} .st.ok{color:var(--ok)} .st.bad{color:var(--bad)} .st.run{color:var(--warn)}
+  .mute{color:var(--mute)} .small{font-size:.85rem}
+  .btn{display:block;text-align:center;padding:14px;border-radius:14px;background:var(--bg);font-weight:700;text-decoration:none;margin-top:10px}
+  .empty{color:var(--mute);text-align:center;padding:30px 10px}
+  .toast{position:fixed;left:16px;right:16px;bottom:calc(var(--nav) + var(--bot) + 14px);z-index:6;background:var(--ink);color:var(--card);padding:14px 16px;border-radius:14px;font-size:.95rem;display:none}
+</style>
+</head>
+<body>
+<div class="top" id="top">
+  <div class="grow"><h1>Pantau GP</h1><div class="sub" id="upd">Memuat…</div></div>
+  <span class="live" id="live"><span class="ldot"></span>LIVE</span>
+  <button class="refresh" id="now" aria-label="Update sekarang"><span>⚡</span></button>
+</div>
+
+<section id="s-home">
+  <div class="card hero"><div class="l">Total pengikut</div><div class="big" id="total">—</div><div class="s" id="totals"></div></div>
+  <div id="cards"></div>
+</section>
+
+<section id="s-video">
+  <div class="seg" id="seg"></div>
+  <div id="vids"></div>
+</section>
+
+<section id="s-upload">
+  <h2>Catatan upload</h2>
+  <div id="ups"></div>
+</section>
+
+<section id="s-status">
+  <h2>Status otomatis</h2>
+  <div class="card" id="runs"><div class="empty">Memuat…</div></div>
+  <div class="card" id="replied"></div>
+  <div class="card small mute">
+    Angka diambil dari YouTube &amp; Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.
+    Tombol ⚡ butuh token GitHub yang disimpan di halaman Dashboard Upload di HP ini.
+    <a class="btn" href="monitor.html?web=1">💻 Buka versi web</a>
+    <a class="btn" href="dashboard.html">⬆️ Dashboard Upload</a>
+  </div>
+</section>
+
+<nav id="nav">
+  <button data-s="home"><span class="i">🏠</span>Ringkasan</button>
+  <button data-s="video"><span class="i">🎬</span>Video</button>
+  <button data-s="upload"><span class="i">📤</span>Upload</button>
+  <button data-s="status"><span class="i">⚙️</span>Status</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const REPO = 'anonim99393-ux/uploader-shorts';
+const API = `https://api.github.com/repos/${REPO}`;
+const TOKEN = localStorage.getItem('ghTok') || '';   // the same token the upload dashboard saves; optional
+const gh = (path, opt = {}) => fetch(API + path, {...opt, headers: {Accept: 'application/vnd.github+json',
+  ...(TOKEN ? {Authorization: 'Bearer ' + TOKEN} : {}), ...(opt.headers || {})}});
+const POLL = TOKEN ? 60e3 : 180e3;   // without a token GitHub allows 60 calls an hour per visitor
+const PL = {
+  youtube:   {label:'YouTube',   short:'YT', color:'#e5484d', fl:'Subscriber', pl:'Video'},
+  instagram: {label:'Instagram', short:'IG', color:'#c2298a', fl:'Followers',  pl:'Post'},
+  tiktok:    {label:'TikTok',    short:'TT', color:'#0f9ba8', fl:'Followers',  pl:'Video'},
+};
+const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard']];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null ? '—' : n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + ' jt' : n >= 1e4 ? (n/1e3).toFixed(1).replace('.0','') + ' rb' : n.toLocaleString('id-ID');
+const ago = iso => { if (!iso) return ''; const m = (Date.now() - new Date(iso)) / 6e4;
+  return m < 60 ? Math.max(1, Math.round(m)) + ' mnt lalu' : m < 1440 ? Math.round(m/60) + ' jam lalu' : Math.round(m/1440) + ' hari lalu'; };
+const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
+const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
+const ext = u => `href="${esc(safeUrl(u))}" target="_blank" rel="noopener"`;
+let DATA = null, SHA = null, busy = false, VTAB = 'youtube';
+
+function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms); }
+
+// ---- navigation: the screen lives in the URL hash, so Android's back button works ----
+function show(s) {
+  if (!['home','video','upload','status'].includes(s)) s = 'home';
+  document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === 's-' + s));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  window.scrollTo(0, 0);
+}
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.s; };
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+function delta(hist, key) {   // change against the point from ~7 days ago
+  if (!hist || hist.length < 2) return '';
+  const last = hist[hist.length - 1], base = hist.find(x => (new Date(last.d) - new Date(x.d)) / 864e5 <= 7) || hist[0];
+  if (base === last || last[key] == null || base[key] == null) return '';
+  const d = last[key] - base[key], days = Math.round((new Date(last.d) - new Date(base.d)) / 864e5);
+  return `<span class="delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '▲ +' : d < 0 ? '▼ −' : '± '}${fmt(Math.abs(d))} dalam ${days} hari</span>`;
+}
+
+function spark(el, hist, key, color, label) {
+  const pts = (hist || []).filter(x => x[key] != null);
+  if (pts.length < 2) { el.innerHTML = `<div class="cap">Grafik ${label.toLowerCase()} muncul setelah ada data 2 hari.</div>`; return; }
+  const W = 300, H = 84, P = 6, vals = pts.map(p => p[key]);
+  let lo = Math.min(...vals), hi = Math.max(...vals); if (hi === lo) { hi += 1; lo -= 1; }
+  const X = i => P + i * (W - 2*P) / (pts.length - 1), Y = v => H - P - (v - lo) * (H - 2*P) / (hi - lo);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p[key]).toFixed(1)}`).join('');
+  el.innerHTML = `<div class="cap">${esc(label)} ${pts.length} hari terakhir — sentuh grafik buat lihat angkanya</div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}: ${fmt(vals[0])} ke ${fmt(vals[vals.length-1])}">
+      <line x1="0" x2="${W}" y1="${H-P}" y2="${H-P}" stroke="var(--grid)"/>
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      <line class="cross" y1="0" y2="${H}" stroke="var(--mute)" stroke-width="1" vector-effect="non-scaling-stroke" style="display:none"/>
+      <circle class="pt" r="5" fill="${color}" stroke="var(--card)" stroke-width="2" style="display:none"/>
+      <rect width="${W}" height="${H}" fill="transparent"/>
+    </svg><div class="tip"></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), cross = el.querySelector('.cross'), pt = el.querySelector('.pt');
+  const on = e => {
+    const r = svg.getBoundingClientRect(), x = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((x - P) / ((W - 2*P) / (pts.length - 1)))));
+    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.style.display = '';
+    pt.setAttribute('cx', X(i)); pt.setAttribute('cy', Y(pts[i][key])); pt.style.display = '';
+    tip.style.display = 'block'; tip.style.left = (X(i) / W * r.width) + 'px'; tip.style.top = (svg.offsetTop + Y(pts[i][key]) / H * r.height) + 'px';
+    tip.textContent = `${new Date(pts[i].d).toLocaleDateString('id-ID', {day:'numeric', month:'short'})}: ${fmt(pts[i][key])}`;
+  };
+  const off = () => { tip.style.display = cross.style.display = pt.style.display = 'none'; };
+  svg.addEventListener('touchstart', on, {passive:true}); svg.addEventListener('touchmove', on, {passive:true});
+  svg.addEventListener('mousemove', on); svg.addEventListener('touchend', () => setTimeout(off, 1500)); svg.addEventListener('mouseleave', off);
+}
+
+// ---- Ringkasan ----
+function renderHome(d) {
+  const P = d.platforms || {}, posted = d.posted || [];
+  const parts = ['youtube', 'instagram'].filter(k => P[k]?.followers != null);
+  $('total').textContent = parts.length ? fmt(parts.reduce((s, k) => s + P[k].followers, 0)) : '—';
+  $('totals').textContent = parts.map(k => `${PL[k].label} ${fmt(P[k].followers)}`).join(' · ') + (parts.length ? ' (TikTok belum terbaca)' : '');
+  $('cards').innerHTML = Object.keys(PL).map(k => {
+    const p = P[k] || {}, c = PL[k], h = d.history?.[k], mine = posted.filter(x => x.platform === k);
+    const head = `<div class="plat">${p.avatar ? `<img src="${esc(safeUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=badge style=background:${c.color}>${c.short}</span>'">`
+        : `<span class="badge" style="background:${c.color}">${c.short}</span>`}
+      <div style="min-width:0"><div class="p">${c.label}</div><a class="n" ${ext(p.url)}>${esc(p.name || c.label)}</a></div></div>`;
+    const body = k === 'tiktok'
+      ? `<div class="main">${mine.length}</div><div class="mainl">Video diupload lewat uploader</div>
+         <div class="row2"><div class="mini"><div class="v">${esc(ago(mine[0]?.at) || '—')}</div><div class="l">Upload terakhir</div></div>
+         <a class="mini" ${ext(p.url)} style="text-decoration:none"><div class="v">Buka ↗</div><div class="l">Profil TikTok</div></a></div>`
+      : `<div class="main">${fmt(p.followers)}</div><div class="mainl">${c.fl}</div>${delta(h, 'f')}
+         <div class="row2"><div class="mini"><div class="v">${p.views != null ? fmt(p.views) : mine.length}</div><div class="l">${p.views != null ? 'Total views' : 'Upload tercatat'}</div></div>
+         <div class="mini"><div class="v">${fmt(p.posts)}</div><div class="l">${c.pl}</div></div></div>`;
+    return `<div class="card">${head}${body}
+      ${p.error ? `<div class="msg err">⚠️ ${esc(p.error)}${p.stale_since ? ` — angka dari ${esc(tgl(p.stale_since))}` : ''}</div>` : ''}
+      ${p.note ? `<div class="msg note">ℹ️ ${esc(p.note)}</div>` : ''}
+      ${k !== 'tiktok' ? `<div class="spark" id="sp-${k}"></div>` : ''}</div>`;
+  }).join('');
+  for (const k of ['youtube', 'instagram']) { const el = $('sp-' + k); if (el) spark(el, d.history?.[k], 'f', PL[k].color, PL[k].fl); }
+}
+
+// ---- Video ----
+function renderVideo() {
+  $('seg').innerHTML = Object.keys(PL).map(k => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}">${PL[k].label}</button>`).join('');
+  $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; renderVideo(); });
+  if (!DATA) return;
+  const p = DATA.platforms?.[VTAB] || {};
+  let rows = p.recent || [];
+  if (VTAB === 'tiktok') rows = (DATA.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
+  if (!rows.length) { $('vids').innerHTML = `<div class="empty">Belum ada video${p.error ? '<br>' + esc(p.error) : ''}.</div>`; return; }
+  $('vids').innerHTML = rows.map(r => `<a class="card vid" ${ext(r.url)}>
+      ${r.thumb ? `<img src="${esc(safeUrl(r.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph></div>'">` : '<div class="ph"></div>'}
+      <div style="min-width:0;flex:1"><div class="t">${esc(r.title || '(tanpa judul)')}</div>
+        <div class="w">${esc(ago(r.at))}${r.privacy && r.privacy !== 'public' ? ' · ' + esc(r.privacy) : ''}</div>
+        <div class="stats">${r.views != null ? `<span>👁 ${fmt(r.views)}</span>` : ''}${r.likes != null ? `<span>❤️ ${fmt(r.likes)}</span>` : ''}${r.comments != null ? `<span>💬 ${fmt(r.comments)}</span>` : ''}
+          ${r.views == null && r.likes == null ? '<span class="mute small">Buka ↗</span>' : ''}</div></div></a>`).join('');
+}
+
+// ---- Upload: one card per video, a chip per platform ----
+function renderUploads(d) {
+  const by = new Map();
+  for (const x of d.posted || []) {
+    const key = x.blob || x.video;
+    if (!by.has(key)) by.set(key, {video: x.video, at: x.at, list: []});
+    by.get(key).list.push(x);
+  }
+  const groups = [...by.values()].sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  $('ups').innerHTML = groups.length ? groups.map(g => `<div class="card">
+      <div class="up-v">${esc(g.video.replace(/\.mp4$/, ''))}</div><div class="mute small">${esc(tgl(g.at))}</div>
+      <div class="chips">${g.list.map(x => `<a class="chip" ${ext(x.link)}><i style="background:${PL[x.platform]?.color || '#888'}"></i>${esc(PL[x.platform]?.label || x.platform)} ↗</a>`).join('')}</div>
+    </div>`).join('') : '<div class="empty">Belum ada catatan upload.</div>';
+  const r = d.replied || {};
+  $('replied').innerHTML = `<div class="mainl">Komentar dibalas otomatis</div>
+    <div class="row2"><div class="mini"><div class="v">${r.youtube ?? 0}</div><div class="l">YouTube</div></div>
+    <div class="mini"><div class="v">${r.instagram ?? 0}</div><div class="l">Instagram</div></div></div>`;
+}
+
+// ---- Status ----
+async function renderRuns() {
+  let all = null;
+  try { all = (await (await gh('/actions/runs?per_page=40&exclude_pull_requests=true')).json()).workflow_runs; } catch {}
+  $('runs').innerHTML = WORKFLOWS.map(([f, name]) => {
+    const r = all?.find(x => (x.path || '').endsWith('/' + f));
+    if (!all) return `<div class="wf"><div class="nm">${name}</div><div class="mute">tidak terbaca</div></div>`;
+    if (!r) return `<div class="wf"><div class="nm">${name}</div><div class="mute">belum pernah jalan</div></div>`;
+    const st = r.status !== 'completed' ? ['run', '⏳ jalan'] : r.conclusion === 'success' ? ['ok', '✅ sukses'] : r.conclusion === 'skipped' ? ['', '⏭️ dilewati'] : ['bad', '❌ gagal'];
+    return `<a class="wf" ${ext(r.html_url)}><div><div class="nm">${name}</div><div class="ago">${esc(ago(r.updated_at))}</div></div><div class="st ${st[0]}">${st[1]}</div></a>`;
+  }).join('');
+}
+
+function stamp() {
+  if (DATA) $('upd').textContent = 'Diperbarui ' + ago(DATA.updated_at);
+  const on = !!DATA && Date.now() - new Date(DATA.updated_at) < 30 * 6e4;
+  $('live').classList.toggle('on', on);
+}
+
+// The newest commit of the "stats" branch, then the file at exactly that commit: never a cached old copy.
+async function load() {
+  renderRuns();
+  try {
+    const b = await gh('/branches/stats');
+    if (b.status === 404) throw new Error('belum ada data');
+    if (b.status === 403) throw new Error('batas cek GitHub habis, coba lagi nanti');
+    const sha = (await b.json()).commit.sha;
+    if (sha !== SHA) {
+      const res = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/stats.json`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      DATA = await res.json(); SHA = sha;
+      renderHome(DATA); renderVideo(); renderUploads(DATA);
+    }
+    stamp();
+  } catch (e) {
+    $('upd').textContent = navigator.onLine === false ? 'Offline — nyambung lagi otomatis' : 'Gagal memuat: ' + e.message;
+  }
+  return SHA;
+}
+
+$('now').onclick = async () => {
+  if (busy) return;
+  if (!TOKEN) {   // no token on this phone: just re-check for new numbers
+    busy = true; $('now').classList.add('spin'); SHA = null; await load(); $('now').classList.remove('spin'); busy = false;
+    toast('Data dicek ulang. Buat ambil angka baru saat itu juga, simpan token GitHub di Dashboard Upload di HP ini.', 5000);
+    return;
+  }
+  busy = true; $('now').disabled = true; $('now').classList.add('spin');
+  const before = SHA;
+  try {
+    const r = await gh('/actions/workflows/stats.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main'})});
+    if (r.status !== 204) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
+    toast('Lagi ngambil angka terbaru… sekitar 30 detik', 30000);
+    for (let i = 0; i < 24; i++) {
+      await new Promise(ok => setTimeout(ok, 5000));
+      if (i % 2 && (await load()) !== before) break;
+    }
+    toast(SHA !== before ? 'Angka terbaru udah masuk ✅' : 'Belum selesai, nanti muncul sendiri');
+  } catch (e) { toast(e.message, 6000); }
+  busy = false; $('now').disabled = false; $('now').classList.remove('spin');
+};
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('monitor-sw.js').catch(() => {});
+// the header's real height (it changes with the phone's notch and font size) sets where the content starts
+const fitTop = () => document.documentElement.style.setProperty('--toph', $('top').offsetHeight + 'px');
+new ResizeObserver(fitTop).observe($('top')); fitTop();
+show(location.hash.slice(1));
+renderVideo();
+load();
+setInterval(() => { if (!busy && !document.hidden) load(); }, POLL);
+setInterval(() => DATA && stamp(), 30e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) load(); });
+window.addEventListener('online', () => load());
+</script>
+</body>
+</html>

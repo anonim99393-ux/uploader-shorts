@@ -3,7 +3,7 @@
  "short_name": "Pantau GP",
  "description": "Statistik YouTube, Instagram dan TikTok Gabut Produktif dalam satu layar.",
  "id": "monitor.html",
- "start_url": "monitor.html",
+ "start_url": "app.html",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
