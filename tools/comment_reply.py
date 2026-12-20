@@ -187,9 +187,9 @@ def instagram(a, done, budget, since):
     media = get(f'{g}/{v}/{uid}/media', fields='id,caption,timestamp,comments_count', limit=25).get('data', [])
     oldest_post = (datetime.now(timezone.utc) - timedelta(days=60)).strftime('%Y-%m-%dT%H:%M:%S')
     todo = []
-    for m in media:
+    for i, m in enumerate(media):
         if m.get('timestamp', '') < oldest_post: break
-        if not m.get('comments_count'): continue
+        if not m.get('comments_count') and i: continue   # the newest post is always read: shows a missing permission at once
         cs = get(f'{g}/{v}/{m["id"]}/comments', fields='id,text,username,timestamp,replies{username}', limit=50)
         for c in cs.get('data', []):
             if c['id'] in done or (c.get('username') or '').lower() == me: continue
