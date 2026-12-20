@@ -78,6 +78,7 @@ under the right heading, and commit it.
   Stick-figure Explainer, reuse `assets/stick-character.js` (`dressed()`,
   `LOOKS`). Arms must start at the shirt's shoulders, not the spine.
 - **Deliver the upload text in code blocks** (one block each: YouTube title, description, tags, TikTok caption, each pin comment), so the user can copy each with one tap on the phone. Plain markdown text is hard to copy.
+- **No `<` or `>` in YouTube titles/descriptions (owner rule, Dec 2026):** YouTube rejects them. Write "lebih dari 1.500°C", not ">1.500°C" (the Proses Kaca description had it and the owner had to point it out). Avoid `[` `]` too. `tools/telegram_queue.sh` now refuses text with `<` or `>`.
 - **Ending (owner rule, Dec 2026):** after the come-back CTA, always add "Jangan lupa like, komen, share, dan subscribe!" (voice + icons on screen). All four words are required.
 - **Every video ends with a come-back call to action**: one short line (voice
   + on screen) giving viewers a reason to return to the channel, tied to the
@@ -364,3 +365,283 @@ under the right heading, and commit it.
 - Ending: four icon signs (thumb, bubble, share arrow, bell) striking in sequence on the spoken words, each on its own board, read clearly.
 - Mix: compressor → +6.6 dB → alimiter at 0.7 with a 192 kHz pass gave −13.7 LUFS, TP −2.9. One alimiter at 48 kHz still left TP +0.6.
 - Auto-upload test passed: `post_all.sh` → YouTube public, Instagram Reel, TikTok as an inbox draft (app not audited), Telegram report, logged in `post-log`.
+## Kenapa Kucing Suka Menggeram (Crayon Picture Book, Des 2026)
+- Gaya: crayon-book (kucing abu "Mochi" + lengan hoodie oranye Raka). Engine gl.js/crayon.js/rig.js dari demo: cukup ganti `W,H` jadi 1080x1920 di gl.js & crayon.js, CAM = identitas (540,960,1).
+- Font demo cuma OFL txt — ttf harus diunduh sendiri dari raw.githubusercontent.com/google/fonts (Patrick Hand, Gaegu Bold).
+- Render software WebGL: 84 dtk ≈ 10 menit (3 worker). Jalankan render di background, kerjakan mix sambil nunggu.
+- Tekstur kertas + boil 12 fps bikin file gede: CRF 25 = 88 MB. **CRF 31 = 40 MB** dan masih tajam. master.sh sekarang baca `CRF=` env.
+- `ukulele` butuh paket freepats (416 MB), sampler auto-download — makan waktu & disk.
+- Headline frame pertama: kasih t0 = -1 supaya sudah utuh di frame 0 (hook).
+- Kredit TTS 12 baris ≈ 538.
+
+## Kenapa Kucing Kedip Pelan (Risograph, 62.5 s, 24 fps, Des 2026)
+- Gaya risograph: draw.js + riso.js dari demo, cukup ganti W,H = 1080x1920. Canvas 2D + satu shader → render 62 dtk ≈ 6,5 menit (lebih cepat dari crayon-book).
+- Warna = densitas plate [biru, kuning, pink]: kucing biru muda tint, hoodie Raka oranye = kuning+pink. Judul "double-hit": biru + pink offset via over().
+- Font Bricolage Grotesque & Jost diunduh dari google/fonts (file variabel, nama file ada [ ] → URL-encode %5B %5D).
+- Label di y ≥ ~1290 ketiban strip subtitle (lagi-lagi!): taruh semua teks adegan di y < 1230 dari awal.
+- Halftone riso enak di-encode: CRF 28 = 43 MB untuk 62 dtk.
+- Riset kedip pelan: Humphrey dkk. 2020, Scientific Reports 10:16503 (Sussex & Portsmouth).
+- Kredit TTS 10 baris ≈ 399.
+## Kenapa Kesetrum Gagang Pintu (Risograph, 84 s, 30 fps, Dec 2026)
+- Owner rule: never repeat a topic. Before pitching ideas, check this file AND ask/recall which ideas the owner already made; owner said kembang api, mabuk darat, petir, bawang were already done.
+- Owner asked why ElevenLabs was used "for the animation": say up front, in one line, that ElevenLabs is only the voice and the animation is code, before generating TTS.
+- Risograph from scratch (~30 min): draw ink DENSITY into one RGB canvas (R orange, G teal, B blue plates), then a JS per-pixel print pass: precomputed halftone threshold maps per plate (screen angle + grain), offset per plate for misregistration, paper × Π(1 − cov·(1 − ink)). ~140 ms/frame; 2,528 frames with 4 workers = 135 s.
+- Inks orange/teal/blue match the channel's characters (Raka orange hoodie). Skin = orange 32 % tint, hair = blue + some teal. Titles: orange shadow plate + blue text overprinted.
+- Don't name a local `back` when an easing function `back()` exists (shadowing broke the hook scene).
+- Halftone grain = big files: CRF 21 gave 49.4 MB (too close to Telegram's 50 MB); CRF 26 preset slow gave 31 MB, looks the same.
+- First subtitle must show at t=0 (find with `i ? q0-0.05 : -1`), or frame 1 has no caption.
+- 11 TTS lines = 584 credits. Music ×0.12 with ducking ≈ 11–14 dB under voice.
+## Gimana Kertas Dibuat? (Assembly-Line Diagram, 84.5 s, 30 fps, Dec 2026) — seri "Gimana X Dibuat?"
+- Assembly-Line Diagram cocok untuk "cara pembuatan": siluet vertikal (batang pohon) berisi ruangan bertingkat, 1 stasiun per tahap, kamera turun per lantai (SH 1400 px per stasiun, ruangan y 330–1200, tiket subtitle y ~1300). Ditulis dari nol di canvas tanpa engine demo: ~45 menit.
+- Font gaya (Big Shoulders Display + Archivo) diambil dari raw.githubusercontent.com/google/fonts (`ofl/bigshouldersdisplay`, `ofl/archivo`).
+- Benda yang jalan di belt (kayu) harus di-clip ke dalam ruangan, kalau tidak nongol di dinding/kolom sebelah.
+- Pull-back seluruh pabrik di z 0.36 bikin kolom terlalu sempit; z 0.5 sambil menyapu dari stasiun terakhir ke pertama ("perjalanan dari pohon") lebih terbaca.
+- Baris ikon like/komen/share/subscribe ditaruh di bawah (y ~1000–1200), bukan di tengah, supaya tidak menutup muka Raka.
+- Kata-kata TTS dari status ElevenLabs cukup untuk subtitle; STT tidak dipakai. 12 baris = 569 credit.
+- TikTok: release `tiktok` belum ada (404) → akun TikTok belum disambung, langkah TikTok dilewati.
+
+## Gimana Pensil Dibuat? (Colored Pencil, 2D canvas, 88.7 s, 24 fps, Dec 2026) — seri ep. 2
+- The library's Colored Pencil engine is three.js with G-buffers (slow on CPU). A 2D-canvas imitation works and renders in about 100 s: `shape(poly, col, opt)` with an L0 fill at alpha .6, L1 hatch patches anchored in object coordinates, L2 cool cross-hatch on the shadow side, and a wobbly sepia contour that boils on twos (3 drawings); `rev` draws it in left→right. Paper tooth = a precomputed white-speckle canvas laid over everything. Handwriting font: Klee One SemiBold (google/fonts `ofl/kleeone`).
+- Big background shapes (sky, ground, table) need the shadow cross-hatch switched off (`sx:2`), or a hard-edged dark block shows in the lower right.
+- Fill the frame below the scene (table/grass down to y 1920); empty paper under the subtitle looked unfinished.
+- Scene change = magnifier: the next scene inside a pencil circle growing from the subject (0.75 s) plus a wooden "tock" + scratch foley.
+- Something that is the subject of a line must be visible during that line: the drying tray started off screen during "dikeringin". Check one still per line, not per scene.
+- **Loudness: loudnorm with linear=true on a mono mix ended at −15.2/−15.5 LUFS** (episode 1 shipped at −15.2). Always measure the final MP4 with `ebur128` and add `volume=` gain to hit −14.0 (peak stayed ≤ −2 dB).
+- 13 lines, listed TTS costs ≈ 600 credits. The account counter rose 5,586 over the same span, so something outside this session also used credits: report both numbers.
+## Channel strategy: avoiding the "mass-produced" look (Dec 2026)
+- About 10 uploads a day were getting ±64 views each. Volume is not the bottleneck, and the same AI pattern at high volume risks a YPP rejection under the inauthentic-content policy even after the numbers are met.
+- From now on: 2–3 videos a day at most, and rotate formats (skit, myth vs fact, quiz, Raka vs Raka 2027 dialogue, "what if" experiment, countdown). Never run the same format twice in a row.
+- The CTA and the like/comment/share/subscribe ending stay, but the wording follows the topic (ask a specific question to get comments) and the placement and visuals change from video to video.
+- Vary the voice (two-character dialogue), the pacing and emotion, and the length (15–60 s).
+- Before each video, write down its format here so the rotation can be checked.
+
+## Format idea from the owner: "How is X built?" (Dec 2026)
+- The reference was a TikTok from another creator, 2 min, flat vector, about how giant bridges are built. Take **only the format** (no art, character, title or wording from it).
+- Flow: a hook question with the finished thing shown up front → a primitive version (logs) → fails (KRAK!) → a better material → still has limits (slow, weak) → new tech arrives step by step, with a small label chip for each stage → a challenge (rain, load) → the solution (dampers, sensors) → recap: what each part does → closing question "what should we take apart next?", which brings in comments and next-topic ideas.
+- Why it works: the same setting is built up gradually, so viewers keep watching to see it finished. Each stage is short (2–4 s). Fail moments keep the tension up.
+- Topic ideas: skyscraper, dam, tunnel under the sea, airplane, phone, road, house, ship. For Shorts aim for 50–60 s (fewer stages) and make the 2-min version a long video (watch hours count).
+- Gabut Produktif twist: Raka (orange hoodie) is the builder, and Raka 2027 can show up as the "engineer from the future". Pick a style from Lemo-Opuscar that has not been used yet, not flat vector like the reference.
+
+## Gimana Bendungan Raksasa Dibangun? (Isometric Picture Book, format "Gimana X dibangun?", 59.8 s, 30 fps, Dec 2026)
+- Format: "Gimana X dibangun?" (episode 1). Style: Isometric Picture Book, used for the first time. Raka: orange hoodie. Raka 2027: teal hoodie + red headband, both seen from behind, as the style requires.
+- A canvas film written from scratch in ~45 min. Helpers: `P(x,y,z)` iso projection with a camera {fx,fy,fz,s,cy}, `box()` with three tones (top/+y/+x), and a `state(t)` that returns the build progress at any moment. Every stage is drawn from that, so the hook (the finished dam) reuses the final state for free.
+- Cut-away: the near bank is left out, so the y = +YW plane shows the section (dam trapezoid, soil/rock layers, grout curtain, cooling pipes, pressure arrows). This makes construction stages very readable.
+- Floor type anchored in world coordinates kept running off the frame. Anchor it in **screen coordinates** (around 640–800, 440–520) and cap the projected width at ≤ 560 px. Floor type is drawn before the canyon, so the dam covers it: keep it on the upper-right bank.
+- People on the far bank went off the top of the frame (behind the step chip) in the close-up shots. Move them near the dam (x ≈ 4–14) for zoomed cameras.
+- A stat card ("125 th") and floor type with the same number are redundant: pick one.
+- The verify sheet's timestamps were about 2 s off from the real frames. Check exact frames with `select='eq(n,N)'`.
+- The TikTok step was skipped: the `tiktok` release doesn't exist yet, so the account isn't connected. Telegram worked (dispatch is allowed even though GET actions/variables gets 403).
+- 11 TTS lines (9 Pratama, 2 Arya) = 438 credits. Render: 1,794 frames with 4 workers = 51 s; CRF 21 gave 9.4 MB.
+- Facts: the Hoover Dam was poured in blocks with cold-water pipes inside. A single pour would have needed about 125 years to cool (USBR). Diversion tunnel + cofferdam first, digging down to bedrock, grout curtain; gravity dams are wide at the base because water pressure rises with depth.
+## 3 Trik Musim Hujan (Game Show series ep. 4, 76.9 s, 30 fps, Dec 2026)
+- Fresh container again: no earlier film on disk. To keep the series quick, source now saved in `series/game-show/` (copy to work/<slug>/, film/src.html) (small text: src.html, timeline.py, mix.py; no media). Writing it from scratch took ~45 min.
+- Lemo-Opuscar fonts: link `/core/fonts/fonts.css` and use `Fredoka 700`. `video.mjs` with 4 workers rendered 2,306 frames in 74 s.
+- Caption chunker at 26 chars/chunk left orphans ("Tiga trik", "biar nggak"). Use ⌈len/40⌉ chunks per sentence and wrap to 2 lines at 880 px.
+- Characters ×1.15 around their feet cover the centre column above y ~560 at the sides. CTA icons must go in a 2×2 grid at x 440/640 (y 640/900), not in a row of 4.
+- Music at ×0.30 was only 5 dB under the voice; ×0.08 with ducking gave 7–10 dB under.
+- verify_short's contact sheet labelled a later frame as 00:00:00; check frame 0 with ffmpeg `select=eq(n\,0)` before trusting it.
+- `tiktok_queue.sh` → 404 on release `tiktok`: the TikTok account isn't connected yet (run tiktok-connect.yml). Skipped.
+- 12 TTS lines = 470 credits.
+
+## Payung Ajaib (Crayon Picture Book, 60.3 s, 24 fps, Dec 2026) — first story cartoon
+- Owner asked for a story cartoon "like a reel" (Instagram link). instagram.com is blocked here: say so, ask what it looks like, and offer an original story meanwhile.
+- 3 voices from the library, no voice design: narrator Sakti `GxAvlmKY3bJOEnkjjXy9`, Raka Andrilogy `kUref9v5w8THFTYYPwQI`, Nenek Aya `7VAl75blhtcpYyFkVPFm`. Mixing voices costs nothing extra. 12 lines = 284 credits. Voice design always costs credits (3 previews per call); the owner said no.
+- Crayon look in plain Canvas 2D (no shader): hatch-fill clipped polygons + jittered double outline, boil seed = floor(t*12), then `destination-out` a precomputed paper-tooth alpha canvas over the art layer so wax skips the valleys. One multiply wash (blue rain sky) that recedes for the rainbow. Source: `series/crayon-story/`.
+- Fonts: Patrick Hand + Gaegu downloaded from fonts.googleapis.com/fonts.gstatic.com (allowed hosts) into film/fonts.
+- Subtitle colour per speaker (narrator indigo, Raka orange, Nenek teal) reads well without names.
+- Draw the rainbow/sun **before** the characters (first pass covered them). Base zoom 1.2 for the story: at zoom 1 everything sat small in the top half.
+- Crayon boil + grain made a 73 MB file at CRF 22. Re-encode with `-crf 24 -maxrate 5M -bufsize 10M` → 38 MB (Telegram limit 50 MB).
+## Batch 3 video sekaligus: HP Panas Mudik (Neon Tubes), Nasi Sisa (Paper Cut-out), Grup WA Keluarga (Comic Halftone) — Des 2026
+- Kit kanvas siap pakai sekarang ada di `templates/canvas-kit/` (lib.js: Raka rig berbaju + subtitle + endIcons, timeline.py, mix.py, plus film-*.js per gaya). `work/` hilang tiap container baru, jadi mulai dari kit ini: copy lib.js + index.html, tulis film.js saja. Satu kit, tiga gaya beda cukup dengan ganti `S.shape/S.line/S.sub/S.badge` (neon glow, kertas + bayangan + gerak "on twos", tinta tebal + halftone).
+- 3 video dalam satu sesi ≈ 2 jam, 978 credit (24 klip TTS). Baris yang sama persis ("Jangan lupa like, komen, share, dan subscribe!") cukup dibuat sekali dan dipakai ulang di video lain.
+- `creative_get_flow_run_status` maksimal 20 session_ids per panggilan; hasil besar disimpan ke file tool-results, sisanya ada inline. Simpan URL + `words` ke file segera.
+- Waktu kata dari TTS sudah cukup buat subtitle; STT dilewati (hemat ~100–150 credit) karena teks sama persis dengan naskah.
+- Judul baris 2 bisa kepanjangan ("JANGAN MAIN + NGECAS"): kecilkan font otomatis sampai lebar ≤ 940 px.
+- Teks CTA jangan ditaruh di kolom tokoh: taruh di sebelah kanan (x ≥ 440) atau di atas kepala.
+- loudnorm sekali jalan kasih −14.5 s/d −15.0 LUFS; tambah `volume=+0.5..1dB,alimiter=limit=0.79` lalu ukur ulang → −14.1, peak −1.2 dBFS.
+- Musik hasil synth: neon synthwave butuh gain ×1.7 biar ~12 dB di bawah suara; pluck/kertas dan komedi ×1.0–1.1 sudah 10–13 dB.
+- Release `tiktok` belum ada = akun TikTok belum disambung → langkah TikTok dilewati.
+## Suara di Rekaman (Risograph Print, 78 s, 24 fps, Dec 2026)
+- **Keep a topic list.** The owner had already covered every idea of a first pitch (petir, kembang api, resolusi, listrik statis, Geminid, trik musim hujan) and `work/` is empty in a fresh container. Topics done so far: kulkas, Geminid, tanam cabai, sisa dapur, pupuk, kompos, gajian bokek, trik diskon, jemuran, HP kena hujan, sepatu basah, DBD, liburan akhir tahun, resolusi 2027, perihelion, solstis, bau hujan, jari keriput, kucing kotak, 3 trik (umum/HP/dapur), suara di rekaman, kaki kesemutan. Add each new one here and check this list before pitching. Ask the owner for anything off-list.
+- Risograph vertical: copy `riso.js` + `draw.js` from the demo, set `W, H = 1080, 1920` in draw.js, write one `main.js` with `window.render/DUR/READY`. Plates: teal `#00838A` / fluoro orange `#FF7477` / yellow `#FFE800`. Raka hoodie = orange+yellow solid, Raka 2027 = teal (+.25 yellow), headband = orange + .45 teal. Fonts: `tools/fonts.sh` from the demo (raw.githubusercontent works).
+- Layout that worked: title top-left y 200–420 (Jost 76 + Bricolage ≤150 with an orange overprint double-hit, auto-fit to 920 px), art y 560–1240, paper-knockout subtitle strip with bottom at y 1425 (Jost 700 64 px, speaker-colour tab), teal halftone floor below.
+- Halftone + boiling grain is heavy: CRF 21 gave 135 MB for 78 s. Two-pass at 4.3 Mbit/s (`-preset slow`) gave 43.8 MB and still looks clean. Plan a bitrate, not a CRF, for this style.
+- Render speed: the WebGL print shader at 1080×1920 took 7 min for 1,880 frames with 4 workers (≈0.9 s/frame/worker). Slower than plain canvas styles.
+- Labels next to a profile head: right-align at x ≤ 1020 (left-aligned "TULANG TENGKORAK" from x 700 ran off frame). Labels near the throat/shoulders sit in the vibration rings; put them above the head.
+- Ending icons in a row at y ≈ 640 collide with raised waving arms. Drop the wave in the like/subscribe beat.
+- Two-colour mix check: music ×0.11 sat 23 dB under the voice; ×0.3 with ducking gave ~15 dB under. 13 TTS lines = 517 credits (usage endpoint lagged and still showed the old count right after).
+
+## Kaki Kesemutan (Crayon Picture Book, 66 s, 24 fps, Dec 2026)
+- Crayon look without the library engine: plain canvas 2D. Draw everything into a `wax` canvas (zig-zag hatch clipped to the shape + light fill under it, double-pass wobbly outline in indigo), then `destination-in` with a page-anchored tooth mask computed once, then paper + wax onto the screen. Boil = a jitter seed at 12 fps. Renders fast: 1,587 frames in ~2 min with 4 workers.
+- Fonts: Gaegu Bold (titles, letter-by-letter) and Patrick Hand (subtitles on a ragged knocked-out paper patch, bottom at y 1420) from raw.githubusercontent.com/google/fonts/main/ofl. Gaegu has no "↓" glyph — write words instead of arrows.
+- First subtitle must show at full reveal at t=0, or frame 1 shows an empty patch.
+- Standing figures in front of the floor line: put the feet on the floor line (y 1250), not lower. Feet at 1420 sat inside the subtitle zone.
+- A prop that leaves upward (a weight lifted) crosses the title. Slide props in and out sideways.
+- Ending: icons at y 500 + labels at 630 and characters at scale .7 keep the raised arms clear of the icons.
+- Crayon hatching boils every frame: CRF 21 gave 55.8 MB for 66 s; two-pass 5.2 Mbit/s gave 44.4 MB.
+- Ukulele = Karplus-Strong pluck in numpy + a glockenspiel note every 2 bars + woodblock. Music ×0.22 with ducking ≈ 11–13 dB under the voice.
+- 12 TTS lines = 418 credits.
+## Bumi Berhenti Muter (Low-poly Isometric Island, 86 s, 24 fps, Dec 2026)
+- Owner asked for "ngawur" ideas: the "gimana kalau…" format (absurd what-if + real science + a clear "tenang, nggak bakal kejadian" ending) fits the niche; keep every claim sourced (NASA Odenwald, Esri/Wittmann 2016, Stephenson 2016).
+- Owner asked about "the 3D skill": the plugin `shorts-animator:shorts-animator` makes 3D cartoons with ElevenLabs image/video (forbidden, costly). Offer the free 3D-looking Lemo styles instead (lowpoly-island, brick-toy, glass-product, white-model).
+- lowpoly-island vertical: copy only the demo's `post.js` + `sea.js` (+ `tools/fonts.sh` for Josefin/Quicksand) and write your own main.js. The demo needs its fonts fetched first or the page throws "A network error occurred".
+- SwiftShader speed: ~1.6–2.3 s per 1080×1920 frame with SSAA 1 + GTAO + shadows; 2,063 frames with 4 workers took 17 min. SSAA 2 would double it — not needed for Shorts.
+- Globe scenes inside the same scene: hide the sea + island and let the post pass's sky/star composite be space. An icosahedron (detail 4) with per-face vertex colours from a latitude rule animates "oceans move to the poles" cheaply (recolour every frame).
+- Vertical ortho framing: a long walk (island → far island) must run along the camera's depth axis (az ≈ 270 with the goal at +x), not sideways, or the goal falls off the 9:16 frame.
+- `word(i, 'Terus')` matched the earlier lowercase "terus" (case-insensitive startsWith) → wrong scene switch. Pass the occurrence index when a word repeats in a line.
+- Low-poly character from boxes (orange hoodie torso, hood back, drawstrings, box head with hair cap) reads fine at Shorts size; give it pose modes (wave/shock/flail/walk/cheer) driven by scene time. An opaque ice box with only the head out sells "frozen".
+- Mix with numpy/scipy (pip install scipy first): marimba ostinato + bells in space scenes, voice −17…−21 dB vs music −29…−33 dB. Wind bed at 0.55 was only 5 dB under the voice → 0.3.
+- 13 TTS lines = 580 credits.
+## Kalau 8 Miliar Orang Lompat (Scale Zoom Explainer / flat-space-explainer, 52.5 s, 30 fps, Dec 2026)
+- Retention format: a "what if" question as the hook + "tonton sampai habis, jawabannya bikin kaget" in line 1, the answer held back to ~30 s, then a joke twist ("yang kerasa cuma gedebuknya") before the CTA. Keep it ~50 s.
+- Credits were low (955 left). 8 short lines = 348 credits (~1 credit per character). Remaining after: ~607 — warn the owner before the next video.
+- Flat Scale Zoom in Canvas2D from scratch (~30 min): night ground, `shadedCirc` (one shade step), `halo` (two hard rings), next-stop `ring`, `rise` (word rises through a clip), a circle-wipe "through the ring" between scenes (0.45 s, yellow edge), corner readout "LEBAR PANDANG". Render 1,575 frames / 4 workers = 40 s; 5 MB at CRF 21.
+- Jost font: raw.githubusercontent.com/google/fonts/main/ofl/jost/Jost%5Bwght%5D.ttf.
+- Raka's hood drawn as a full circle behind the lower head read as an orange beard. Put the hood circle behind the top of the head and add a small collar ellipse at the neck.
+- Balance scale: compute both pan positions first and draw the beam between them; rotating the beam separately had the heavy side going *up*.
+- Jumping character: the jump height + raised arms reach ~y 350; keep the title above y 260 in that shot.
+- Music synth ×0.14 with ducking = 12–13 dB under the voice. Two-pass linear loudnorm landed at −15.2; +1.2 dB `volume` + limiter → −14.0.
+
+## Bulan Hilang (Colored-Pencil look in Canvas2D, 55.5 s, 30 fps, Dec 2026)
+- "3 hal" + "nomor 3 paling serem" in the hook = a countdown that holds viewers to the end. 8 lines = 366 credits; the account is now at ~240 credits — next video needs the monthly reset or a top-up.
+- Pencil look without three.js: draw flat fills into canvas A and outlines/text into canvas L. Composite: paper → A multiply at .55 → (A masked by a precomputed white hatch-stroke canvas, destination-in) multiply twice → L → paper multiply .6. Three hatch masks swapped at 12 fps = boil. 4,200 patches per mask; 1,500 left camouflage-like gaps.
+- Anything drawn with `sh()` (fills to A) inside a transform applied only to L lands in the wrong place (the fire icon vanished). Draw icons inside an L-only transform with L fills.
+- A meter bar drawn on A under a tag box on L gets hidden by the tag. Draw UI bars on L.
+- Boiling hatch at 30 fps made a 131 MB file. Re-encode `-crf 30 -preset slow -tune grain` → 45.8 MB, still clean (under the Telegram 50 MB limit). Next time: boil at 8 fps or fewer hatch strokes on big backgrounds.
+- Caveat font: raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf. Caveat bold 74 px on a cream tag reads well as subtitles.
+
+## Lubang Tembus Bumi (Blueprint look in Canvas2D, 29 s, 30 fps, Dec 2026)
+- A low-credit Short works: 5 lines = 194 credits for a 29 s video. Keep the hook as three short sentences ("Lubang tembus Bumi dari Jakarta. Lu lompat. Berapa lama?") and end on a twist that makes viewers rewatch ("bolak-balik selamanya").
+- Blueprint from scratch (~25 min): blue ground + 40/200 px grid, double title-block frame, a scale note in the corner, white draw-on arcs/lines, dimension line, info boxes (timer + speedometer) driven by one physics value (simple harmonic fall: p = (1−cos πφ)/2, v = v_max·sin πφ).
+- Reuse the flat Raka rig from an earlier film by extracting `function raka … x.restore();}` with sed plus its colour table. Rotate it by π for a head-down fall.
+- Every element of the hook (hole, pins, layers, question) must be fully drawn at t = 0. A "draw-on" intro left frame 1 nearly empty.
+- Keep counters consistent with the narration: say "± 40 menit" and count to 40, not the model's 42 (explain the 38–42 range in the description).
+- Labels under a bottom pin collide with info boxes. Put the pin label centred under the pin, between the boxes.
+- Mix landed at −13.4; a −0.6 dB `volume` pass (video copy) fixed it to −14.0.
+## Gemini TTS (2026-12-17)
+- ElevenLabs credit ran out; voice switched to Gemini TTS (`tools/gemini_tts.py`, model gemini-3.8-flash-tts; gemini-2.5-flash is gone for new users).
+- Style direction written in Indonesian gets read aloud. Use an English prefix: `Say in a <style> tone, in Indonesian: <text>`. systemInstruction is rejected (400).
+- Raka = Puck, Raka 2027 = Orus. Gemini STT gives text only, no word timings.
+- Free Gemini tier hits 429 quickly; gemini_tts.py retries with 30/60/90 s waits. Space out lines.
+
+## Es Bening (Thermal Camera, 51 s, 30 fps, Dec 2026)
+- Gemini free tier: **10 requests/day per TTS model** (gemini-3.8-flash-tts). Voice tests ate the quota. → Generate the whole narration in ONE request (paragraphs + "clear one-second pause between paragraphs"), then split at silencedetect pauses (−38 dB, d 0.45). Use a phrase-timestamp pass from gemini-3.5-flash-lite to map pauses to lines. Fallback model with its own quota: gemini-3.8-flash-lite-tts.
+- One-shot TTS read the hook slowly (7 s for one sentence). Trim pauses (`silenceremove stop_periods=-1:stop_duration=0.3`) + atempo 1.1 (hook 1.25). ffmpeg `-ss/-to` + silenceremove on the full file gave broken clips; cut in numpy first, then filter each clip.
+- Gemini STT on a short isolated clip is unreliable ("Espada, tobinaku" for a correct line); check the full file instead.
+- Thermal Camera from scratch in Canvas2D (~40 min): temperature field per scene → 135×240 sensor grid + noise + lens shading → iron palette ImageData → drawImage upscale. Isotherm green = still liquid explains freezing outside-in at a glance. Scan-line clip switches visible ↔ thermal. 1525 frames, 4 workers, 47 s; 10.9 MB.
+- Tags near the colour scale's bottom label collide: keep tags at x ≥ 160.
+- en.wikipedia.org is blocked from this environment; facts couldn't be fetched — tell the owner the sources were not opened.
+- TikTok post failed: `unaudited_client_can_only_post_to_private_accounts`. Until the app passes audit, the TikTok account itself must be private.
+- Owner heard the hook as "a different language": the lite TTS model slurred and dragged line 1. → Listen to/STT the hook first; re-made it with gemini-2.5-flash-preview-tts ("Say quickly, …"): 4.1 s, clear. When the hook's length changes, move every hook beat (stamp, arrow, SFX) with it.
+- TikTok works once the account is private (privacy SELF_ONLY). A one-off `internal_error` from TikTok's status check passed on a single retry ~30 s later.
+
+## Matahari 8 Menit — short (51 s) + long-form (7:52, 16:9), Neon Tubes (Canvas2D), Dec 2026
+- Short → long pairing: one shared engine + scene library (`work/matahari8/common/engine.js, scenes.js`) drawn in a ±500 "stage" space mapped per size (vertical s .9 at y 830; landscape s .78 centred). One scene set served both films; only `shots.js` differs.
+- `tools/gemini_tts_batch.py`: many lines per request, raw chunk saved and reused (re-runs cost 0 requests). Split with a DP that makes every line's letters/second equal — the "nearest pause" greedy split cut mid-sentence. Check: letters/s per line should sit within ~14–20.
+- Gemini TTS sometimes stops after the first paragraph (a 14-line request returned 5 s). The tool now refuses audio < 60% of the expected length; keep chunks ≤ 10 lines. Each model has its own 10/day quota (2.5-flash-preview, 3.1-flash-preview, 3.8-flash-lite, 3.8-flash) — same voice name, slightly different timbre.
+- Script came out ~6 min for an "8-minute" promise: plan ~1,100 words for 8 min, or add sections. Section title cards (3.2 s, chime + neon strike) gave chapters and length.
+- End each line's last subtitle chunk ≤ 0.6 s after the line, or it sits on the section card.
+- A mirrored prop with `scale(-1)` flips vertically too and made a negative light radius → render crash at 5 min. Use a separate character (Raka 2027) or `scale(-1, 1)`; light radius uses |r|·hypot(a, b).
+- ntext auto-fits to max width; long headers were cut at the frame edge before.
+- Fact sites (NASA, ESA, Wikipedia) are blocked here; WebSearch works for checking. Gemini google_search grounding hit 429.
+- Long render: 14,153 frames, 4 workers, 8 min. CRF 23 = 73 MB (over Telegram 50 MB) → CRF 28 + `-tune animation` = 40 MB. verify_short.py flags 16:9 as a resolution fail; that's expected for long-form.
+- TikTok failed again with `unaudited_client_can_only_post_to_private_accounts` although it posted an hour earlier: the account was public again. Check privacy before posting.
+
+## Bawang (Chalkboard, Canvas2D, 48 s, Dec 2026)
+- One request with gemini-3.1-flash-tts-preview for all 10 lines: clean, hook 4.5 s, STT of the whole chunk matched word for word. 3.1 is a good default when 3.8-flash is out of quota.
+- Chalkboard from scratch (~30 min): draw chalk on an ink canvas (2 jittered passes, dash-offset draw-on), then knock out specks with a `destination-out` noise pattern shifted on twos; board = green slate + soft smudges + chalk tray. Caveat font via raw.githubusercontent works for handwriting. 1,462 frames in 44 s.
+- Fact check changed the script: "chill the onion" is contested (Cornell 2025 found chilled onions spray *more* droplets); the supported tips are a sharp knife + slow cuts. Search before writing tips.
+- Gas wisps rising through a label made it unreadable: stop the effect before the label writes on.
+- finish.sh's +1.1 dB landed at −13.2 LUFS on a louder voice track; measure, then trim with `volume` to −14.0.
+## Kenapa Mi Instan Keriting? (Clay Tabletop, own canvas style, 54.5 s, 30 fps, Dec 2026)
+- **Check ElevenLabs credits first**: the account had 48 credits left (reset 10 Jan 2027). Fallback that works at 0 ElevenLabs credits: **Gemini TTS** through the connected host generativelanguage.googleapis.com (`gemini-2.5-flash-preview-tts`, voice "Puck", prompt "Ucapkan dalam bahasa Indonesia santai, ceria..."; returns 24 kHz s16le PCM). The owner approved Puck for Raka. Don't say "no voice possible" before checking Gemini.
+- Gemini TTS rate-limits (429) when 8 lines are fired in parallel. Run lines one after another with a ~25 s retry.
+- STT check with Gemini: `gemini-2.5-flash` is gone for new users; use `gemini-3.5-flash-lite`. It mishears short words ("mi" → "miss", "kotak" → "kota"), so only re-generate a line when the error repeats or the meaning changes. "Pas lu seduh" came back as "Asal seduh" → rewritten as "Waktu lu seduh".
+- No word timings from Gemini: subtitles timed by characters inside each line, split by clause, then balanced into ⌈len/27⌉ pieces; merge clauses under 9 characters. Good enough at this pace.
+- Lemo-Opuscar has no clay style. A Canvas2D "clay" look in ~1 hour: each shape gets a drop shadow, a radial highlight, a darker rim stroke and a fingerprint-noise pattern in overlay mode, jitter on twos (12 fps, `K=floor(t*12)`) and the camera kept smooth. Noodles = a strand drawn 4 times (shadow, dark, base, highlight).
+- `still.mjs` / `video.mjs` need `window.READY === true`, not a Promise. Set it inside the font-load `then`.
+- Scene-change "smoosh" must only scale up (≥1). Scaling below 1 showed black edges.
+- Two chips at the same height (PELAN → and NUMPUK → MELIPAT!) overlapped: show the second one only after hiding the first.
+- Mix: music ×0.32 with ducking sat about 14–15 dB under the voice. 1,634 frames rendered with 4 workers in 95 s. CRF 21 gave 13 MB.
+## Bintang Kelap-kelip (Neon Tubes, 62.7 s, 30 fps, Dec 2026)
+- Gemini TTS free tier = **10 requests per day per model** (gemini-2.5-flash-preview-tts, gemini-3.8-flash-tts, gemini-3.8-flash-lite-tts each have their own 10). A 429 with "per day" will not clear by retrying: switch model, don't loop. Plan ≤ 8 lines and don't waste calls on tests.
+- gemini-3.8-flash-tts **reads a style instruction aloud** ("Bacakan dengan gaya …: <line>"). Send the bare line only. 2.5 obeyed the prefix; 3.8 doesn't. Always STT every line.
+- A prefix that got read aloud can be cut off with `silencedetect` (the gap after the instruction) instead of spending a new call, but STT the cut: "coba cek" came out ambiguous ("cewek-cewek"), so that line was rewritten ("coba deh lihat langit") and regenerated.
+- Puck on 2.5 and 3.8 sounds close enough to mix within one video.
+- Neon Tubes done in Python (PIL + numpy, no library render, since ffmpeg is 6.x): tube = coloured line + thinner whitish core; glow = blur of a ¼-size and a 1/16-size copy; brick wall lit by the glow; wet street = blurred mirror under y 1560. 1,880 frames with 4 processes ≈ 7 min.
+- Strike envelope (on 50 ms, off, 70 %, off, ramp) on every new sign + a click-buzz SFX on the same cue sells the style cheaply.
+- verify_short flagged a "black gap" at a scene start where every element struck after 0.3 s: something must already be lit on the first frame of every scene.
+- Signs that appear late in a scene must swap into an existing sign position, not at y ≈ 1330 (the caption band, margin_v 490).
+- TikTok post failed: `unaudited_client_can_only_post_to_private_accounts`: until the app passes the audit, the owner's TikTok account itself must be set to private, not only TIKTOK_PRIVACY=SELF_ONLY.
+## Proses Nikel (Assembly-Line Diagram, 71.5 s, 30 fps, Dec 2026)
+- Gemini TTS (`gemini-2.5-flash-preview-tts`, voice Puck) gives 429 after ~10 calls in a row. The limit clears within a minute: loop the script with a 40 s wait and skip lines already on disk. Trim silence at both ends with `silenceremove` (forward + `areverse`).
+- Gemini STT (`gemini-3.5-flash-lite`): send all lines in **one** request (one inline audio part per file). Per-file calls hit a 503. The transcript has no word timings, so time caption chunks by character share within each line. This was accurate enough.
+- Assembly-Line style without the demo: one Canvas2D page (~300 lines). Layout: header plaque y 100–330, a dark cut-away band y 360–1240 holding one room per line (920×760, slides in sideways 0.55 s before each line), a white caption plaque at y 1340, and a decorative conveyor at y 1470–1570 in the UI zone. Raka works as a small worker (helmet over the orange hoodie) in the room's bottom-left corner, so scene content stays at x > 250.
+- `back()` overshoot easing makes scales slightly negative at t≈0, and `arc` then throws IndexSizeError. That killed the render at frame 120. Clamp radii by wrapping `arc`/`ellipse` with Math.max(0, r).
+- Collisions found in stills: a split-pipe label crossed by the pipe, a pressure gauge over the vessel title, a thermometer behind Raka. Labels must not sit on a pipe's path.
+- Industrial groove music (kick, metal clank on the off-beat, square bass A–A–F–G, plucked arpeggio, 100 bpm) at ×0.33 with ducking sat about 15 dB under the voice. Final mix −14.7 LUFS, 7 MB.
+- Credits: 0 ElevenLabs (Gemini only).
+
+## Gemini TTS quota (Dec 2026)
+- **Free tier = 10 TTS requests per day per model** (`gemini-2.5-flash-tts`). One line per request burned the whole day's quota on one video. The 429 message says "per day … retry in 17h"; don't loop on it.
+- Fix: **one request per video**. `gemini-3.8-flash-tts` (voice Puck, separate quota) reads the whole script in one go: send the script **only**. A style instruction in the text gets read aloud (9 s of "Bacakan naskah berikut…" at the start), and `systemInstruction` returns 400 "Developer instruction is not enabled". Check the head of the audio with STT.
+- Splitting the single file into lines: Gemini STT timestamps per paragraph were wrong (off by several seconds). What worked: estimate each boundary from the cumulative character share, snap it to the nearest `silencedetect` gap (−38 dB, d 0.18), then verify each clip with STT **one request per clip**. A multi-clip STT request leaked text between neighbouring clips (it "heard" the next line inside the previous clip).
+- Scripts: `work/tools/tts_one.py`, `tools/split.py`, `tools/stt.py`, `tools/timeline.py <dir> <maxchars>`, `tools/mix.py <dir> <kaca|garam> <music gain>`, `tools/final.sh <dir> <name>` (two-pass loudnorm plus a gain/limiter fix-up to about −14.5 LUFS). `work/` is not committed; copy them out if they're needed again.
+
+## Proses Kaca (Isometric Infographic, 79.9 s, 30 fps, Dec 2026)
+- Iso engine from scratch in Canvas2D (~1 h): `P3(x,y,z)` with camera {x,y,k}. `box()` draws the three faces with tones from one base (top +24% warm white, right −26% toward #231A2C). Hand-ordered painter list along +x. A ribbon that passes through a tunnel is drawn in two parts (before the tunnel shell and after the next table), or the shell covers the table.
+- The board runs diagonally top-left → bottom-right in a 9:16 frame. That leaves the bottom-left free for the presenter (Raka at x 165, feet y 1255) and the top-right free for insets, the legend, CTA and icons.
+- Cutaway: draw the inner back walls → contents → low hatched front rims, then slide the skin out (+y / +z) while it fades.
+- Pin labels for four neighbouring bins: give each its own row (leader top at y 400 + 72·k) so no label sits on another's leader.
+- A circular inset (r 185–255) in the top-right worked for "what if" (crack), bottle forming and the myth. Long verdict text inside the circle gets clipped: put it outside, below the inset.
+- Frame 1: draw the first caption fully at t=0 (skip its wipe) and give the hook props no pop-in.
+
+## Proses Garam (Watercolor Brush, 72.3 s, 30 fps, Dec 2026)
+- Watercolor without the demo: paper canvas made once (keep the noise light: blobs alpha ≤ 0.02, vignette 0.07, or the page looks like grey clouds). Washes = 3 jittered passes with `multiply` and a faint darker edge. Brush = width-profiled ribbon plus dashed bristles.
+- Paint the panorama background as **one continuous wash across all panels**. Per-panel washes overlapped with `multiply` and made dark vertical seams at every panel edge.
+- Things that must keep their own colour (character, sun, packet, shaker) need an opaque paper `under()` fill first. Otherwise `multiply` over the sky/land makes the orange hoodie brown and the sun olive.
+- A presenter fixed to the screen over a panning panorama: keep every panel's content at x > 300 local and away from y > 880 on the left.
+- Transition from the hook (the end of the story, the kitchen) back to the start (the sea): a paper-mist wipe instead of a 7,500 px pan.
+- Two-line serif italic subtitles: chunk at ~66 characters. At 46 the chunker split "AIR | LAUT" across two cards.
+- Fonts: Caveat and Cormorant Garamond from raw.githubusercontent.com/google/fonts (OFL).
+## Batch 3 video: Nyamuk vs Hujan (Colored Pencil), Aturan 2 Menit (Crayon Book), Kenapa Suka Nunda (Neon Tubes) — 18 Des 2026
+- **Voice is Gemini now (owner rule 17 Des):** free tier = 10 TTS requests/day **per model**. `gemini-2.5-flash-preview-tts` was already used up; `gemini-3.8-flash-tts` and `gemini-3.8-flash-lite-tts` have their own quota (both return `audio/wav`; `gemini-3.1-flash-tts-preview` returns raw L16 24 kHz). Make **one request per video with all lines**, not one per line. Voices: Raka = Puck, Raka 2027 = Charon.
+- **Gemini TTS reads style instructions aloud.** "Bacakan sebagai narator… beri jeda…" in the prompt was spoken at the start of every file (10–15 s). → Send only the lines (no instructions), or cut the spoken preamble out. The pause instruction was ignored anyway.
+- Multi-speaker config on 3.8 needs `speech_metadata.speaker` per part (HTTP 400 otherwise): just make one call per speaker.
+- Cutting lines: STT (`gemini-3.5-flash-lite`, JSON with sentence start/end) gives rough times (±0.5 s). Map sentences to script lines, then put each boundary in the **longest silence** (silencedetect −40 dB, d 0.08) near the STT estimate. Then STT **each cut file on its own** and compare (difflib ratio): multi-audio requests mix the clips up. Two boundaries still needed a manual override (prompt tail, a line ending on the same word as the next sentence).
+- STT 503s are common: retry 3–4× with a pause.
+- One shared Canvas2D engine (now `assets/canvas-engine/lib.js` + `styles/`, pipeline in `scripts/gemini/README.md`: dressed Raka rig, `shape/line` via a swappable `STYLE`, timeline/lips/subtitles) + one `style.js` per look made 3 different styles in ~2.5 h. Pencil = clipped base fill + hatch strokes + double graphite line + paper tooth `destination-out`; crayon = zig-zag strokes past the outline; neon = thin fill + colour tube with white core, bloom from 1/4 and 1/8 res blurred copies, wet-street reflection of the band above the floor.
+- **File size:** textures that change every frame explode the MP4: pencil hatching 173 MB, crayon 81 MB at CRF 21 for ~65 s. Boil at 6 Hz instead of 12 Hz still gave 141 MB. → Always finish with a 2-pass encode to ~44 MB when over 48 MB (`scripts/gemini/shrink.sh`, own `-passlogfile` per file so parallel runs don't clash). Neon (dark, flat) was 9 MB.
+- Neon: signs placed over a head look like hats; keep signs ≥ 60 px above the head top (head top ≈ FL − 600·scale).
+- Arms of the rig: a1 > 0 swings the arm to the character's right side up, so a right-hand wave is `armR: [2.5, .3]`, not negative (the negative arm hid behind the head).
+- Look for: props falling through the title band (start them below y ≈ 470), labels next to "impact" words (move one into the hazard band).
+- TikTok post failed: `unaudited_client_can_only_post_to_private_accounts` — until the app passes TikTok's audit, the owner's TikTok account must be private for API posting, or post by hand.
+- Telegram: another session was queueing at the same time, so the `tg-queue` push was rejected once (ref moved). Retry after ~45 s. One send failed after the video went out (connection reset while sending the text items): don't re-run blindly, it would send the video twice.
+## Long-form "Kenapa Tahun Baru 1 Januari?" (Gilded Illumination, 16:9, 3:33, 30 fps, Dec 2026)
+- Gemini TTS free tier: `gemini-2.5-flash-preview-tts` and `-pro-preview-tts` allow only ~10 requests a day and were already used up (429). `gemini-3.1-flash-tts-preview` worked. Use **multiSpeakerVoiceConfig** (Raka = Puck, Raka 2027 = Charon) and send a whole section as one request (`Raka: …` / `Raka2027: …` lines): 33 lines took 3 requests.
+- STT with `gemini-3.5-flash-lite` (audio + numbered script, JSON reply) gives per-line start and end times that are good enough for subtitles and mouth timing. It heard "ada Nyepi" as "adanya Pi"; the audio itself was fine.
+- Comic History needs an image generator for its puppets (effectively ✦), so check §10 Engine of a STYLE.md before picking a style.
+- Gilded Illumination from scratch: copy the demo's `lib.js` (gold leaf, rimShade, pearls, tubePath) and write your own `film.js` with one function per scene, plus a quatrefoil push between scenes. Rendering 6,396 frames at 1080p with 4 workers took 291 s.
+- `plaque()` must widen itself to fit its text (measureText + 70). Fixed widths cut off "KALENDER ROMAWI AWAL" and "TAHUN BARU DI INDONESIA". Uncial has no → glyph, so write it out in words.
+- 3:33 at CRF 20 = 57 MB, which is over the Telegram limit. CRF 24 `-preset slow` = 37 MB and still looks clean (flat painted art compresses well).
+- TikTok post failed with `unaudited_client_can_only_post_to_private_accounts`: until the app passes the audit, the TikTok account itself must be set to private, not just the post privacy.
+- verify_short.py's contact sheet assumes vertical video, so landscape frames come out squeezed. Check real stills instead.
+## Batch 5 video sekaligus, Gemini TTS (kembang api, banjir, 3 amplop, charger, ngantuk — Des 2026)
+- Gemini free tier = **10 request/hari per model TTS**. Per-baris (10 baris × 5 video) langsung kena 429. Solusi: **1 request per video** (semua baris dipisah baris kosong + "beri jeda sekitar satu detik di antara baris"), lalu `work/tools/split.py` potong di N−1 jeda terpanjang. Semua 5 video pakai model yang sama (`gemini-3.1-flash-tts-preview`, suara Puck) biar suaranya konsisten; `gemini-2.5-flash-preview-tts` dan `gemini-3.8-flash-tts` sudah habis kuota hari itu.
+- STT cek: kirim semua klip satu video dalam 1 request ke `gemini-3.5-flash-lite`, minta JSON array. Kadang model menggabung dua klip jadi satu item (hasil bergeser), itu bukan salah potong. Cek juga durasi per klip masuk akal. Sempat 503: lanjut saja, jangan bakar kuota.
+- Mesin bersama `work/common/engine.js` (Raka berbaju, subtitle dari timing baris, kartu CTA + ikon emoji 👍💬↗️🔔, grain/vignette) + `film.js` per video + `build.py` (timeline, envelope mulut, SRT) + `mix.py` (synth musik per preset, SFX, ducking) + `final.sh` (render lemo `video.mjs`, loudnorm 2-pass, TP −2). Satu video baru = cuma tulis film.js + audio.json.
+- Subtitle: pecah per kalimat **dan koma** dulu, baru diseimbangkan ≤24 huruf; tanpa itu muncul potongan aneh ("DARI CAT. WARNANYA DARI").
+- Canvas state bocor antar fungsi: `textAlign='center'` dari gambar lain bikin teks header nabrak badge. Selalu set textAlign sebelum fillText.
+- PermanentMarker/Bungee nggak punya glyph "≈" dan huruf kecil (Bungee kapital semua: "Sr" jadi "SR"). Simbol kimia pakai Inter Display.
+- Teks papan tulis yang panjang di bawah y≈850 nabrak tokoh di kanan: paksa rata kiri + maxWidth 760.
+- Render CPU: ~1.500 frame dengan efek glow/shadow ≈ 12 menit (4 worker). Jangan render still di saat yang sama (memperlambat). Kerjakan film berikutnya selama render jalan.
+- Gaya terpakai batch ini: Neon Tubes (kembang api), Safety-card pictogram (banjir), Paper cut-out collage (3 amplop), Chalkboard (charger), Watercolor wash (ngantuk).
+- Telegram: workflow pakai `concurrency: telegram`, jadi kalau antre banyak video sekaligus, run yang lagi nunggu ketimpa run berikutnya. Antre satu per satu dan tunggu commit "Sent <nama>" di branch tg-queue sebelum kirim yang berikutnya. Kalau commit "Sent" nggak muncul, video belum tentu gagal: kembang api, 3 amplop, charger sampai ke owner padahal masih ada di antrean. Tanya owner dulu sebelum kirim ulang.
+
+## 4 Fakta Random (campur gaya dari paket animation-skills yang tidak dipakai lagi, 64.8 s, Dec 2026)
+- KOREKSI OWNER: jangan campur gaya dalam satu video — satu video = satu gaya, ganti gaya antar video. (Video ini salah tafsir: campur kurzgesagt (hook) → graph gelap → breakdown 3D → low-poly → minecraft + end card. Jangan ulang kombinasi/pembuka ini.
+- Klip 3D (WebGL) di container tanpa GPU lambat: breakdown/low-poly/minecraft ~7 menit tiap klip kalau 4 dirender paralel. Vox (meja kertas, shader berat) >30 menit dan kena batas background → gagal. Render 3D maksimal 2 paralel, timeout panjang, dan hindari vox kecuali ada waktu; gaya 2D (graph, kurzgesagt, dan-koe, minimalistic) jadi dalam ~10 detik.
+- Klip skill cuma ~4–5 detik: pakai klipnya untuk baris pertama tiap fakta, lalu frame terakhir (`ffmpeg -sseof`) sebagai scene image zoom untuk baris penjelas. Klip 4,5 dtk menutupi ~15 dtk narasi.
+- Teks bawaan klip (caption low-poly di y≈1300, Moon label kurz y≈1340) bentrok dengan subtitle (margin_v 560). Isi `lines` kosong/pendek di spec, atau hapus pakai `delogo`.
+- Ikon 👍💬↗🔔 untuk end card: `npm pack emoji-datasource-twitter` → PNG di img/twitter/64 (1f44d, 1f4ac, 2197-fe0f, 1f514). Container tidak punya font emoji.
+- 10 baris TTS = 423 credit. scipy perlu `pip install scipy` dulu.

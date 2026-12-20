@@ -10,17 +10,39 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - Belajar dari kesalahan: tiap selesai video, tambahkan pelajaran baru ke `references/lessons.md`.
 
 ## B. Produksi video
-- ElevenLabs **hanya** untuk TTS dan STT. Tidak boleh image/video/musik/SFX ElevenLabs (mahal).
-  Cek `account_get_usage` sebelum dan sesudah, laporkan selisih credit.
-- Suara: Raka = Pratama `q8qwd1jY2jS3AWOBeq25`; Raka 2027 = Arya `FL4swkpmqEDckTPKFxHV`;
-  model `eleven_v4`, `generations_count` 1, angka ditulis seperti diucapkan.
+- TTS dan STT pakai **Gemini** (host `generativelanguage.googleapis.com`, key disuntik proxy), **bukan ElevenLabs lagi**
+  (owner minta 17 Des 2026; ElevenLabs sudah berhenti dipakai dan koneksinya diputus — jangan pakai tool ElevenLabs). Tidak ada image/video/musik/SFX AI berbayar.
+  TTS: `python3 tools/gemini_tts.py "<teks>" out.wav --voice Puck [--style "<gaya, bahasa Inggris>"] [--model ...]`
+  (banyak kalimat sekaligus: `tools/gemini_tts_batch.py`). STT: `python3 tools/gemini_stt.py out.wav` (`gemini-3.5-flash-lite`).
+- Suara: Raka = `Puck` (disetujui owner, gaya "cheerful, casual Jakarta youth"); Raka 2027 = `Orus` ("calm, relaxed, deadpan").
+  Angka ditulis seperti diucapkan. Kesalahan yang jangan diulang (Des 2026):
+  - Kuota gratis cuma **~10 request/hari per model TTS**. Jangan habiskan buat tes; maks ~9 kalimat per model per hari,
+    atau satu request untuk seluruh narasi lalu potong di jeda. Model lain punya kuota sendiri: `gemini-2.5-flash-preview-tts`,
+    `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-2.5-pro-preview-tts`. 429 per menit: tunggu lalu ulang, jangan paralel.
+  - `gemini-3.8-flash-tts` **ikut membacakan arahan gaya**: kirim kalimatnya saja (`--style ""`). Model 2.5 aman pakai arahan
+    (bahasa Inggris; arahan bahasa Indonesia ikut terbaca).
+  - Model lite bikin kalimat pembuka lambat & nggak jelas: **cek hook dulu** sebelum render; kalau lambat, ulang hook pakai
+    `gemini-2.5-flash-preview-tts` dengan "Say quickly, ...".
+  - Hindari kata yang bunyinya mirip di kalimat penting (STT pernah dengar "berbulu lebat" jadi "berburu lebah").
+  - Kalau durasi kalimat berubah, geser semua animasi/SFX yang nempel ke kalimat itu.
+  - Sumber fakta harus beneran dibuka; kalau situsnya keblokir, bilang ke owner.
 - Animasi dibuat dengan kode pakai Lemo-Opuscar. Claude yang pilih gaya, dan gaya harus
-  **beda-beda** antar video (cek lessons.md gaya apa yang sudah dipakai). Hindari gaya ✦.
+  **beda-beda** antar video (cek lessons.md gaya apa yang sudah dipakai). **Satu video = satu gaya**, jangan dicampur
+  (koreksi owner). Hindari gaya ✦.
 - Tokoh pakai baju dan **berwarna**: Raka = hoodie oranye; Raka 2027 = hoodie teal + ikat kepala merah.
   Jangan meniru tokoh/judul karya orang lain; tidak ada kredit LemoLab di film.
 - Hook muncul di detik pertama; tiap video **ditutup CTA ke "Gabut Produktif"** yang nyambung ke topik,
   **lalu ajakan "Jangan lupa like, komen, share, dan subscribe!"** (suara + teks di layar, ikon 👍💬↗🔔).
   Kalimat penutup boleh divariasikan sedikit, tapi keempatnya (like, komen, share, subscribe) wajib ada.
+- **Anti "konten massal" (biar aman review YPP):**
+  - Maksimal 2–3 video/hari; jangan 2 video berturut-turut dengan format yang sama.
+  - Gilir format: skit Raka, mitos vs fakta, tebak-tebakan, dialog Raka vs Raka 2027,
+    eksperimen "kalau X terjadi…", countdown "3 hal…", **"Gimana X dibangun?"**
+    (evolusi bertahap: versi sederhana → gagal → solusi lebih canggih → hasil raksasa; penonton
+    disapa "lu", Raka yang membangun; tutup dengan "bangunan/benda apa lagi yang mau kita bedah?"). Catat format tiap video di lessons.md.
+  - CTA & ajakan like/komen/share/subscribe tetap wajib, tapi kalimat disesuaikan isi video
+    (mis. pertanyaan spesifik buat komen), posisi/gaya visual divariasikan — bukan template.
+  - Variasikan suara (sering pakai dialog 2 tokoh), tempo/emosi, dan durasi (15–60 detik).
 - Vertikal 1080x1920, subtitle besar di atas zona UI bawah (y < ~1440), −14 LUFS.
 - Musik & SFX dibuat di kode (gratis). Fakta dicek dulu dan sumber ditulis di deskripsi.
 - Cek wajib: `verify_short.py` lolos semua + lihat frame-nya sendiri sebelum bilang selesai.
@@ -41,7 +63,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Upload sebelum ada catatan ini (mis. TikTok lama) tidak tercatat: cek dulu sebelum upload ulang.
    Jangan pernah mengulang upload karena "kayaknya belum jalan": cek dulu run-nya (video apa, hasilnya apa).
    Tes `post_all.sh` selalu dengan `NO_RUN=1` — tanpa itu video benar-benar terposting.
-2. Kirim file ke owner lewat SendUserFile, plus ringkasan singkat (link dari laporan, credit terpakai, catatan label AI).
+2. Kirim file ke owner lewat SendUserFile, plus ringkasan singkat (link dari laporan, model TTS Gemini yang dipakai, catatan label AI).
 3. Tambah lessons, commit, push.
 **Auto-balas komentar:** workflow `comment-reply.yml` jalan tiap jam, membalas komentar baru YouTube + Instagram
 (balasan ditulis Gemini, spam/link/kebencian di-skip, maks 20 per jam, id yang sudah dibalas dicatat di `post-log`/`replied.json`)

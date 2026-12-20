@@ -1,6 +1,9 @@
 # PAID path: AI-generated images and video with ElevenLabs (only when the user explicitly asks)
 
-> Not the default. The channel rule is: ElevenLabs only for TTS and STT, visuals from Lemo-Opuscar. Use this file only if the user explicitly asks for AI-generated 3D/realistic footage and accepts the cost (~15–20k credits per Short).
+> **Out of use since 20 Dec 2026:** the owner stopped using ElevenLabs and removed its connection, so this path is not
+> available. Kept only as history.
+>
+> Not the default. The channel rule is: voice from Gemini, visuals from Lemo-Opuscar. Use this file only if the user explicitly asks for AI-generated 3D/realistic footage and accepts the cost (~15–20k credits per Short).
 
 The ElevenLabs MCP server exposes image, video, speech, SFX and music models.
 Load the tools with ToolSearch (`+Elevenlabs creative`) and read
