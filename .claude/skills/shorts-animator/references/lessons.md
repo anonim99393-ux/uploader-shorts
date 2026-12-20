@@ -552,3 +552,13 @@ under the right heading, and commit it.
 - Fact check changed the script: "chill the onion" is contested (Cornell 2025 found chilled onions spray *more* droplets); the supported tips are a sharp knife + slow cuts. Search before writing tips.
 - Gas wisps rising through a label made it unreadable: stop the effect before the label writes on.
 - finish.sh's +1.1 dB landed at −13.2 LUFS on a louder voice track; measure, then trim with `volume` to −14.0.
+## Kenapa Mi Instan Keriting? (Clay Tabletop, own canvas style, 54.5 s, 30 fps, Dec 2026)
+- **Check ElevenLabs credits first**: the account had 48 credits left (reset 10 Jan 2027). Fallback that works at 0 ElevenLabs credits: **Gemini TTS** through the connected host generativelanguage.googleapis.com (`gemini-2.5-flash-preview-tts`, voice "Puck", prompt "Ucapkan dalam bahasa Indonesia santai, ceria..."; returns 24 kHz s16le PCM). The owner approved Puck for Raka. Don't say "no voice possible" before checking Gemini.
+- Gemini TTS rate-limits (429) when 8 lines are fired in parallel. Run lines one after another with a ~25 s retry.
+- STT check with Gemini: `gemini-2.5-flash` is gone for new users; use `gemini-3.5-flash-lite`. It mishears short words ("mi" → "miss", "kotak" → "kota"), so only re-generate a line when the error repeats or the meaning changes. "Pas lu seduh" came back as "Asal seduh" → rewritten as "Waktu lu seduh".
+- No word timings from Gemini: subtitles timed by characters inside each line, split by clause, then balanced into ⌈len/27⌉ pieces; merge clauses under 9 characters. Good enough at this pace.
+- Lemo-Opuscar has no clay style. A Canvas2D "clay" look in ~1 hour: each shape gets a drop shadow, a radial highlight, a darker rim stroke and a fingerprint-noise pattern in overlay mode, jitter on twos (12 fps, `K=floor(t*12)`) and the camera kept smooth. Noodles = a strand drawn 4 times (shadow, dark, base, highlight).
+- `still.mjs` / `video.mjs` need `window.READY === true`, not a Promise. Set it inside the font-load `then`.
+- Scene-change "smoosh" must only scale up (≥1). Scaling below 1 showed black edges.
+- Two chips at the same height (PELAN → and NUMPUK → MELIPAT!) overlapped: show the second one only after hiding the first.
+- Mix: music ×0.32 with ducking sat about 14–15 dB under the voice. 1,634 frames rendered with 4 workers in 95 s. CRF 21 gave 13 MB.
