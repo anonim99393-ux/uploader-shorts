@@ -645,3 +645,16 @@ under the right heading, and commit it.
 - Teks bawaan klip (caption low-poly di y≈1300, Moon label kurz y≈1340) bentrok dengan subtitle (margin_v 560). Isi `lines` kosong/pendek di spec, atau hapus pakai `delogo`.
 - Ikon 👍💬↗🔔 untuk end card: `npm pack emoji-datasource-twitter` → PNG di img/twitter/64 (1f44d, 1f4ac, 2197-fe0f, 1f514). Container tidak punya font emoji.
 - 10 baris TTS = 423 credit. scipy perlu `pip install scipy` dulu.
+
+## Internet Mati Seminggu (16-bit Pixel RPG, 67.7 s, 24 fps) + Makin Dilarang Makin Pengen (Mid-century Cartoon, 58.9 s, 24 fps) — 20 Des 2026
+- Format: (1) eksperimen "kalau internet mati sedunia seminggu", (2) skit Raka + Raka 2027 sebagai narator kelas 1950-an. Gaya baru dua-duanya.
+- TTS: `gemini-2.5-flash-preview-tts` sudah 429 (kuota harian habis) → `gemini-3.1-flash-tts-preview` jalan, `tools/gemini_tts_batch.py --chunk 5` (2 request untuk 10 baris, 1 request per suara untuk skit). Total 4 request. Baris "Jangan lupa like, komen, share, dan subscribe!" dipakai ulang di video kedua.
+- Pemotong DP salah potong sekali (suara Orus: "jangan buka kulkas itu" masuk ke baris 2, 19,9 huruf/dtk). Tanda: huruf/dtk jauh di luar 11–17. Potong ulang manual dari raw01/raw02 pakai jeda silencedetect, lalu STT lagi.
+- Narasi 73 dtk kepanjangan → `--tempo 1.15` (chunk mentah dipakai ulang, 0 request) + hook atempo 1.08. Tetap 67,7 dtk; naskah 10 baris "hari demi hari" sebaiknya ≤ 800 huruf buat ≤ 60 dtk.
+- Pixel RPG tanpa demo: kanvas 180×320 (×6 = 1080×1920), gambar cuma pakai fillRect warna palet ENDESGA-32, lalu getImageData → peta warna per level (penuh / 16 / NES / 4 hijau / pudar) dengan Bayer dither waktu pindah level. Hoodie Raka pakai warna duplikat yang dilindungi (#f87722) jadi tetap oranye di dunia abu-abu. "Palette collapse" per hari + "flood" waktu internet nyala = cerita tanpa kata. Render 1.626 frame 50 dtk (3 worker).
+- Teks pixel: Pixelify Sans (OFL) digambar di kanvas besar setelah upscale (biar terbaca), dialog box = subtitle dengan potret 32×32 dan efek ketik 40 huruf/dtk. Baris pertama harus langsung penuh di t=0.
+- Di bawah area main (y native > 194) isi lantai gelap + dither, jangan biarkan langit/warna scene bocor ke zona UI bawah.
+- Mid-century tanpa demo: `cel()` = isi digeser 3–5 px (jitter on twos) + garis tinta putus-putus `setLineDash` + bayangan offset; ruangan = satu bidang warna + lantai + garis horizon putus. Template string bersarang (`${hy+${...}}`) bikin SyntaxError: hitung variabel dulu. Container tidak punya font emoji: jangan tulis emoji di kanvas.
+- mix.py dapat kind baru `chip` (pulse 25%, triangle 4-bit, noise) dan `jazz` (vibrafon, walking bass, brush, snap) + SFX `blip/coin/err/fanfare/creak/trombone`. Chip ×0,38, jazz ×0,5 → 10–15 dB di bawah suara, −14,0 LUFS.
+- Upload hari ini sudah 3 video YouTube (merinding, petir, roket) sebelum dua ini: cek `post-log` dulu sebelum posting, aturan maks 2–3 video/hari.
+- Topik selesai: internet mati seminggu, makin dilarang makin pengen.
