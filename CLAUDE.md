@@ -41,6 +41,9 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Tes `post_all.sh` selalu dengan `NO_RUN=1` — tanpa itu video benar-benar terposting.
 2. Kirim file ke owner lewat SendUserFile, plus ringkasan singkat (link dari laporan, credit terpakai, catatan label AI).
 3. Tambah lessons, commit, push.
+**Auto-balas komentar:** workflow `comment-reply.yml` jalan tiap jam, membalas komentar baru YouTube + Instagram
+(balasan ditulis Gemini, spam/link/kebencian di-skip, maks 20 per jam, id yang sudah dibalas dicatat di `post-log`/`replied.json`)
+dan kirim ringkasannya ke Telegram. TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
 (Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
 
 ## D. Git & keamanan

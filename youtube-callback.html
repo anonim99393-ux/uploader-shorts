@@ -58,7 +58,7 @@ if (q.get('error')) {
     localStorage.setItem('ytClientId', key);
     const st = crypto.getRandomValues(new Uint32Array(2)).join('');
     location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-      client_id: key, scope: 'https://www.googleapis.com/auth/youtube.upload', response_type: 'code', redirect_uri: REDIRECT,
+      client_id: key, scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl', response_type: 'code', redirect_uri: REDIRECT,
       access_type: 'offline', prompt: 'consent', state: st });
   };
 }

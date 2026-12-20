@@ -162,11 +162,12 @@ def post(a):
     print(f'uploaded: {link or "https://www.instagram.com/" + str(tok.get("username") or "")} (@{tok.get("username")})')
 
 
-p = argparse.ArgumentParser()
-p.add_argument('cmd', choices=['connect', 'post'])
-p.add_argument('--video-url')
-p.add_argument('--caption-file')
-p.add_argument('--token-file', required=True)
-a = p.parse_args()
-if a.cmd == 'post' and not a.video_url: die('--video-url is required')
-connect(a) if a.cmd == 'connect' else post(a)
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('cmd', choices=['connect', 'post'])
+    p.add_argument('--video-url')
+    p.add_argument('--caption-file')
+    p.add_argument('--token-file', required=True)
+    a = p.parse_args()
+    if a.cmd == 'post' and not a.video_url: die('--video-url is required')
+    connect(a) if a.cmd == 'connect' else post(a)

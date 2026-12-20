@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""Auto-reply to new comments on the channel's YouTube videos and Instagram posts. Stdlib only.
+
+  python3 tools/comment_reply.py --yt-token yt.json --ig-token ig.json --log replied.json --report report.txt
+
+Each new comment (from someone else, not answered before, at most --days old) goes to Gemini, which writes a short
+casual reply as the channel admin, or says to skip it (spam, links, promotion, hate, sexual content, nonsense).
+Answered comment ids are kept in --log (a JSON file the workflow keeps on the "post-log" branch) so nothing is
+answered twice. At most --max replies per run, so the account does not look like a spam bot.
+Env: GEMINI_API_KEY, GEMINI_MODEL (default gemini-flash-latest), YT_CLIENT_ID, YT_CLIENT_SECRET,
+     IG_* as in instagram_upload.py, DRY=1 (write the replies but post nothing).
+The report (only when something was answered or an error is new) is plain text for Telegram.
+"""
+import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+DRY = os.environ.get('DRY', '') not in ('', '0', 'false')
+MODEL = os.environ.get('GEMINI_MODEL', '').strip() or 'gemini-flash-latest'
+GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/'
+YT = 'https://www.googleapis.com/youtube/v3/'
+
+PROMPT = """Kamu admin channel "Gabut Produktif" (YouTube Shorts / Instagram Reels berisi fakta unik, sains, dan
+pengetahuan sehari-hari dengan animasi). Tulis SATU balasan untuk komentar penonton di bawah.
+
+Aturan balasan:
+- Bahasa ikut bahasa komentarnya (biasanya Indonesia santai: "kak", "bro", boleh 1 emoji). Ramah, singkat: 1-2 kalimat, maksimal 200 karakter.
+- Nyambung ke isi komentar dan topik video. Kalau ditanya fakta dan kamu tidak yakin, jangan mengarang: bilang makasih dan bahwa itu ide bagus buat video berikutnya.
+- Kalau ada saran topik, terima kasih dan bilang dicatat. Kalau ada kritik, terima dengan sopan, jangan defensif.
+- Jangan pakai link, tanda < atau >, tagar, atau menyebut diri AI/bot. Jangan menjanjikan hadiah atau hal yang tidak pasti.
+- skip = true kalau komentar: spam, promosi, berisi link, minta subscribe balik, judi/pinjol, ujaran kebencian, SARA,
+  seksual, menyerang orang, politik panas, info pribadi, atau tidak bermakna (cuma huruf acak). Komentar emoji saja boleh dibalas singkat.
+
+Judul video: {title}
+Penulis komentar: {author}
+Komentar: {text}
+
+Jawab JSON saja: {{"skip": true/false, "reason": "alasan singkat kalau skip", "reply": "balasan"}}"""
+
+
+def http(url, data=None, headers=None, method=None, timeout=60):
+    """JSON request; returns (status, body-as-object). HTTP errors come back as their status, not an exception."""
+    if isinstance(data, dict):
+        data = json.dumps(data).encode()
+        headers = {'Content-Type': 'application/json', **(headers or {})}
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        try: return e.code, json.loads(raw)
+        except ValueError: return e.code, {'error': {'message': raw[:300].decode(errors='replace')}}
+
+
+def err_text(body):
+    e = body.get('error', body)
+    if isinstance(e, dict):
+        reasons = ','.join(x.get('reason', '') for x in e.get('errors', []) if isinstance(x, dict))
+        return (e.get('message') or str(e))[:300] + (f' ({reasons})' if reasons else '')
+    return str(e)[:300]
+
+
+class Fail(Exception):
+    pass
+
+
+# ---------- Gemini ----------
+
+def write_reply(title, author, text):
+    key = os.environ.get('GEMINI_API_KEY', '').strip()
+    st, j = http(GEMINI + MODEL + ':generateContent',
+                 {'contents': [{'role': 'user', 'parts': [{'text': PROMPT.format(title=title or '-', author=author or '-',
+                                                                                 text=text[:1500])}]}],
+                  'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.8}},
+                 {'x-goog-api-key': key} if key else {}, 'POST')
+    if st != 200:
+        raise Fail(f'Gemini HTTP {st}: {err_text(j)}')
+    try:
+        out = json.loads(j['candidates'][0]['content']['parts'][0]['text'])
+    except (KeyError, IndexError, ValueError):
+        return None, 'Gemini tidak memberi jawaban (mungkin difilter)'
+    if out.get('skip'):
+        return None, out.get('reason') or 'dilewati'
+    reply = clean(out.get('reply', ''))
+    return (reply, '') if reply else (None, 'balasan kosong')
+
+
+def clean(s):
+    s = re.sub(r'https?://\S+|www\.\S+', '', s or '')
+    s = s.replace('<', '').replace('>', '').strip().strip('"').strip()
+    return s[:300]
+
+
+def short(s, n=80):
+    s = ' '.join((s or '').split())
+    return s if len(s) <= n else s[:n - 1] + '…'
+
+
+# ---------- YouTube ----------
+
+def yt_access(token_file):
+    rt = json.load(open(token_file))['refresh_token']
+    st, j = http('https://oauth2.googleapis.com/token', urllib.parse.urlencode({
+        'refresh_token': rt, 'grant_type': 'refresh_token',
+        'client_id': os.environ['YT_CLIENT_ID'], 'client_secret': os.environ['YT_CLIENT_SECRET']}).encode(),
+        {'Content-Type': 'application/x-www-form-urlencoded'}, 'POST')
+    if st != 200:
+        raise Fail(f'token YouTube ditolak Google (HTTP {st}: {err_text(j)}): sambungkan ulang YouTube')
+    return j['access_token']
+
+
+def yt_get(path, access, **q):
+    st, j = http(YT + path + '?' + urllib.parse.urlencode(q), headers={'Authorization': 'Bearer ' + access})
+    if st == 403 and 'insufficient' in json.dumps(j).lower():
+        raise Fail('izin YouTube belum cukup untuk komentar: sambungkan ulang YouTube (izin baru "kelola akun YouTube")')
+    if st != 200:
+        raise Fail(f'YouTube {path} HTTP {st}: {err_text(j)}')
+    return j
+
+
+def youtube(a, done, budget, since):
+    access = yt_access(a.yt_token)
+    me = yt_get('channels', access, part='id', mine='true').get('items') or []
+    if not me:
+        raise Fail('akun Google ini tidak punya channel YouTube')
+    mine = me[0]['id']
+    todo, page = [], None
+    while True:
+        q = dict(part='snippet,replies', allThreadsRelatedToChannelId=mine, order='time', maxResults=100,
+                 textFormat='plainText')
+        if page: q['pageToken'] = page
+        j = yt_get('commentThreads', access, **q)
+        old = False
+        for t in j.get('items', []):
+            top = t['snippet']['topLevelComment']
+            s = top['snippet']
+            if s.get('publishedAt', '') < since:
+                old = True; break
+            if top['id'] in done or (s.get('authorChannelId') or {}).get('value') == mine:
+                continue
+            if any((r['snippet'].get('authorChannelId') or {}).get('value') == mine
+                   for r in (t.get('replies') or {}).get('comments', [])):
+                done.add(top['id']); continue   # answered by hand already
+            todo.append((top['id'], s.get('videoId'), s.get('authorDisplayName', ''), s.get('textDisplay', '')))
+        page = j.get('nextPageToken')
+        if old or not page: break
+    todo.reverse()   # oldest first
+    titles, out = {}, []
+    for cid, vid, author, text in todo[:budget]:
+        if vid and vid not in titles:
+            items = yt_get('videos', access, part='snippet', id=vid).get('items') or [{}]
+            titles[vid] = (items[0].get('snippet') or {}).get('title', '')
+        reply, why = write_reply(titles.get(vid, ''), author, text)
+        if reply and not DRY:
+            st, j = http(YT + 'comments?part=snippet', {'snippet': {'parentId': cid, 'textOriginal': reply}},
+                         {'Authorization': 'Bearer ' + access}, 'POST')
+            if st != 200:
+                raise Fail(f'gagal membalas di YouTube (HTTP {st}: {err_text(j)})')
+        if not DRY: done.add(cid)
+        out.append((author, text, reply, why))
+    return out, max(0, len(todo) - budget)
+
+
+# ---------- Instagram ----------
+
+def instagram(a, done, budget, since):
+    import instagram_upload as ig
+    try:
+        tok = ig.fresh(a.ig_token)
+    except SystemExit:
+        raise Fail('token Instagram tidak bisa dipakai (lihat log)')
+    g, acc, uid, me = tok['graph'], tok['access_token'], tok['user_id'], (tok.get('username') or '').lower()
+    v = ig.VER
+
+    def get(url, **q):
+        st, j = http(url + '?' + urllib.parse.urlencode({**q, 'access_token': acc}))
+        if st != 200:
+            msg = err_text(j)
+            if 'permission' in msg.lower() or st == 403 or (j.get('error') or {}).get('code') in (10, 200):
+                raise Fail('izin komentar Instagram belum ada (instagram_business_manage_comments): '
+                           'sambungkan ulang Instagram / tambahkan izin di Meta')
+            raise Fail(f'Instagram HTTP {st}: {msg}')
+        return j
+
+    media = get(f'{g}/{v}/{uid}/media', fields='id,caption,timestamp,comments_count', limit=25).get('data', [])
+    oldest_post = (datetime.now(timezone.utc) - timedelta(days=60)).strftime('%Y-%m-%dT%H:%M:%S')
+    todo = []
+    for m in media:
+        if m.get('timestamp', '') < oldest_post: break
+        if not m.get('comments_count'): continue
+        cs = get(f'{g}/{v}/{m["id"]}/comments', fields='id,text,username,timestamp,replies{username}', limit=50)
+        for c in cs.get('data', []):
+            if c['id'] in done or (c.get('username') or '').lower() == me: continue
+            if c.get('timestamp', '') and c['timestamp'][:19] < since[:19]: continue
+            if any((r.get('username') or '').lower() == me for r in (c.get('replies') or {}).get('data', [])):
+                done.add(c['id']); continue
+            title = (m.get('caption') or '').split('\n')[0][:150]
+            todo.append((c.get('timestamp', ''), c['id'], title, c.get('username', ''), c.get('text', '')))
+    todo.sort()
+    out = []
+    for _, cid, title, author, text in todo[:budget]:
+        reply, why = write_reply(title, '@' + author, text)
+        if reply and not DRY:
+            st, j = http(f'{g}/{v}/{cid}/replies', urllib.parse.urlencode({'message': reply, 'access_token': acc}).encode(),
+                         {'Content-Type': 'application/x-www-form-urlencoded'}, 'POST')
+            if st != 200:
+                raise Fail(f'gagal membalas di Instagram (HTTP {st}: {err_text(j)})')
+        if not DRY: done.add(cid)
+        out.append(('@' + author, text, reply, why))
+    return out, max(0, len(todo) - budget)
+
+
+# ---------- main ----------
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--yt-token'); ap.add_argument('--ig-token')
+    ap.add_argument('--log', required=True); ap.add_argument('--report', required=True)
+    ap.add_argument('--max', type=int, default=20); ap.add_argument('--days', type=int, default=7)
+    a = ap.parse_args()
+    try: log = json.load(open(a.log))
+    except Exception: log = {}
+    if not isinstance(log, dict): log = {}
+    since = (datetime.now(timezone.utc) - timedelta(days=a.days)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    budget, lines, total = a.max, [], 0
+    plats = [('youtube', 'YouTube', youtube, a.yt_token), ('instagram', 'Instagram', instagram, a.ig_token)]
+    for key, name, fn, tokf in plats:
+        if not tokf or not os.path.exists(tokf) or not os.path.getsize(tokf):
+            if key == 'instagram' and os.environ.get('IG_ACCESS_TOKEN', '').strip() and tokf:
+                pass   # instagram_upload.fresh() falls back to the IG_ACCESS_TOKEN secret
+            else:
+                print(f'{name}: tidak tersambung, dilewati'); continue
+        done = set(log.get(key, []))
+        err_key = key + '_error'
+        try:
+            res, left = fn(a, done, budget, since)
+            log.pop(err_key, None)
+        except Fail as e:
+            res, left = [], 0
+            msg = str(e)
+            print(f'{name}: ERROR {msg}')
+            if log.get(err_key) != msg:   # tell the owner once, not every hour
+                lines.append(f'❌ {name}: {msg}')
+            log[err_key] = msg
+        log[key] = sorted(done)
+        n = sum(1 for r in res if r[2])
+        total += n; budget -= len(res)
+        print(f'{name}: {n} dibalas, {len(res) - n} dilewati' + (f', {left} menunggu run berikutnya' if left else ''))
+        for author, text, reply, why in res:
+            print(f'  {author}: {short(text, 120)}\n    -> ' + (reply if reply else f'(skip: {why})'))
+            lines.append(f'{"💬" if reply else "⏭️"} {name} · {author}: "{short(text)}"\n'
+                         + (f'   ↳ {reply}' if reply else f'   (dilewati: {why})'))
+        if budget <= 0: break
+    json.dump(log, open(a.log, 'w'), indent=0)
+    if lines:
+        head = f'🤖 Auto-balas komentar{" (UJI, tidak diposting)" if DRY else ""}: {total} dibalas'
+        open(a.report, 'w').write(head + '\n\n' + '\n\n'.join(lines))
+
+
+if __name__ == '__main__':
+    main()
