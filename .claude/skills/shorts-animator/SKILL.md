@@ -51,7 +51,14 @@ Drive all the way to a playable file; the user wants the MP4, not a tutorial.
   style you chose and why. Only if the user names a style, use theirs.
   Ask only what you truly can't decide, in **one** message, then go.
 
-## 2. Voice — ElevenLabs TTS (cheap)
+## 2. Voice — Gemini TTS (default since 2026-12-17; ElevenLabs credit ran out)
+
+Use `python3 tools/gemini_tts.py <voice> "<English style>" "<line>" work/<slug>/vo/NN.wav`
+(Raka = Puck, Raka 2027 = Orus; style text must be English or it gets spoken),
+then check each line with `tools/gemini_stt.py` (no word timings: time captions
+from each line's measured duration). The ElevenLabs steps below apply only if
+the owner says ElevenLabs has credit again.
+
 
 - `creative_list_voices`; reuse the channel's narrator from lessons.md when it
   fits (consistency builds recognition); say which voice you used.

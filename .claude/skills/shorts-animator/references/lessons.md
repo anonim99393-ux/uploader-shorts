@@ -517,3 +517,38 @@ under the right heading, and commit it.
 - Keep counters consistent with the narration: say "± 40 menit" and count to 40, not the model's 42 (explain the 38–42 range in the description).
 - Labels under a bottom pin collide with info boxes. Put the pin label centred under the pin, between the boxes.
 - Mix landed at −13.4; a −0.6 dB `volume` pass (video copy) fixed it to −14.0.
+## Gemini TTS (2026-12-17)
+- ElevenLabs credit ran out; voice switched to Gemini TTS (`tools/gemini_tts.py`, model gemini-3.8-flash-tts; gemini-2.5-flash is gone for new users).
+- Style direction written in Indonesian gets read aloud. Use an English prefix: `Say in a <style> tone, in Indonesian: <text>`. systemInstruction is rejected (400).
+- Raka = Puck, Raka 2027 = Orus. Gemini STT gives text only, no word timings.
+- Free Gemini tier hits 429 quickly; gemini_tts.py retries with 30/60/90 s waits. Space out lines.
+
+## Es Bening (Thermal Camera, 51 s, 30 fps, Dec 2026)
+- Gemini free tier: **10 requests/day per TTS model** (gemini-3.8-flash-tts). Voice tests ate the quota. → Generate the whole narration in ONE request (paragraphs + "clear one-second pause between paragraphs"), then split at silencedetect pauses (−38 dB, d 0.45). Use a phrase-timestamp pass from gemini-3.5-flash-lite to map pauses to lines. Fallback model with its own quota: gemini-3.8-flash-lite-tts.
+- One-shot TTS read the hook slowly (7 s for one sentence). Trim pauses (`silenceremove stop_periods=-1:stop_duration=0.3`) + atempo 1.1 (hook 1.25). ffmpeg `-ss/-to` + silenceremove on the full file gave broken clips; cut in numpy first, then filter each clip.
+- Gemini STT on a short isolated clip is unreliable ("Espada, tobinaku" for a correct line); check the full file instead.
+- Thermal Camera from scratch in Canvas2D (~40 min): temperature field per scene → 135×240 sensor grid + noise + lens shading → iron palette ImageData → drawImage upscale. Isotherm green = still liquid explains freezing outside-in at a glance. Scan-line clip switches visible ↔ thermal. 1525 frames, 4 workers, 47 s; 10.9 MB.
+- Tags near the colour scale's bottom label collide: keep tags at x ≥ 160.
+- en.wikipedia.org is blocked from this environment; facts couldn't be fetched — tell the owner the sources were not opened.
+- TikTok post failed: `unaudited_client_can_only_post_to_private_accounts`. Until the app passes audit, the TikTok account itself must be private.
+- Owner heard the hook as "a different language": the lite TTS model slurred and dragged line 1. → Listen to/STT the hook first; re-made it with gemini-2.5-flash-preview-tts ("Say quickly, …"): 4.1 s, clear. When the hook's length changes, move every hook beat (stamp, arrow, SFX) with it.
+- TikTok works once the account is private (privacy SELF_ONLY). A one-off `internal_error` from TikTok's status check passed on a single retry ~30 s later.
+
+## Matahari 8 Menit — short (51 s) + long-form (7:52, 16:9), Neon Tubes (Canvas2D), Dec 2026
+- Short → long pairing: one shared engine + scene library (`work/matahari8/common/engine.js, scenes.js`) drawn in a ±500 "stage" space mapped per size (vertical s .9 at y 830; landscape s .78 centred). One scene set served both films; only `shots.js` differs.
+- `tools/gemini_tts_batch.py`: many lines per request, raw chunk saved and reused (re-runs cost 0 requests). Split with a DP that makes every line's letters/second equal — the "nearest pause" greedy split cut mid-sentence. Check: letters/s per line should sit within ~14–20.
+- Gemini TTS sometimes stops after the first paragraph (a 14-line request returned 5 s). The tool now refuses audio < 60% of the expected length; keep chunks ≤ 10 lines. Each model has its own 10/day quota (2.5-flash-preview, 3.1-flash-preview, 3.8-flash-lite, 3.8-flash) — same voice name, slightly different timbre.
+- Script came out ~6 min for an "8-minute" promise: plan ~1,100 words for 8 min, or add sections. Section title cards (3.2 s, chime + neon strike) gave chapters and length.
+- End each line's last subtitle chunk ≤ 0.6 s after the line, or it sits on the section card.
+- A mirrored prop with `scale(-1)` flips vertically too and made a negative light radius → render crash at 5 min. Use a separate character (Raka 2027) or `scale(-1, 1)`; light radius uses |r|·hypot(a, b).
+- ntext auto-fits to max width; long headers were cut at the frame edge before.
+- Fact sites (NASA, ESA, Wikipedia) are blocked here; WebSearch works for checking. Gemini google_search grounding hit 429.
+- Long render: 14,153 frames, 4 workers, 8 min. CRF 23 = 73 MB (over Telegram 50 MB) → CRF 28 + `-tune animation` = 40 MB. verify_short.py flags 16:9 as a resolution fail; that's expected for long-form.
+- TikTok failed again with `unaudited_client_can_only_post_to_private_accounts` although it posted an hour earlier: the account was public again. Check privacy before posting.
+
+## Bawang (Chalkboard, Canvas2D, 48 s, Dec 2026)
+- One request with gemini-3.1-flash-tts-preview for all 10 lines: clean, hook 4.5 s, STT of the whole chunk matched word for word. 3.1 is a good default when 3.8-flash is out of quota.
+- Chalkboard from scratch (~30 min): draw chalk on an ink canvas (2 jittered passes, dash-offset draw-on), then knock out specks with a `destination-out` noise pattern shifted on twos; board = green slate + soft smudges + chalk tray. Caveat font via raw.githubusercontent works for handwriting. 1,462 frames in 44 s.
+- Fact check changed the script: "chill the onion" is contested (Cornell 2025 found chilled onions spray *more* droplets); the supported tips are a sharp knife + slow cuts. Search before writing tips.
+- Gas wisps rising through a label made it unreadable: stop the effect before the label writes on.
+- finish.sh's +1.1 dB landed at −13.2 LUFS on a louder voice track; measure, then trim with `volume` to −14.0.
