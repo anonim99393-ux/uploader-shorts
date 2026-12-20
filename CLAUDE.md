@@ -64,8 +64,9 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati). Kalau **notifikasi app Pantau GP** nyala (tombol 🔔 di app,
    `push-subscribe.yml` + `tools/push.py`), laporan masuk sebagai notifikasi HP dan **Telegram dilewati**; pin comment &
    caption draf TikTok muncul di tab Upload app dengan tombol Salin (`pins.json` di `post-log`). Kalau notifikasi app mati,
-   laporan, video-nya, dan pin comment tetap ke Telegram seperti dulu. Ringkasan auto-balas komentar dan notif angka naik
-   (subscriber/followers + video tembus 1.000/5.000/… views) ikut aturan yang sama.
+   Telegram cuma dapat yang **tidak ada di app**: file video, teks pin comment, caption draf TikTok (owner 20 Des 2026).
+   Teks laporan upload, ringkasan auto-balas komentar dan notif angka naik **tidak** ke Telegram (sudah ada di app);
+   nyalakan lagi hanya kalau owner minta: variabel repo `TG_REPORT` / `COMMENT_TG` / `SUB_NOTIFY` = `on`.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
@@ -80,10 +81,10 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 3. Tambah lessons, commit, push.
 **Auto-balas komentar:** workflow `comment-reply.yml` jalan tiap jam, membalas komentar baru YouTube + Instagram
 (balasan ditulis Gemini, spam/link/kebencian di-skip, maks 20 per jam, id yang sudah dibalas dicatat di `post-log`/`replied.json`)
-dan kirim ringkasannya (notifikasi app, Telegram kalau notifikasi app mati). TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
+dan kirim ringkasannya sebagai notifikasi app (Telegram hanya kalau `COMMENT_TG` = `on`). TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
 **Dashboard pantau akun:** `monitor.html` (GitHub Pages) menampilkan subscriber/followers, views, video terbaru,
 catatan upload dan status workflow. Datanya dari workflow `stats.yml` (tiap 10 menit + tombol ⚡ di halaman, read-only) → `stats.json` di branch `stats`.
-Subscriber YouTube / followers IG naik → notifikasi Telegram (hanya kalau lewat angka tertinggi yang sudah diumumkan, plus 🏆 milestone; matikan: variabel repo `SUB_NOTIFY` = `off`).
+Subscriber YouTube / followers IG naik → notifikasi app (Telegram hanya kalau `SUB_NOTIFY` = `on`; hanya kalau lewat angka tertinggi yang sudah diumumkan, plus 🏆 milestone; matikan semua: `SUB_NOTIFY` = `off`).
 Angka TikTok belum ada (app cuma punya izin upload). Versi HP `app.html` juga punya: kartu "Hari ini" (video hari ini vs target 10, format berulang, format gilir yang belum dipakai),
 grafik 7/30 hari, 🏆 video terbaik + rata-rata views per format, tab Upload: antrean & jadwal (ubah jam / upload sekarang / tahan) + tombol 🔁 ulangi upload yang gagal (video yang masih di `post-queue`),
 💡 kotak ide (`idea.yml` → `ideas.json` di branch `ideas`), 💬 komentar + balasan bot dengan tombol hapus (`comment-delete.yml`; riwayat 100 terakhir
