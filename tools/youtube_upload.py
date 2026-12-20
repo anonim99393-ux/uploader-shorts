@@ -5,7 +5,9 @@
   post:    upload VIDEO with the metadata in --meta (JSON: title, description, tags, privacy, publish_at)
 Env: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REDIRECT_URI (connect only).
 """
-import argparse, json, os, sys, urllib.parse, urllib.request, urllib.error
+import argparse, json, os, re, sys, urllib.parse, urllib.request, urllib.error
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mp4info  # noqa: E402
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
@@ -41,8 +43,15 @@ def post(a):
     rt = json.load(open(a.token_file))["refresh_token"]
     access = token_request({"refresh_token": rt, "grant_type": "refresh_token"})["access_token"]
     title = (meta.get("title") or os.path.basename(a.video).rsplit(".", 1)[0]).replace("<", "").replace(">", "").strip()
-    if "#shorts" not in title.lower():   # owner rule: every YouTube title carries #shorts
-        title = title[:100 - len(" #shorts")].rstrip() + " #shorts"
+    desc = (meta.get("description") or "")[:5000].replace("<", "").replace(">", "")
+    secs = mp4info.duration(a.video)
+    if secs is None or secs <= mp4info.SHORTS_MAX:   # owner rule: a Short's title carries #shorts
+        if "#shorts" not in title.lower():
+            title = title[:100 - len(" #shorts")].rstrip() + " #shorts"
+    else:   # over 3 minutes it is a normal video, not a Short: no #shorts anywhere
+        title = re.sub(r"\s*#shorts\b", "", title, flags=re.I).strip()
+        desc = re.sub(r"#shorts\b[ \t]*", "", desc, flags=re.I).strip()
+        print(f"{secs:.0f} s is over 3 minutes: uploaded as a normal video, without #shorts")
     title = title[:100]
     status = {"privacyStatus": meta.get("privacy") or "private", "selfDeclaredMadeForKids": False,
               "containsSyntheticMedia": True}
@@ -51,7 +60,7 @@ def post(a):
     tags = meta.get("tags") or []
     if isinstance(tags, str):
         tags = [t.strip().lstrip("#") for t in tags.replace("\n", ",").split(",") if t.strip()]
-    body = {"snippet": {"title": title, "description": (meta.get("description") or "")[:5000].replace("<", "").replace(">", ""),
+    body = {"snippet": {"title": title, "description": desc,
                         "tags": tags, "categoryId": str(meta.get("category") or "27")}, "status": status}
     size = os.path.getsize(a.video)
     _, h, _ = call(UPLOAD_URL, json.dumps(body).encode(), {
@@ -61,7 +70,8 @@ def post(a):
     with open(a.video, "rb") as f:
         _, _, out = call(loc, f.read(), {"Authorization": "Bearer " + access, "Content-Type": "video/mp4"}, "PUT")
     vid = json.loads(out)
-    print(f"uploaded: https://youtube.com/shorts/{vid['id']} ({vid['status']['privacyStatus']}"
+    kind = "shorts/" if secs is None or secs <= mp4info.SHORTS_MAX else "watch?v="
+    print(f"uploaded: https://youtube.com/{kind}{vid['id']} ({vid['status']['privacyStatus']}"
           + (f", publish {status['publishAt']}" if "publishAt" in status else "") + ")")
 
 

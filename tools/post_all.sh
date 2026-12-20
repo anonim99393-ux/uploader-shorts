@@ -2,7 +2,7 @@
 # Post a finished video to YouTube, TikTok and Instagram in one go, then get one Telegram report with the links.
 #   sh tools/post_all.sh output/some-video.mp4 post.json [platforms]
 # post.json (each platform key is optional; a platform without one is skipped):
-#   {"youtube":   {"title": "... #shorts" (added if missing), "description": "#shorts ...", "tags": ["..."], "privacy": "public", "publish_at": "ISO time, optional"},
+#   {"youtube":   {"title": "..." (#shorts added for videos up to 3 min; none for longer ones), "description": "#shorts ...", "tags": ["..."], "privacy": "public", "publish_at": "ISO time, optional"},
 #    "tiktok":    {"caption": "..."},
 #    "instagram": {"caption": "..."},
 #    "pins":      {"youtube": "...", "tiktok": "...", "instagram": "..."},   <- sent to Telegram to paste (no API pins comments)
@@ -16,8 +16,8 @@ F="$1"; J="$2"; PL="${3:-all}"
 R=${REPO:-anonim99393-ux/uploader-shorts}; N=$(basename "$F")
 case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - only" >&2; exit 1;; esac
 [ "$(wc -c < "$F")" -le 99000000 ] || { echo "over ~95 MB: too big for the GitHub queue" >&2; exit 1; }
-python3 - "$J" <<'EOF'
-import json, sys
+python3 - "$J" "$F" "$(dirname "$0")" <<'EOF'
+import json, os, sys
 d = json.load(open(sys.argv[1]))
 bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'pins', 'telegram')]
 if bad: sys.exit(f'unknown keys in post.json: {bad}')
@@ -25,7 +25,13 @@ y = d.get('youtube') or {}
 for k in ('title', 'description'):
     if any(c in str(y.get(k, '')) for c in '<>'): sys.exit(f'youtube {k} has < or >: YouTube refuses them, write it in words')
 if 'youtube' in d and not y.get('title'): sys.exit('youtube.title is empty')
-t = str(y.get('title', '')); t = t if '#shorts' in t.lower() else t + ' #shorts'
+sys.path.insert(0, sys.argv[3])
+import mp4info
+short = mp4info.is_short(sys.argv[2])
+t = str(y.get('title', ''))
+if short and '#shorts' not in t.lower(): t += ' #shorts'
+if not short and '#shorts' in (t + str(y.get('description', ''))).lower():
+    print('note: video is over 3 minutes (not a Short): #shorts will be taken out of the YouTube title and description')
 if len(t) > 100: sys.exit(f'youtube.title with #shorts is {len(t)} characters; YouTube allows 100')
 for k in ('tiktok', 'instagram'):
     if k in d and len((d[k] or {}).get('caption', '')) > 2200: sys.exit(f'{k}.caption is over 2200 characters')
