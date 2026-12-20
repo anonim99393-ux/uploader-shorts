@@ -658,3 +658,16 @@ under the right heading, and commit it.
 - mix.py dapat kind baru `chip` (pulse 25%, triangle 4-bit, noise) dan `jazz` (vibrafon, walking bass, brush, snap) + SFX `blip/coin/err/fanfare/creak/trombone`. Chip ×0,38, jazz ×0,5 → 10–15 dB di bawah suara, −14,0 LUFS.
 - Upload hari ini sudah 3 video YouTube (merinding, petir, roket) sebelum dua ini: cek `post-log` dulu sebelum posting, aturan maks 2–3 video/hari.
 - Topik selesai: internet mati seminggu, makin dilarang makin pengen.
+
+## Kenapa Pesawat 400 Ton Bisa Terbang? (80s Cel Anime, Canvas2D, 50.7 s, 30 fps, 20 Des 2026)
+- Format: Dialog Raka vs Raka 2027 (ide dari komentar video roket). Dipilih dialog, bukan "Gimana X dibangun?", karena antrean terakhir sudah terowongan (Gimana dibangun) + cokelat (Proses pembuatan). Gaya baru: 80s Cel Anime.
+- Ide di `ideas.json` sudah tercentang "done" padahal videonya belum pernah ada (nggak ada di posted.json / post-queue / lessons). Jangan percaya centang: cek catatan upload dulu.
+- TTS: `gemini-2.5-flash-preview-tts` masih ada kuota, 2 request (1 per suara, `--chunk 6`/`--chunk 5`). Pemotong batch salah potong di suara Orus: baris yang punya jeda di dalam ("Gampang. | Sayapnya…") bikin potongan geser — tanda: 23–25 huruf/dtk. Potong ulang manual dari `chunk1.wav` pakai daftar silencedetect (−38 dB, d 0.25) dan pilih jeda antar baris, bukan antar kalimat.
+- Trim awal `silenceremove start_threshold=-45dB` memotong "Te-" di "Terus" (STT dengar "Taruh"). Untuk konsonan lembut di awal pakai −55 dB atau potong manual.
+- Situs NASA (grc.nasa.gov) diblokir proxy; Wikipedia `action=raw` lewat curl jalan dan mengutip NASA. Fakta: lift = reaksi udara yang dibelokkan ke bawah (Newton 3), equal transit salah (udara atas sampai duluan), L = ½ρv²SC_L, flap menaikkan camber/luas, 747-400 MTOW 397 t.
+- 80s cel tanpa demo (~1,5 jam): langit airbrush dilukis sekali (+ versi malam buat redup saat diagram), `cel()` = isi → bayangan keras (shape − shape geser, evenodd di dalam clip) → highlight → garis berwarna; kanvas emisif setengah resolusi → blur 1/4 & 1/8 → `lighter`; CRT = smear `lighten` ±3 px, scanline multiply, vinyet, noise overlay. Tokoh jalan di 12 fps, mulut 8 fps. Render 1.520 frame 90 dtk (4 worker), MP4 akhir 16 MB.
+- Bug: `glow(f)` menggambar ke X tanpa save/restore → `textBaseline='middle'` bocor ke teks chrome berikutnya, glow-nya turun dan teks kelihatan dobel. Selalu bungkus fungsi gambar bersama dengan save/restore.
+- Teks neon dengan isi putih + bloom penuh jadi silau dan nggak kebaca. Di frame: outline gelap tebal + garis warna tipis + isi krem; cuma garis warna yang masuk kanvas emisif.
+- Path muka yang di-mirror pakai `f` harus mirror SEMUA titik x (cuma dagu yang dikali f bikin garis rahang nyilang di tokoh yang menghadap kiri). Halo glow di atas kepala kelihatan kayak lingkaran aneh: buang.
+- mix.py dapat kind `citypop` (e-piano offbeat, bass oktaf, kick 4/4, snare+clap) + SFX `jet`. mgain 0.5 → musik 8,6–11,7 dB di bawah suara, −13,9 LUFS.
+- Topik selesai: kenapa pesawat bisa terbang.

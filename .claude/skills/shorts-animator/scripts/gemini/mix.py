@@ -65,6 +65,14 @@ def music():
             for k in [0,2.5]: add(m,kick(),t0+k*beat,.5)
             for k in [1,3]: add(m,snare(),t0+k*beat+.02,.22)
             for k in range(8): add(m,hat(),t0+k*beat/2+(0.03 if k%2 else 0),.12)
+        elif kind=='citypop':   # 80s city pop: e-piano offbeat stabs, octave synth bass, four-on-the-floor, gated snare + clap
+            for j,n in enumerate(ch):
+                for k in [.5,1.5,2.5,3.5]: add(m,epiano(n+12,beat*.45),t0+k*beat+j*.008,.07)
+            for k in range(8): add(m,bass(root-12+(12 if k%2 else 0),beat*.45),t0+k*beat/2,.3)
+            for k in range(4): add(m,kick(),t0+k*beat,.4)
+            for k in [1,3]: add(m,snare(),t0+k*beat,.3); add(m,clap(),t0+k*beat,.15)
+            for k in range(8): add(m,hat(),t0+k*beat/2,.08+.05*(k%2))
+            if b%2==1: add(m,bell(ch[2]+24,.9),t0+3.5*beat,.06)
     end=DUR-1.0; add(m,sum(bell(n+12,2.5) for n in CH[cfg['end']]),end-0.6,.25)
     if kind=='lofi': m+=lp(rng.standard_normal(N),2500)*.006+ (rng.random(N)>.9997)*rng.standard_normal(N)*.15
     return m
@@ -86,6 +94,9 @@ def sfx(kind):
     if kind=='sad': x=np.zeros(int(1.6*SR)); [add(x,pluck(n,.5,.4),i*.3,.7) for i,n in enumerate([67,66,65,64])]; return x
     if kind=='swell': t=tt(1.2); return np.sin(2*np.pi*220*t)*np.sin(np.pi*t/1.2)**2*.3+lp(rng.standard_normal(len(t)),2000)*np.sin(np.pi*t/1.2)**2*.3
     if kind=='zap': t=tt(.35); return np.sin(2*np.pi*(1500*np.exp(-t*8)+200)*t)*np.exp(-t*8)*.6
+    if kind=='jet':
+        t=tt(2.6); n=rng.standard_normal(len(t)); k=np.linspace(0,1,len(t)); e=np.sin(np.pi*np.minimum(1,t/2.6))**.6*(0.3+0.7*k)
+        return (lp(n,500)*1.6+(n-lp(n,2500))*.25*k+np.sin(2*np.pi*np.cumsum(1800+1400*k)/SR)*.04)*e
     raise SystemExit('sfx?'+kind)
 fx=np.zeros(N)
 L=TL['lines']
