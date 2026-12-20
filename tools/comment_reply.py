@@ -78,10 +78,20 @@ class Busy(Fail):
 # ---------- Gemini ----------
 
 def write_reply(title, author, text):
+    out = ask_gemini(PROMPT.format(title=title or '-', author=author or '-', text=text[:1500]))
+    if out is None:
+        return None, 'Gemini tidak memberi jawaban (mungkin difilter)'
+    if out.get('skip'):
+        return None, out.get('reason') or 'dilewati'
+    reply = clean(out.get('reply', ''))
+    return (reply, '') if reply else (None, 'balasan kosong')
+
+
+def ask_gemini(prompt, temperature=0.8):
+    """One JSON answer from Gemini (dict), or None when it gave nothing usable. Busy / Fail on API trouble."""
     key = os.environ.get('GEMINI_API_KEY', '').strip()
-    body = {'contents': [{'role': 'user', 'parts': [{'text': PROMPT.format(title=title or '-', author=author or '-',
-                                                                           text=text[:1500])}]}],
-            'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.8}}
+    body = {'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
+            'generationConfig': {'responseMimeType': 'application/json', 'temperature': temperature}}
     # Busy (429/5xx): wait and retry, then try the fallback models; still busy -> Busy, the next run tries again.
     for model in dict.fromkeys([MODEL] + FALLBACK):
         for wait in (0, 5, 15):
@@ -98,11 +108,8 @@ def write_reply(title, author, text):
     try:
         out = json.loads(j['candidates'][0]['content']['parts'][0]['text'])
     except (KeyError, IndexError, ValueError):
-        return None, 'Gemini tidak memberi jawaban (mungkin difilter)'
-    if out.get('skip'):
-        return None, out.get('reason') or 'dilewati'
-    reply = clean(out.get('reply', ''))
-    return (reply, '') if reply else (None, 'balasan kosong')
+        return None
+    return out if isinstance(out, dict) else None
 
 
 def clean(s):

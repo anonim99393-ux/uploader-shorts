@@ -170,6 +170,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   <div class="card" id="week"></div>
   <div class="card" id="sum"></div>
   <div class="card" id="daily"></div>
+  <div class="card" id="traffic" style="display:none"></div>
   <div id="needfix"></div>
   <div id="pushcard"></div>
   <div class="card" id="today"><div class="empty">Memuat jadwal…</div></div>
@@ -271,7 +272,8 @@ const PL = {
   tiktok:    {label:'TikTok',    short:'TT', color:'var(--tt)', fl:'Followers',  pl:'Video'},
 };
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard'],
-                   ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot'],['push-subscribe.yml','Notifikasi app']];
+                   ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot'],['push-subscribe.yml','Notifikasi app'],
+                   ['comment-ideas.yml','Ide dari komentar'],['comment-manual.yml','Balas komentar manual'],['reminders.yml','Pengingat']];
 let TARGET = +localStorage.getItem('gp_target') || 10;   // owner's daily target (20 Dec 2026); changeable in Pengaturan
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -382,7 +384,7 @@ function renderHome(d) {
     const b = e.target.closest('button'); if (!b) return;
     RANGE[g.dataset.k] = +b.dataset.n; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(g.dataset.k);
   });
-  renderSum(d); renderDaily(d);
+  renderSum(d); renderDaily(d); renderTraffic(d);
   renderToday();
 }
 
@@ -450,6 +452,43 @@ function bestHours() {
       <div class="bar"><i style="width:${Math.max(3, avg / max * 100).toFixed(0)}%;background:var(--yt)"></i></div></div>`).join('')}
     <div class="mute small">Rata-rata views video YouTube menurut jam upload (${vids.length} video). Makin banyak video, makin bisa dipercaya.</div>
     ${rows[0][2] >= 2 ? `<div class="goodl">💡 Jam paling rame: <b>${hh(rows[0][0])} WIB</b>. Coba taruh jadwal antrean di jam ini (tab Upload).</div>` : ''}</div>`;
+}
+
+
+// ---- Video > Terbaik: videos people watch longest (retention) and that bring the most subscribers ----
+function leaders(all) {
+  const t = r => esc((r.title || '').replace(/\s*#shorts\b/i, ''));
+  const list = (rows, val, unit) => rows.map((r, i) => `<a class="barrow" style="display:block;text-decoration:none" ${ext(r.url)}>
+      <div class="lb"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i + 1}. ${t(r)}</span><b>${val(r)}${unit}</b></div></a>`).join('');
+  let h = '';
+  const ret = all.filter(r => r.retention != null && r.views >= 20).sort((a, b) => b.retention - a.retention).slice(0, 5);
+  if (ret.length) {
+    const avg = all.filter(r => r.retention != null).reduce((a, r, _, xs) => a + r.retention / xs.length, 0);
+    h += `<h2>🎯 Paling lama ditonton</h2><div class="card">${list(ret, r => String(r.retention).replace('.', ','), '%')}
+      <div class="mute small">Rata-rata bagian video yang ditonton (lebih dari 100% = diulang). Rata-rata channel: ${String(Math.round(avg)).replace('.', ',')}%.
+        Lihat hook di video-video ini: itu yang bikin orang bertahan.</div></div>`;
+  }
+  const subs = all.filter(r => r.subs > 0).sort((a, b) => b.subs - a.subs).slice(0, 5);
+  if (subs.length) h += `<h2>➕ Paling banyak ngasih subscriber</h2><div class="card">${list(subs, r => fmt(r.subs), ' subs')}</div>`;
+  if (!h && all.length) h = `<h2>🎯 Retensi & subscriber per video</h2><div class="card mute small">${esc(DATA.platforms?.youtube?.note || 'Muncul setelah YouTube Analytics tersambung.')}</div>`;
+  return h;
+}
+
+// ---- Ringkasan > where YouTube viewers come from (last 28 days) ----
+const TRAFFIC = {SHORTS: 'Feed Shorts', YT_SEARCH: 'Pencarian YouTube', SUBSCRIBER: 'Beranda & subscriber', YT_CHANNEL: 'Halaman channel',
+  RELATED_VIDEO: 'Video terkait', BROWSE: 'Beranda / jelajah', EXT_URL: 'Link dari luar', NO_LINK_OTHER: 'Langsung / lainnya', HASHTAGS: 'Halaman hashtag',
+  PLAYLIST: 'Playlist', NOTIFICATION: 'Notifikasi', END_SCREEN: 'Layar akhir', YT_OTHER_PAGE: 'Halaman YouTube lain', SOUND_PAGE: 'Halaman suara',
+  SHORTS_CONTENT_LINKS: 'Link di Shorts', ANNOTATION: 'Anotasi', CAMPAIGN_CARD: 'Kartu', VIDEO_REMIXES: 'Remix', LIVE_REDIRECT: 'Live', YT_PLAYLIST_PAGE: 'Halaman playlist'};
+function renderTraffic(d) {
+  const tr0 = d.platforms?.youtube?.traffic || [], el = $('traffic');
+  if (!tr0.length) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const total = tr0.reduce((a, r) => a + r.v, 0) || 1, top = tr0.slice(0, 6), rest = tr0.slice(6).reduce((a, r) => a + r.v, 0);
+  const rows = [...top.map(r => [TRAFFIC[r.k] || r.k, r.v]), ...(rest ? [['Lainnya', rest]] : [])];
+  el.innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">🚦 Dari mana penonton YouTube (28 hari)</div>` + rows.map(([n, v]) => `<div class="barrow hbar" title="${esc(n)}: ${fmt(v)} views">
+      <div class="lb"><span>${esc(n)}</span><b>${Math.round(v / total * 100)}% <span class="mute small">(${fmt(v)})</span></b></div>
+      <div class="bar"><i style="width:${Math.max(2, v / total * 100).toFixed(1)}%;background:var(--yt)"></i></div></div>`).join('')
+    + `<div class="mute small">Feed Shorts besar = algoritma lagi dorong. Pencarian/hashtag besar = judul & hashtag ngaruh.</div>`;
 }
 
 // ---- Ringkasan > views & shares per account, as bars (no grand total: the owner wants each account on its own) ----
@@ -531,7 +570,7 @@ function renderVideo() {
       ${r.thumb ? `<img src="${esc(safeUrl(r.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph></div>'">` : '<div class="ph"></div>'}
       <div style="min-width:0;flex:1"><div class="t">${esc(r.title || '(tanpa judul)')}</div>
         <div class="w">${esc(ago(r.at))}${r.privacy && r.privacy !== 'public' ? ' · ' + esc(r.privacy) : ''}</div>
-        <div class="stats">${r.views != null ? `<span>👁 ${fmt(r.views)}</span>` : ''}${r.likes != null ? `<span>❤️ ${fmt(r.likes)}</span>` : ''}${r.comments != null ? `<span>💬 ${fmt(r.comments)}</span>` : ''}${r.shares != null ? `<span>↗ ${fmt(r.shares)}</span>` : ''}${r.watch_hours != null ? `<span>⏱ ${fmtH(r.watch_hours)}</span>` : ''}
+        <div class="stats">${r.views != null ? `<span>👁 ${fmt(r.views)}</span>` : ''}${r.likes != null ? `<span>❤️ ${fmt(r.likes)}</span>` : ''}${r.comments != null ? `<span>💬 ${fmt(r.comments)}</span>` : ''}${r.shares != null ? `<span>↗ ${fmt(r.shares)}</span>` : ''}${r.watch_hours != null ? `<span>⏱ ${fmtH(r.watch_hours)}</span>` : ''}${r.retention != null ? `<span title="rata-rata bagian video yang ditonton">📈 ${String(r.retention).replace('.', ',')}% ditonton</span>` : ''}${r.subs != null ? `<span>➕ ${fmt(r.subs)} subs</span>` : ''}
           ${r.views == null && r.likes == null ? '<span class="mute small">Buka ↗</span>' : ''}</div></div></a>`).join('');
 }
 
@@ -581,6 +620,7 @@ function renderBest() {
         isi "format" di post.json biar pasti.</div>
       ${rows[0][2] >= 2 ? `<div class="goodl">💡 Paling laku sekarang: <b>${esc(rows[0][0])}</b>. Coba bikin lagi, tapi jangan dua kali berturut-turut.</div>` : ''}</div>`;
   }
+  html += leaders(all);
   html += bestHours();
   $('vids').innerHTML = html;
 }
@@ -784,7 +824,8 @@ function renderIdeas() {
   store('ideaPending', pend);
   const busyIds = store('ideaBusy') || {};
   const open = (IDEAS || []).filter(i => !i.done).reverse(), done = (IDEAS || []).filter(i => i.done).reverse();
-  const row = i => `<div class="card idea ${i.done ? 'done' : ''}"><div class="tx">${esc(i.text)}<div class="mute small">${esc(tgl(i.at))}</div></div>
+  const row = i => `<div class="card idea ${i.done ? 'done' : ''}"><div class="tx">${esc(i.text)}<div class="mute small">${i.src === 'komentar' ? '💬 dari komentar · ' : ''}${esc(tgl(i.at))}</div>
+      ${(i.from || []).map(f => `<a class="mute small" style="display:block;margin-top:4px" ${ext(f.url)}>“${esc(f.text)}” — ${esc(f.author || '')}</a>`).join('')}</div>
       ${busyIds[i.id] && Date.now() - busyIds[i.id] < 3 * 6e4 ? '<span class="mute small">⏳</span>' : `<div style="display:flex;flex-direction:column;gap:6px">
         <button class="act sec" data-a="${i.done ? 'undo' : 'done'}" data-id="${esc(i.id)}" aria-label="${i.done ? 'Balikin' : 'Udah dibikin'}">${i.done ? '↩️' : '✅'}</button>
         <button class="act bad" data-a="delete" data-id="${esc(i.id)}" aria-label="Hapus">🗑</button></div>`}</div>`;
@@ -824,7 +865,7 @@ $('ideasave').onclick = async () => {
 
 // ---- Komentar: what the auto-reply bot answered (or skipped), with a button to delete a reply that misses ----
 function renderComments() {
-  const hist = [...(LOG?.replied?.history || [])].reverse(), gone = store('cmDeleting') || {};
+  const hist = [...(LOG?.replied?.history || [])].reverse(), gone = store('cmDeleting') || {}, sending = store('cmSending') || {};
   if (!LOG) { $('cms').innerHTML = '<div class="empty">Memuat…</div>'; return; }
   const err = ['youtube', 'instagram'].map(k => LOG.replied?.[k + '_error'] ? `<div class="msg err">⚠️ ${PL[k].label}: ${esc(LOG.replied[k + '_error'])}</div>` : '').join('');
   if (!hist.length) {
@@ -838,12 +879,25 @@ function renderComments() {
       <div class="plat" style="margin-bottom:6px"><span class="badge" style="background:${PL[h.p]?.color || '#888'};width:36px;height:36px;font-size:.8rem">${PL[h.p]?.short || '?'}</span>
         <div style="min-width:0"><div class="who">${esc(h.author)}</div><div class="mute small">${esc(ago(h.at))}${h.title ? ' · ' + esc(h.title.slice(0, 60)) : ''}</div></div></div>
       <div class="q">${esc(h.text)}</div>
-      ${h.reply ? `<div class="re ${del ? 'del' : ''}">🤖 ${esc(h.reply)}</div>` : `<div class="warnl">⏭️ Dilewati bot: ${esc(h.why || '-')}</div>`}
+      ${h.reply ? `<div class="re ${del ? 'del' : ''}">${h.manual ? '✍️' : '🤖'} ${esc(h.reply)}</div>` : `<div class="warnl">⏭️ Dilewati bot: ${esc(h.why || '-')}</div>`}
+      ${!h.reply && h.cid ? (sending[h.p + ':' + h.cid] && Date.now() - sending[h.p + ':' + h.cid] < 5 * 6e4 ? '<div class="mute small" style="margin-top:8px">⏳ Balasan lu lagi dikirim… (±30 detik)</div>'
+        : `<textarea class="mrep" maxlength="300" placeholder="Tulis balasan lu sendiri…" data-p="${esc(h.p)}" data-cid="${esc(h.cid)}" style="margin-top:10px;min-height:70px"></textarea>
+        <div class="acts"><button class="act" data-send="${esc(h.p)}|${esc(h.cid)}">✍️ Kirim balasan</button></div>`) : ''}
       <div class="acts">${h.url ? `<a class="act sec" ${ext(h.url)}>Buka ↗</a>` : ''}
         ${h.reply && h.rid ? (del ? '<span class="mute small" style="align-self:center">🗑 Balasan udah dihapus</span>'
           : wait ? '<span class="mute small" style="align-self:center">⏳ Lagi dihapus…</span>'
           : `<button class="act bad" data-p="${esc(h.p)}" data-rid="${esc(h.rid)}">🗑 Hapus balasan</button>`) : ''}</div></div>`;
   }).join('');
+  $('cms').querySelectorAll('button[data-send]').forEach(b => b.onclick = async () => {
+    const [p, cid] = b.dataset.send.split('|'), ta = b.closest('.cm').querySelector('textarea.mrep'), text = ta.value.trim();
+    if (!text) return toast('Tulis balasannya dulu ya');
+    if (/https?:\/\/|www\./i.test(text)) return toast('Link nggak bisa dikirim lewat sini');
+    if (!TOKEN && !askToken('Balas komentar')) return;
+    try {
+      await dispatch('comment-manual.yml', {platform: p, comment_id: cid, text});
+      store('cmSending', {...(store('cmSending') || {}), [p + ':' + cid]: Date.now()}); toast('Balasan dikirim ✍️ muncul di sini sebentar lagi'); renderComments(); setTimeout(() => loadExtras(true), 40e3); setTimeout(() => loadExtras(true), 80e3);
+    } catch (e) { toast(e.message, 6000); }
+  });
   $('cms').querySelectorAll('button[data-rid]').forEach(b => b.onclick = async () => {
     if (!confirm('Hapus balasan bot ini dari ' + (PL[b.dataset.p]?.label || b.dataset.p) + '?')) return;
     if (!TOKEN && !askToken('Hapus balasan')) return;
@@ -1062,6 +1116,19 @@ const EN_PHRASES = [
   ['Jam upload terbaik', 'Best upload hours'], ['Jam paling rame', 'Busiest hour'],
   ['Minggu ini vs minggu lalu', 'This week vs last week'], ['pengikut baru selama 7 hari.', 'new followers in 7 days.'], ['7 hari ini', 'last 7 days'], ['7 hari lalu', 'previous 7 days'],
   ['Pengikut per akun', 'Followers per account'], ['Subscriber baru', 'New subscribers'], ['Followers baru', 'New followers'], ['▲ baru', '▲ new'], ['/ 7 hari', '/ 7 days'],
+  ['Tulis balasan lu sendiri…', 'Write your own reply…'], ['Kirim balasan', 'Send reply'], ['Tulis balasannya dulu ya', 'Write the reply first'],
+  ['Link nggak bisa dikirim lewat sini', 'Links cannot be sent from here'], ['Balasan dikirim ✍️ muncul di sini sebentar lagi', 'Reply sent ✍️ it shows here shortly'],
+  ['Balasan lu lagi dikirim… (±30 detik)', 'Sending your reply… (about 30 seconds)'], ['dari komentar', 'from comments'],
+  ['Paling lama ditonton', 'Watched the longest'], ['Paling banyak ngasih subscriber', 'Brought the most subscribers'],
+  ['Rata-rata bagian video yang ditonton (lebih dari 100% = diulang). Rata-rata channel:', 'Average share of the video watched (over 100% = replayed). Channel average:'],
+  ['Lihat hook di video-video ini: itu yang bikin orang bertahan.', 'Look at the hooks in these videos: that is what keeps people watching.'],
+  ['Retensi & subscriber per video', 'Retention & subscribers per video'], ['Muncul setelah YouTube Analytics tersambung.', 'Appears once YouTube Analytics is connected.'],
+  ['Dari mana penonton YouTube (28 hari)', 'Where YouTube viewers come from (28 days)'],
+  ['Feed Shorts besar = algoritma lagi dorong. Pencarian/hashtag besar = judul & hashtag ngaruh.', 'Big Shorts feed = the algorithm is pushing. Big search/hashtags = titles & hashtags matter.'],
+  ['Feed Shorts', 'Shorts feed'], ['Pencarian YouTube', 'YouTube search'], ['Beranda & subscriber', 'Home & subscribers'], ['Halaman channel', 'Channel page'],
+  ['Video terkait', 'Related videos'], ['Beranda / jelajah', 'Home / browse'], ['Link dari luar', 'External links'], ['Langsung / lainnya', 'Direct / other'],
+  ['Halaman hashtag', 'Hashtag pages'], ['% ditonton', '% watched'],
+  ['Ide dari komentar', 'Ideas from comments'], ['Balas komentar manual', 'Manual comment reply'], ['Pengingat', 'Reminders'],
   ['Pengaturan ini cuma disimpan di HP/browser ini.', 'These settings are kept on this phone/browser only.'],
   ['Otomatis = ikut mode terang/gelap HP.', 'Auto = follows the phone\'s light/dark mode.'],
   ['Bahasa tulisan di app ini. Judul video & komentar tetap aslinya.', 'Language of the app text. Video titles & comments stay as they are.'],

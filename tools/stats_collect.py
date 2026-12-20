@@ -111,13 +111,20 @@ def yt_analytics(access, out):
         out['daily'] = [{'d': r['day'], 'v': num(r.get('views')), 'w': round((r.get('estimatedMinutesWatched') or 0) / 60, 2),
                          's': num(r.get('shares'))} for r in days]
         per = {r['video']: r for r in rep(startDate='2005-04-23', dimensions='video', sort='-views', maxResults=200,
-                                           metrics='views,estimatedMinutesWatched,shares')}
+                                           metrics='views,estimatedMinutesWatched,shares,averageViewPercentage,averageViewDuration,subscribersGained')}
         for r in out['recent']:
             m = re.search(r'shorts/([\w-]+)', r.get('url') or '')
             a = per.get(m.group(1)) if m else None
             if a:
                 r['shares'] = num(a.get('shares'))
                 r['watch_hours'] = round((a.get('estimatedMinutesWatched') or 0) / 60, 1)
+                r['retention'] = round(a['averageViewPercentage'], 1) if a.get('averageViewPercentage') is not None else None   # % of the video watched
+                r['avg_sec'] = num(a.get('averageViewDuration'))
+                r['subs'] = num(a.get('subscribersGained'))
+        # where viewers came from (last 28 days): Shorts feed, search, channel page, ...
+        src = rep(startDate=(today - timedelta(days=YT_DAYS)).isoformat(), dimensions='insightTrafficSourceType',
+                  metrics='views', sort='-views')
+        out['traffic'] = [{'k': r['insightTrafficSourceType'], 'v': num(r.get('views'))} for r in src if r.get('views')]
     except Fail as e:
         out['note'] = str(e)
 
@@ -361,7 +368,7 @@ def main():
         if p.get('error'):   # keep the last good numbers so the page still shows something
             prev = (old.get('platforms') or {}).get(name) or {}
             for k in ('name', 'handle', 'url', 'avatar', 'followers', 'views', 'posts', 'likes', 'shares', 'watch_hours',
-                      'views_scope', 'daily', 'recent'):
+                      'views_scope', 'daily', 'traffic', 'recent'):
                 if k in prev and k not in p: p[k] = prev[k]
             p['stale_since'] = prev.get('stale_since') or old.get('updated_at')
         print(f'{name}: ' + (p['error'] if p.get('error') else f'followers {p.get("followers")}, posts {p.get("posts")}'))
