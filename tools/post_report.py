@@ -4,7 +4,7 @@
   result PLATFORM OUTCOME LOG   -> prints one platform's result as JSON (ok, link, error), read from its upload log
   send --video NAME --res DIR --post post.json --youtube S --tiktok S --instagram S ...
                                 -> sends the owner one report: as a Pantau GP app notification when the app's
-                                   notifications are on (tools/push.py), else to Telegram (plus the video and pins)
+                                   notifications are on (tools/push.py), else to Telegram (plus the video and the TikTok caption)
   check --log posted.json --blob SHA --video NAME --platform P   -> prints the link if this video was already posted there
 A platform state S from the prep job is "yes" (attempted), "off" (not asked for this run) or "no: <reason>" (skipped).
 """
@@ -106,23 +106,23 @@ def cmd_send(a):
                 log.append(e)
         with open(a.log, 'w') as f: json.dump(log, f, indent=1)
 
-    pins = {k: v for k, v in (post.get('pins') or {}).items() if v and state.get(k) == 'yes' and k not in failed}
+    # Owner (20 Dec 2026): no pin comments any more; every new video's TikTok caption goes to the app to copy, whatever TikTok did.
     cap = ((post.get('tiktok') or {}).get('caption') or '').strip()
-    if a.pins_log:   # the app's Upload tab shows these with a copy button (no platform has an API to pin a comment)
+    if a.pins_log:   # the app's Upload tab shows it with a copy button
         try: plog = json.load(open(a.pins_log))
         except Exception: plog = []
         plog = [x for x in plog if x.get('video') != a.video] if isinstance(plog, list) else []
-        if pins or ('tiktok' in drafts and cap):
+        if cap:
             import datetime
             plog.append({'video': a.video, 'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
-                         'pins': pins, 'tiktok_caption': cap if 'tiktok' in drafts else ''})
+                         'tiktok_caption': cap})
         with open(a.pins_log, 'w') as f: json.dump(plog[-30:], f, ensure_ascii=False, indent=1)
 
     # The owner's phone gets it as an app notification when the app's notifications are on; Telegram only otherwise.
     import push
     lines = [l for l in report.splitlines()[1:] if l.strip() and not l.startswith('Log: ')]
     body = '\n'.join(re.sub(r'\s*https?://\S+', '', l) for l in lines)
-    if pins or 'tiktok' in drafts: body += '\n📌 ' + ('Caption TikTok & pin comment' if 'tiktok' in drafts else 'Pin comment') + ' siap disalin di app'
+    if cap: body += '\n📋 Caption TikTok siap disalin di app'
     title = (f'❌ Upload ada yang gagal: ' if failed else '✅ Upload beres: ') + a.video.replace('.mp4', '')
     if push.notify(title, body, 'app.html#upload', 'upload-' + a.video):
         print('report sent as an app notification: Telegram skipped'); return
@@ -143,12 +143,6 @@ def cmd_send(a):
     if 'tiktok' in drafts and cap:
         tg.call('sendMessage', {'chat_id': chat, 'text': '📥 TikTok masuk DRAF: buka notifikasi TikTok, tempel caption ini, lalu Posting'})
         tg.call('sendMessage', {'chat_id': chat, 'text': cap[:4000], 'disable_web_page_preview': True})
-    # Pinning a comment has no API on these platforms: send each pin text as its own message, easy to copy.
-    if pins:
-        tg.call('sendMessage', {'chat_id': chat, 'text': '📌 Pin comment ' + ' & '.join(NAMES.get(k, k) for k in pins)
-                                + ' (salin, komen di videonya, lalu sematkan). Urutan: ' + ', '.join(NAMES.get(k, k) for k in pins)})
-        for v in pins.values():
-            tg.call('sendMessage', {'chat_id': chat, 'text': v[:4000], 'disable_web_page_preview': True})
 
 
 p = argparse.ArgumentParser()

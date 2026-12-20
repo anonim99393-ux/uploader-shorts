@@ -111,7 +111,7 @@ In the user's language, briefly:
 - anything that fell back or didn't work, specifically;
 - ready-to-paste YouTube **title**, **description** (with hashtags, #shorts
   first) and **tags** (comma-separated, no `#`), the TikTok **caption** (with
-  hashtags) and each **pinned comment** — every one in its own code block, so
+  hashtags) — no pinned comments (the owner stopped using them, 20 Dec 2026) — every one in its own code block, so
   the user can copy it with one tap on the phone. Never as plain text: the user
   had to ask for the boxes again.
 

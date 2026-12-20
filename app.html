@@ -221,7 +221,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   <div id="queue"></div><div id="actq"></div><div id="act0"></div>
   <h3 class="bh">⏰ TERJADWAL <i id="n-sch">…</i></h3>
   <div id="sched" class="hs"><div class="empty">Memuat…</div></div>
-  <div id="pinwrap" style="display:none"><h3 class="bh">📋 TINGGAL DISALIN <i id="n-pin"></i></h3><div id="pins"></div></div>
+  <div id="pinwrap" style="display:none"><h3 class="bh">📋 CAPTION TIKTOK <i id="n-pin"></i></h3><div id="pins"></div></div>
   <h3 class="bh">✅ SELESAI HARI INI <i id="n-done">0</i></h3>
   <div id="ups"></div>
   <details class="more" id="riwayat"><summary>📜 Riwayat upload &amp; status otomatis ▾</summary>
@@ -766,15 +766,16 @@ async function loadExtras(force) {
 
 // ---- Upload > Pin comment & TikTok caption to paste by hand (no platform has an API for pinning) ----
 function renderPins() {
-  const list = (LOG?.pins || []).filter(x => Date.now() - new Date(x.at) < 3 * 864e5).reverse().slice(0, 5);
   const copied = store('pinCopied') || {};
-  const itemsOf = x => [...Object.entries(x.pins || {}).map(([p, t]) => [p, p, 'Pin', t]), ...(x.tiktok_caption ? [['tiktok-cap', 'tiktok', 'Caption', x.tiktok_caption]] : [])];
+  const list = (LOG?.pins || []).filter(x => x.tiktok_caption && Date.now() - new Date(x.at) < 3 * 864e5).reverse().slice(0, 8);
+  // owner (20 Dec 2026): pin comments are not used any more, only the TikTok caption of each new video
+  const itemsOf = x => x.tiktok_caption ? [['tiktok-cap', 'tiktok', 'Caption', x.tiktok_caption]] : [];
   const left = list.reduce((n, x) => n + itemsOf(x).filter(([k]) => !copied[x.video + k]).length, 0);
   $('pinwrap').style.display = list.length ? '' : 'none'; $('n-pin').textContent = left;
   $('pins').innerHTML = list.length ? `<div class="rowl">${list.map((x, i) => `<div class="rw" style="display:block">
       <div class="t">${esc(nice(x.video))}</div><div class="w">${esc(ago(x.at))}</div>
-      <div class="cp">${itemsOf(x).map(([k, p, label], j) => `<button class="${copied[x.video + k] ? 'done' : ''}" data-i="${i}" data-j="${j}">${LOGO(p, 24)}${copied[x.video + k] ? '✓ ' : ''}${label} ${PL[p]?.label || p}</button>`).join('')}</div>
-      <details><summary class="small">lihat teks</summary>${itemsOf(x).map(([, p, label, t]) => `<div class="small mute" style="margin-top:6px">${label} ${PL[p]?.label || p}</div><div class="pintx">${esc(t)}</div>`).join('')}</details>
+      <div class="cp">${itemsOf(x).map(([k, p, label], j) => `<button class="${copied[x.video + k] ? 'done' : ''}" data-i="${i}" data-j="${j}">${LOGO(p, 24)}${copied[x.video + k] ? '✓ Udah disalin' : 'Salin caption TikTok'}</button>`).join('')}</div>
+      <div class="pintx">${esc(x.tiktok_caption)}</div>
     </div>`).join('')}</div>` : '';
   $('pins').querySelectorAll('button[data-i]').forEach(b => b.onclick = async () => {
     const x = list[+b.dataset.i], [k, , , t] = itemsOf(x)[+b.dataset.j];
@@ -782,7 +783,7 @@ function renderPins() {
       const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
     }
     store('pinCopied', {...(store('pinCopied') || {}), [x.video + k]: 1});
-    toast(k === 'tiktok-cap' ? 'Disalin 👍 Tempel di caption draf TikTok, lalu posting.' : 'Disalin 👍 Tempel di kolom komentar videonya, lalu sematkan.'); renderPins();
+    toast('Disalin 👍 Tempel di caption TikTok, lalu posting.'); renderPins();
   });
 }
 
@@ -1363,7 +1364,8 @@ const EN_PHRASES = [
   ['Selesai', 'Done'],
   ['sukses', 'success'],
   ['ada yang gagal', 'something failed'],
-  ['PERLU AKSI', 'NEEDS ACTION'], ['TERJADWAL', 'SCHEDULED'], ['TINGGAL DISALIN', 'TO COPY'], ['SELESAI HARI INI', 'DONE TODAY'],
+  ['PERLU AKSI', 'NEEDS ACTION'], ['TERJADWAL', 'SCHEDULED'], ['CAPTION TIKTOK', 'TIKTOK CAPTION'], ['Salin caption TikTok', 'Copy TikTok caption'], ['Udah disalin', 'Copied'],
+  ['Disalin 👍 Tempel di caption TikTok, lalu posting.', 'Copied 👍 Paste it as the TikTok caption, then post.'], ['SELESAI HARI INI', 'DONE TODAY'],
   ['Aman, nggak ada upload yang gagal.', 'All good, no failed uploads.'], ['Belum ada yang selesai hari ini.', 'Nothing finished today yet.'],
   ['Riwayat upload & status otomatis', 'Upload history & automation status'], ['Lihat semua riwayat', 'See full history'],
   ['Lihat alasan gagal', 'See why it failed'], ['Belum ke semua platform', 'Not on every platform yet'], ['Belum dijadwal', 'Not scheduled'],
