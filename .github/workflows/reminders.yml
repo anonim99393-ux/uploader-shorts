@@ -1,0 +1,58 @@
+name: Pengingat
+# App notifications (no Telegram: the owner reads these in the Pantau GP app):
+#  - every evening 20.07 WIB: today's uploads + videos still scheduled today under the daily target, or the queue is empty
+#  - every Monday 07.37 WIB: last week's report (views, new followers per account, uploads, best video, best format)
+# Repo variables: DAILY_TARGET (default 10), REMINDERS = off to stop both.
+on:
+  schedule:
+    - cron: '7 13 * * *'
+    - cron: '37 0 * * 1'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'evening atau weekly'
+        required: true
+        default: evening
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  remind:
+    if: vars.REMINDERS != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MODE: ${{ inputs.mode || (github.event.schedule == '37 0 * * 1' && 'weekly' || 'evening') }}
+      DAILY_TARGET: ${{ vars.DAILY_TARGET }}
+      PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the message
+        run: |
+          case "$MODE" in evening|weekly) ;; *) echo "mode: evening atau weekly"; exit 1;; esac
+          cd "$RUNNER_TEMP"; W="$GITHUB_WORKSPACE"
+          { git -C "$W" fetch -q --depth 1 origin stats && git -C "$W" show FETCH_HEAD:stats.json; } > stats.json 2>/dev/null || echo '{}' > stats.json
+          { git -C "$W" fetch -q --depth 1 origin post-log && git -C "$W" show FETCH_HEAD:posted.json; } > posted.json 2>/dev/null || echo '[]' > posted.json
+          echo '[]' > queue.json
+          if git -C "$W" fetch -q --depth 1 origin post-queue 2>/dev/null; then
+            Q=$(git -C "$W" rev-parse FETCH_HEAD)
+            git -C "$W" ls-tree --name-only "$Q" queue/ 2>/dev/null | grep '\.post\.json$' | while read -r f; do
+              git -C "$W" show "$Q:$f" | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps({'video': sys.argv[1], 'post_at': d.get('post_at') if d.get('post_at') != 'auto' else None}))" "$f"
+            done | python3 -c "import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))" > queue.json
+          fi
+          python3 "$W/tools/reminders.py" "$MODE" --stats stats.json --posted posted.json --queue queue.json --out msg.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Send
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -s msg.json ] || exit 0
+          python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, os.path.join(os.environ['GITHUB_WORKSPACE'], 'tools'))
+          import push
+          m = json.load(open('msg.json'))
+          print('sent' if push.notify(m['title'], m['body'], m['url'], 'remind-' + os.environ['MODE']) else 'no phone has app notifications on')
+          PY

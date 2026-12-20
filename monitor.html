@@ -100,9 +100,9 @@ const gh = (path, opt = {}) => fetch(API + path, {...opt, headers: {Accept: 'app
 const POLL = TOKEN ? 60e3 : 180e3;   // without a token GitHub allows 60 calls an hour per visitor
 let SHA = null, busy = false;
 const PL = {
-  youtube:   {label:'YouTube',   color:'#e5484d', fl:'Subscriber', vl:'Total views', pl:'Video'},
-  instagram: {label:'Instagram', color:'#c2298a', fl:'Followers',  vl:'Total views', pl:'Post'},
-  tiktok:    {label:'TikTok',    color:'#0f9ba8', fl:'Followers',  vl:'Views video terbaru', pl:'Video'},
+  youtube:   {label:'YouTube',   color:'#ec4647', fl:'Subscriber', vl:'Total views', pl:'Video'},
+  instagram: {label:'Instagram', color:'#6a4ce2', fl:'Followers',  vl:'Total views', pl:'Post'},
+  tiktok:    {label:'TikTok',    color:'#00a3a3', fl:'Followers',  vl:'Views video terbaru', pl:'Video'},
 };
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard']];
 const $ = id => document.getElementById(id);

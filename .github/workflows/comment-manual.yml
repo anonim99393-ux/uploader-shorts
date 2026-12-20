@@ -1,0 +1,67 @@
+name: Balas komentar manual
+# From the monitoring app (app.html, "Komentar" tab): post the owner's own reply to a comment the auto-reply bot
+# skipped. Only comments in the bot's history (post-log/replied.json) are accepted.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'youtube atau instagram'
+        required: true
+      comment_id:
+        description: 'Id komentar (dari catatan auto-balas)'
+        required: true
+      text:
+        description: 'Isi balasan'
+        required: true
+permissions:
+  contents: write
+concurrency: comment-reply   # the same lock as the auto-reply run: both rewrite replied.json
+defaults:
+  run:
+    shell: bash
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ vars.IG_USER_ID || '17841411028957601' }}
+      PLATFORM: ${{ inputs.platform }}
+      COMMENT_ID: ${{ inputs.comment_id }}
+      REPLY_TEXT: ${{ inputs.text }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post the reply
+        run: |
+          cd "$RUNNER_TEMP"
+          : > yt.json; : > ig.json
+          if [ "$PLATFORM" = youtube ] && gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc -O yt.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in yt.enc -out yt.json
+          fi
+          export IG_KEY="${IG_APP_SECRET:-$IG_ACCESS_TOKEN}"
+          if [ "$PLATFORM" = instagram ] && [ -n "$IG_KEY" ] && gh release download instagram -R "$GITHUB_REPOSITORY" -p token.enc -O ig.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_KEY -in ig.enc -out ig.json 2>/dev/null || : > ig.json
+          fi
+          git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin post-log
+          git -C "$GITHUB_WORKSPACE" show FETCH_HEAD:replied.json > replied.json
+          python3 "$GITHUB_WORKSPACE/tools/comment_manual.py" --platform "$PLATFORM" --comment-id "$COMMENT_ID" \
+            --yt-token yt.json --ig-token ig.json --log replied.json | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f yt.json ig.json
+      - name: Save the reply log
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          for i in 1 2 3 4; do   # post-all.yml also commits to post-log: retry on a race
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"; rm -f "$GIT_INDEX_FILE"
+            git fetch -q --depth 1 origin post-log; P=$(git rev-parse FETCH_HEAD); git read-tree "$P"
+            B=$(git hash-object -w "$RUNNER_TEMP/replied.json")
+            git update-index --add --cacheinfo 100644 "$B" replied.json
+            T=$(git write-tree)
+            [ "$T" = "$(git rev-parse "$P^{tree}")" ] && exit 0
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p "$P" -m "Manual comment reply")
+            git push -q origin "$C:refs/heads/post-log" && break
+            sleep $((i * 5))
+          done

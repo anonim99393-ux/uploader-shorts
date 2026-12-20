@@ -1,0 +1,58 @@
+name: Ide video dari komentar
+# Every day (18.23 WIB) and on demand: Gemini reads the viewers' comments the auto-reply bot saw (post-log/replied.json)
+# and puts questions / topic requests that could become a short into the idea box (ideas.json on the "ideas" branch,
+# "src": "komentar"), then an app notification. Comments already read are kept in comment_seen.json on the same branch.
+# Turn off: repo variable COMMENT_IDEAS = off.
+on:
+  schedule:
+    - cron: '23 11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: ideas   # the same lock as the app's idea box: both rewrite ideas.json
+defaults:
+  run:
+    shell: bash
+jobs:
+  ideas:
+    if: vars.COMMENT_IDEAS != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read comments, add ideas
+        run: |
+          [ -n "$GEMINI_API_KEY" ] || { echo "Isi dulu secret GEMINI_API_KEY."; exit 1; }
+          cd "$RUNNER_TEMP"; W="$GITHUB_WORKSPACE"
+          { git -C "$W" fetch -q --depth 1 origin post-log && git -C "$W" show FETCH_HEAD:replied.json; } > replied.json 2>/dev/null || echo '{}' > replied.json
+          if git -C "$W" fetch -q --depth 1 origin ideas 2>/dev/null; then
+            git -C "$W" show FETCH_HEAD:ideas.json > ideas.json 2>/dev/null || echo '[]' > ideas.json
+            git -C "$W" show FETCH_HEAD:comment_seen.json > seen.json 2>/dev/null || echo '[]' > seen.json
+          else echo '[]' > ideas.json; echo '[]' > seen.json; fi
+          python3 "$W/tools/comment_ideas.py" --log replied.json --ideas ideas.json --seen seen.json --report report.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save on the ideas branch
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          for i in 1 2 3; do
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"; rm -f "$GIT_INDEX_FILE"
+            if git fetch -q --depth 1 origin ideas 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+            git update-index --add --cacheinfo "100644,$(git hash-object -w "$RUNNER_TEMP/ideas.json"),ideas.json"
+            git update-index --add --cacheinfo "100644,$(git hash-object -w "$RUNNER_TEMP/seen.json"),comment_seen.json"
+            T=$(git write-tree)
+            [ -n "$P" ] && [ "$T" = "$(git rev-parse "$P^{tree}")" ] && exit 0
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" ${P:+-p "$P"} -m "Ideas from comments")
+            git push -q origin "$C:refs/heads/ideas" && break
+            sleep $((i * 5))
+          done
+      - name: App notification
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -s report.txt ] || exit 0
+          python3 "$GITHUB_WORKSPACE/tools/push.py" notify --title "💡 Ide video baru dari komentar" --body-file report.txt --url 'app.html#ide' --tag ideas || true

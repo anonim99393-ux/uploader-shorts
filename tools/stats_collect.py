@@ -22,6 +22,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comment_reply import http, err_text, yt_access, Fail   # noqa: E402
 
 YT = 'https://www.googleapis.com/youtube/v3/'
+YTA = 'https://youtubeanalytics.googleapis.com/v2/reports'
+YT_DAYS = 28     # daily views / watch hours / shares for the app's bar chart
 IG_VER = 'v21.0'
 RECENT = 12      # Instagram posts listed
 YT_RECENT = 50   # YouTube videos listed: enough for the app's "best of the week" and per-format averages
@@ -78,7 +80,53 @@ def youtube(token_file):
                                   'views': num(st.get('viewCount')), 'likes': num(st.get('likeCount')),
                                   'comments': num(st.get('commentCount'))})
         out['recent'].sort(key=lambda r: r['at'] or '', reverse=True)
+    yt_analytics(access, out)
     return out
+
+
+def yt_analytics(access, out):
+    """Watch time and shares (YouTube Analytics API, scope yt-analytics.readonly). Missing scope or API: a note, no error."""
+    from datetime import date, timedelta
+    today = date.today()
+
+    def rep(**q):
+        st, j = http(YTA + '?' + urllib.parse.urlencode({'ids': 'channel==MINE', 'endDate': today.isoformat(), **q}),
+                     headers={'Authorization': 'Bearer ' + access})
+        if st != 200:
+            raw = json.dumps(j).lower()
+            if 'insufficient' in raw or 'scope' in raw:
+                raise Fail('Jam tonton & dibagikan YouTube: sambungkan ulang YouTube (izin baru "lihat YouTube Analytics").')
+            if 'accessnotconfigured' in raw or 'has not been used' in raw or 'disabled' in raw:
+                raise Fail('Jam tonton & dibagikan YouTube: aktifkan "YouTube Analytics API" di Google Cloud.')
+            raise Fail(f'YouTube Analytics HTTP {st}: {err_text(j)}')
+        cols = [c['name'] for c in j.get('columnHeaders', [])]
+        return [dict(zip(cols, r)) for r in j.get('rows') or []]
+
+    try:
+        tot = (rep(startDate='2005-04-23', metrics='views,estimatedMinutesWatched,shares') or [{}])[0]
+        out['watch_hours'] = round((tot.get('estimatedMinutesWatched') or 0) / 60, 1)
+        out['shares'] = num(tot.get('shares'))
+        days = rep(startDate=(today - timedelta(days=YT_DAYS)).isoformat(), dimensions='day', sort='day',
+                   metrics='views,estimatedMinutesWatched,shares')
+        out['daily'] = [{'d': r['day'], 'v': num(r.get('views')), 'w': round((r.get('estimatedMinutesWatched') or 0) / 60, 2),
+                         's': num(r.get('shares'))} for r in days]
+        per = {r['video']: r for r in rep(startDate='2005-04-23', dimensions='video', sort='-views', maxResults=200,
+                                           metrics='views,estimatedMinutesWatched,shares,averageViewPercentage,averageViewDuration,subscribersGained')}
+        for r in out['recent']:
+            m = re.search(r'shorts/([\w-]+)', r.get('url') or '')
+            a = per.get(m.group(1)) if m else None
+            if a:
+                r['shares'] = num(a.get('shares'))
+                r['watch_hours'] = round((a.get('estimatedMinutesWatched') or 0) / 60, 1)
+                r['retention'] = round(a['averageViewPercentage'], 1) if a.get('averageViewPercentage') is not None else None   # % of the video watched
+                r['avg_sec'] = num(a.get('averageViewDuration'))
+                r['subs'] = num(a.get('subscribersGained'))
+        # where viewers came from (last 28 days): Shorts feed, search, channel page, ...
+        src = rep(startDate=(today - timedelta(days=YT_DAYS)).isoformat(), dimensions='insightTrafficSourceType',
+                  metrics='views', sort='-views')
+        out['traffic'] = [{'k': r['insightTrafficSourceType'], 'v': num(r.get('views'))} for r in src if r.get('views')]
+    except Fail as e:
+        out['note'] = str(e)
 
 
 # ---------- Instagram ----------
@@ -116,8 +164,33 @@ def instagram(token_file):
         out['recent'].append({'title': cap[:90] + ('…' if len(cap) > 90 else ''), 'url': m.get('permalink'),
                               'thumb': m.get('thumbnail_url') or (m.get('media_url') if m.get('media_type') == 'IMAGE' else None),
                               'at': m.get('timestamp'), 'views': None, 'likes': num(m.get('like_count')),
-                              'comments': num(m.get('comments_count'))})
+                              'comments': num(m.get('comments_count')), 'id': m.get('id')})
+    ig_insights(get, out)
     return out
+
+
+def ig_insights(get, out):
+    """Views and shares per post (scope instagram_business_manage_insights). Missing scope: a note, no error."""
+    views = shares = 0
+    got = False
+    for r in out['recent']:
+        vals = None
+        for metric in ('views,shares', 'shares'):   # some post types have no "views"
+            try:
+                vals = {x['name']: ((x.get('values') or [{}])[0].get('value')) for x in get(f'{r["id"]}/insights', metric=metric).get('data', [])}
+                break
+            except Fail as e:
+                low = str(e).lower()
+                if 'permission' in low or '(#10)' in low or 'scope' in low or '(#200)' in low:
+                    out['note'] = 'Views & dibagikan Instagram: sambungkan ulang Instagram (izin baru "insights").'
+                    return
+        if vals is None: continue
+        got = True
+        r['views'], r['shares'] = num(vals.get('views')), num(vals.get('shares'))
+        views += r['views'] or 0; shares += r['shares'] or 0
+    if got:
+        out['views'], out['shares'] = views, shares
+        out['views_scope'] = f'{len(out["recent"])} post terbaru'
 
 
 # ---------- TikTok ----------
@@ -198,6 +271,8 @@ def tiktok(token_file):
         out['recent'].sort(key=lambda r: r['at'] or '', reverse=True)
         if out['recent']:   # TikTok has no channel total: the sum over the listed videos
             out['views'] = sum(r['views'] or 0 for r in out['recent'])
+            out['shares'] = sum(r['shares'] or 0 for r in out['recent'])
+            out['views_scope'] = f'{len(out["recent"])} video terbaru'
             out['views_partial'] = bool(d.get('has_more'))
     missing = [s for s in ('user.info.stats', 'video.list') if s not in scopes]
     if missing:
@@ -292,7 +367,8 @@ def main():
         p = data['platforms'][name]
         if p.get('error'):   # keep the last good numbers so the page still shows something
             prev = (old.get('platforms') or {}).get(name) or {}
-            for k in ('name', 'handle', 'url', 'avatar', 'followers', 'views', 'posts', 'likes', 'recent'):
+            for k in ('name', 'handle', 'url', 'avatar', 'followers', 'views', 'posts', 'likes', 'shares', 'watch_hours',
+                      'views_scope', 'daily', 'traffic', 'recent'):
                 if k in prev and k not in p: p[k] = prev[k]
             p['stale_since'] = prev.get('stale_since') or old.get('updated_at')
         print(f'{name}: ' + (p['error'] if p.get('error') else f'followers {p.get("followers")}, posts {p.get("posts")}'))
@@ -318,7 +394,8 @@ def main():
         if p.get('error') or p.get('followers') is None and p.get('views') is None:
             continue
         h = [x for x in hist.get(name, []) if x.get('d') != day]
-        h.append({'d': day, 'f': p.get('followers'), 'v': p.get('views'), 'n': p.get('posts')})
+        h.append({'d': day, 'f': p.get('followers'), 'v': p.get('views'), 'n': p.get('posts'), 's': p.get('shares'),
+                  'w': p.get('watch_hours')})
         hist[name] = sorted(h, key=lambda x: x['d'])[-120:]
     data['history'] = hist
 
@@ -360,6 +437,28 @@ def main():
                 ups.append(f'🔥 {"TikTok " if plat == "tiktok" else ""}"{t[:70]}" tembus {reached:,} views!'.replace(',', '.'))
             seen[vid] = max(reached, seen.get(vid, 0))
     data['video_announced'] = seen
+
+    # connections that run out: TikTok refresh token (365 days), Instagram token (60 days, renewed by uploads).
+    # One app notification at 14 and at 3 days left; a renewed token (new expiry) starts over.
+    toks, warned = {}, dict(old.get('token_warned') or {})
+    for plat, path, key in (('tiktok', a.tt_token, 'refresh_expires_at'), ('instagram', a.ig_token, 'expires_at')):
+        exp = (load(path, None) or {}).get(key)
+        if not exp: continue
+        toks[plat] = {'expires_at': datetime.fromtimestamp(int(exp), timezone.utc).isoformat()}
+        left = (int(exp) - now.timestamp()) / 86400
+        w = warned.get(plat) or {}
+        if w.get('exp') != int(exp): w = {'exp': int(exp), 'at': []}
+        hit = [th for th in (14, 3) if left <= th and th not in w['at']]
+        if hit:   # one message even when both marks are passed at once
+            w['at'] += hit
+            label = {'tiktok': 'TikTok', 'instagram': 'Instagram'}[plat]
+            ups.append(f'⚠️ Sambungan {label} habis {max(0, round(left))} hari lagi: sambungkan ulang biar upload nggak gagal.'
+                       if left > 0 else f'❌ Sambungan {label} sudah habis: sambungkan ulang.')
+        warned[plat] = w
+    yt_err = (data['platforms'].get('youtube') or {}).get('error') or ''
+    if 'ditolak' in yt_err or 'sambungkan ulang' in yt_err.lower():
+        toks['youtube'] = {'broken': yt_err}
+    data['tokens'], data['token_warned'] = toks, warned
     if a.notify:
         with open(a.notify, 'w') as f:   # the workflow sends it as an app notification, else to Telegram (+ link)
             if ups and not first:
