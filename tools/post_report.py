@@ -76,6 +76,11 @@ def cmd_send(a):
             out.append(f'📥 {name}: masuk DRAF di inbox TikTok. Buka notifikasi TikTok, tempel caption (pesan di bawah), lalu Posting')
         elif r and r.get('ok'):
             done += 1; out.append(f'✅ {name}: {r["link"]}' + (f' ({r["note"].strip("()")})' if r.get('note') else ''))
+            pa = (post.get('youtube') or {}).get('publish_at') if p == 'youtube' else None
+            if pa:
+                import datetime
+                w = datetime.datetime.fromisoformat(pa.replace('Z', '+00:00')).astimezone(datetime.timezone(datetime.timedelta(hours=7)))
+                out.append(f'   ⏰ terjadwal, tayang {w.strftime("%d-%m %H:%M")} WIB (sampai itu masih private)')
         else:
             failed.append(p)
             why = (r or {}).get('error') or f'job {jobs.get(p) or "tidak jalan"}'
@@ -97,6 +102,7 @@ def cmd_send(a):
             if r.get('ok') and state.get(p) == 'yes':
                 e = {'video': a.video, 'blob': a.blob, 'platform': p, 'link': r.get('link', ''), 'at': now}
                 if post.get('format'): e['format'] = str(post['format'])[:40]   # shown in the app's "best videos" list
+                if p == 'youtube' and (post.get('youtube') or {}).get('publish_at'): e['publish_at'] = post['youtube']['publish_at']
                 log.append(e)
         with open(a.log, 'w') as f: json.dump(log, f, indent=1)
 

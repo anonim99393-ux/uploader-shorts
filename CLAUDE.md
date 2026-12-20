@@ -37,7 +37,8 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
   **lalu ajakan "Jangan lupa like, komen, share, dan subscribe!"** (suara + teks di layar, ikon 👍💬↗🔔).
   Kalimat penutup boleh divariasikan sedikit, tapi keempatnya (like, komen, share, subscribe) wajib ada.
 - **Anti "konten massal" (biar aman review YPP):**
-  - Maksimal 2–3 video/hari; jangan 2 video berturut-turut dengan format yang sama.
+  - Target owner 10 video/hari (20 Des 2026): video jadi langsung masuk antrean; jarak upload diatur `post_at: auto` (bisa diubah owner di app GP).
+    Jangan 2 video berturut-turut dengan format yang sama.
   - Gilir format: skit Raka, mitos vs fakta, tebak-tebakan, dialog Raka vs Raka 2027,
     eksperimen "kalau X terjadi…", countdown "3 hal…", **"Gimana X dibangun?"**
     (evolusi bertahap: versi sederhana → gagal → solusi lebih canggih → hasil raksasa; penonton
@@ -54,6 +55,10 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`,
    dan `"format"` = format video, tulis persis salah satu: `Skit Raka`, `Mitos vs fakta`, `Tebak-tebakan`, `Dialog Raka vs Raka 2027`,
    `Eksperimen "kalau X…"`, `Countdown "N hal…"`, `Gimana X dibangun?`, `Kenapa…? (penjelasan)`, `Proses pembuatan`, `Tips & trik` — dipakai app buat ranking format)
+   — **selalu pakai `"post_at": "auto"`** (owner minta 20 Des 2026: atur jadwal dari app GP): video menunggu di antrean `post-queue`
+   dengan jam otomatis (slot 90 menit setelah upload/jadwal terakhir, 07.00–22.00 WIB), lalu workflow `post-scheduled.yml` (tiap 15 menit)
+   upload ke semua platform pada jamnya. Owner bisa ubah jam, batalkan, "Upload sekarang", lihat yang gagal dan "Ulangi yang gagal"
+   di `app.html` tab Upload (butuh token GitHub di HP). Tanpa `post_at` = langsung upload; `youtube.publish_at: "auto"` = cuma YouTube yang dijadwal —
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
    → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan**
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati). Kalau **notifikasi app Pantau GP** nyala (tombol 🔔 di app,
@@ -65,7 +70,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
-   (laporan 📥 + caption dikirim ke Telegram); owner buka notifikasi TikTok, tempel caption, lalu posting.
+   (caption dikirim ke Telegram); owner buka notifikasi TikTok, tempel caption, lalu posting.
    **Anti-dobel:** tiap upload sukses dicatat di branch `post-log` (`posted.json`, dikenali dari isi file, bukan nama);
    video yang sama ditolak kalau mau diupload lagi ke platform yang sama (`FORCE=1` hanya kalau owner minta).
    Upload sebelum ada catatan ini (mis. TikTok lama) tidak tercatat: cek dulu sebelum upload ulang.
@@ -75,12 +80,12 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 3. Tambah lessons, commit, push.
 **Auto-balas komentar:** workflow `comment-reply.yml` jalan tiap jam, membalas komentar baru YouTube + Instagram
 (balasan ditulis Gemini, spam/link/kebencian di-skip, maks 20 per jam, id yang sudah dibalas dicatat di `post-log`/`replied.json`)
-dan kirim ringkasannya ke Telegram. TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
+dan kirim ringkasannya (notifikasi app, Telegram kalau notifikasi app mati). TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
 **Dashboard pantau akun:** `monitor.html` (GitHub Pages) menampilkan subscriber/followers, views, video terbaru,
 catatan upload dan status workflow. Datanya dari workflow `stats.yml` (tiap 10 menit + tombol ⚡ di halaman, read-only) → `stats.json` di branch `stats`.
 Subscriber YouTube / followers IG naik → notifikasi Telegram (hanya kalau lewat angka tertinggi yang sudah diumumkan, plus 🏆 milestone; matikan: variabel repo `SUB_NOTIFY` = `off`).
 Angka TikTok belum ada (app cuma punya izin upload). Versi HP `app.html` juga punya: kartu "Hari ini" (video hari ini vs target 10, format berulang, format gilir yang belum dipakai),
-grafik 7/30 hari, 🏆 video terbaik + rata-rata views per format, tombol 🔁 ulangi upload yang gagal (video yang masih di `post-queue`),
+grafik 7/30 hari, 🏆 video terbaik + rata-rata views per format, tab Upload: antrean & jadwal (ubah jam / upload sekarang / tahan) + tombol 🔁 ulangi upload yang gagal (video yang masih di `post-queue`),
 💡 kotak ide (`idea.yml` → `ideas.json` di branch `ideas`), 💬 komentar + balasan bot dengan tombol hapus (`comment-delete.yml`; riwayat 100 terakhir
 di `replied.json` → `history`). Semua tombol menjalankan workflow di `main`, pakai token GitHub owner (Actions: Read and write) yang disimpan di HP. Versi HP: `app.html` (tulisan besar, menu bawah); HP yang buka `monitor.html` otomatis dialihkan ke sana (`?web=1` untuk versi web). Bisa dipasang di layar utama HP (PWA: `monitor.webmanifest`, `monitor-sw.js`).
 (Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
