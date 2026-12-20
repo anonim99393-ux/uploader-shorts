@@ -26,7 +26,8 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - Cek wajib: `verify_short.py` lolos semua + lihat frame-nya sendiri sebelum bilang selesai.
 
 ## C. Pengiriman (setelah tiap video) — otomatis, owner tidak perlu salin-tempel
-1. Tulis `post.json` (judul YouTube **dengan `#shorts` di akhir**, deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`)
+1. Tulis `post.json` (judul YouTube **dengan `#shorts` di akhir** — kecuali video **lebih dari 3 menit**: itu bukan Shorts,
+   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`)
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
    → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan ke Telegram**
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati), video-nya, dan teks pin comment untuk disematkan manual.
