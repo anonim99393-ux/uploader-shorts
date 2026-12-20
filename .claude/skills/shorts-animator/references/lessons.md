@@ -390,3 +390,20 @@ under the right heading, and commit it.
 - Halftone grain = big files: CRF 21 gave 49.4 MB (too close to Telegram's 50 MB); CRF 26 preset slow gave 31 MB, looks the same.
 - First subtitle must show at t=0 (find with `i ? q0-0.05 : -1`), or frame 1 has no caption.
 - 11 TTS lines = 584 credits. Music ×0.12 with ducking ≈ 11–14 dB under voice.
+## Gimana Kertas Dibuat? (Assembly-Line Diagram, 84.5 s, 30 fps, Dec 2026) — seri "Gimana X Dibuat?"
+- Assembly-Line Diagram cocok untuk "cara pembuatan": siluet vertikal (batang pohon) berisi ruangan bertingkat, 1 stasiun per tahap, kamera turun per lantai (SH 1400 px per stasiun, ruangan y 330–1200, tiket subtitle y ~1300). Ditulis dari nol di canvas tanpa engine demo: ~45 menit.
+- Font gaya (Big Shoulders Display + Archivo) diambil dari raw.githubusercontent.com/google/fonts (`ofl/bigshouldersdisplay`, `ofl/archivo`).
+- Benda yang jalan di belt (kayu) harus di-clip ke dalam ruangan, kalau tidak nongol di dinding/kolom sebelah.
+- Pull-back seluruh pabrik di z 0.36 bikin kolom terlalu sempit; z 0.5 sambil menyapu dari stasiun terakhir ke pertama ("perjalanan dari pohon") lebih terbaca.
+- Baris ikon like/komen/share/subscribe ditaruh di bawah (y ~1000–1200), bukan di tengah, supaya tidak menutup muka Raka.
+- Kata-kata TTS dari status ElevenLabs cukup untuk subtitle; STT tidak dipakai. 12 baris = 569 credit.
+- TikTok: release `tiktok` belum ada (404) → akun TikTok belum disambung, langkah TikTok dilewati.
+
+## Gimana Pensil Dibuat? (Colored Pencil, 2D canvas, 88.7 s, 24 fps, Dec 2026) — seri ep. 2
+- The library's Colored Pencil engine is three.js with G-buffers (slow on CPU). A 2D-canvas imitation works and renders in about 100 s: `shape(poly, col, opt)` with an L0 fill at alpha .6, L1 hatch patches anchored in object coordinates, L2 cool cross-hatch on the shadow side, and a wobbly sepia contour that boils on twos (3 drawings); `rev` draws it in left→right. Paper tooth = a precomputed white-speckle canvas laid over everything. Handwriting font: Klee One SemiBold (google/fonts `ofl/kleeone`).
+- Big background shapes (sky, ground, table) need the shadow cross-hatch switched off (`sx:2`), or a hard-edged dark block shows in the lower right.
+- Fill the frame below the scene (table/grass down to y 1920); empty paper under the subtitle looked unfinished.
+- Scene change = magnifier: the next scene inside a pencil circle growing from the subject (0.75 s) plus a wooden "tock" + scratch foley.
+- Something that is the subject of a line must be visible during that line: the drying tray started off screen during "dikeringin". Check one still per line, not per scene.
+- **Loudness: loudnorm with linear=true on a mono mix ended at −15.2/−15.5 LUFS** (episode 1 shipped at −15.2). Always measure the final MP4 with `ebur128` and add `volume=` gain to hit −14.0 (peak stayed ≤ −2 dB).
+- 13 lines, listed TTS costs ≈ 600 credits. The account counter rose 5,586 over the same span, so something outside this session also used credits: report both numbers.
