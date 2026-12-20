@@ -24,6 +24,7 @@ IG_VER = 'v21.0'
 RECENT = 12      # Instagram posts listed
 YT_RECENT = 50   # YouTube videos listed: enough for the app's "best of the week" and per-format averages
 MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
+VIEW_MILESTONES = [1000, 5000, 10000, 50000, 100000, 500000, 1000000]   # per video: "video X tembus 1.000 views"
 DASHBOARD = 'https://anonim99393-ux.github.io/uploader-shorts/app.html'
 
 
@@ -248,10 +249,27 @@ def main():
         if before is None or now_n > before:
             best[name] = now_n
     data['announced'] = best
+
+    # per-video views milestones (YouTube): a video is announced once per milestone it passes; a video seen for the
+    # first time (or the first run) only records where it stands, so old videos do not all ring at once
+    seen = dict(old.get('video_announced') or {})
+    first_v = 'video_announced' not in old
+    yt = data['platforms'].get('youtube') or {}
+    if not yt.get('error'):
+        for r in yt.get('recent') or []:
+            m = re.search(r'shorts/([\w-]+)', r.get('url') or '')
+            if not m or r.get('views') is None: continue
+            vid, views = m.group(1), r['views']
+            reached = max([x for x in VIEW_MILESTONES if x <= views], default=0)
+            if not first_v and vid in seen and reached > seen[vid]:
+                t = re.sub(r'\s*#shorts\b', '', r.get('title') or '', flags=re.I).strip()
+                ups.append(f'🔥 "{t[:70]}" tembus {reached:,} views!'.replace(',', '.'))
+            seen[vid] = max(reached, seen.get(vid, 0))
+    data['video_announced'] = seen
     if a.notify:
-        with open(a.notify, 'w') as f:
+        with open(a.notify, 'w') as f:   # the workflow sends it as an app notification, else to Telegram (+ link)
             if ups and not first:
-                f.write('🎉 Ada yang naik!\n\n' + '\n\n'.join(ups) + f'\n\nPantau: {DASHBOARD}\n')
+                f.write('\n\n'.join(ups) + '\n')
 
     for x in posted:
         if x.get('format'): x['format'] = normalize_format(x['format'])

@@ -30,6 +30,7 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       SUB_NOTIFY: ${{ vars.SUB_NOTIFY }}
+      PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -54,13 +55,14 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tools/stats_collect.py" --yt-token yt.json --ig-token ig.json \
             --posted posted.json --replied replied.json --old old.json --out stats.json --notify notify.txt | tee -a "$GITHUB_STEP_SUMMARY"
           rm -f yt.json ig.json
-      - name: Telegram notification when followers went up
+      - name: Notification when followers or video views went up (app notification, else Telegram)
         if: env.SUB_NOTIFY != 'off'
         continue-on-error: true   # a Telegram hiccup must not stop the numbers from being saved
         run: |
           cd "$RUNNER_TEMP"
           [ -s notify.txt ] && [ -n "$TELEGRAM_BOT_TOKEN" ] || exit 0
           cat notify.txt
+          python3 "$GITHUB_WORKSPACE/tools/push.py" notify --title "🎉 Ada yang naik!" --body-file notify.txt --url app.html --tag ups && exit 0
           if [ -z "$TELEGRAM_CHAT_ID" ] && gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in chat.enc -out chat.txt 2>/dev/null || rm -f chat.txt
           fi
@@ -71,7 +73,8 @@ jobs:
           m = re.search(r'-?\d{5,}', os.environ.get('TELEGRAM_CHAT_ID', ''))
           chat = m.group(0) if m else (open('chat.txt').read().strip() if os.path.exists('chat.txt') else '')
           if not chat: sys.exit('no Telegram chat yet')
-          tg.call('sendMessage', {'chat_id': chat, 'text': open('notify.txt').read(), 'disable_web_page_preview': True})
+          tg.call('sendMessage', {'chat_id': chat, 'text': '🎉 Ada yang naik!\n\n' + open('notify.txt').read()
+                                  + '\nPantau: https://anonim99393-ux.github.io/uploader-shorts/app.html', 'disable_web_page_preview': True})
           EOF
       - name: Save stats.json on the stats branch
         run: |

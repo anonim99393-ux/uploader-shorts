@@ -118,6 +118,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .cm .re.del{text-decoration:line-through;opacity:.6}
   .idea{display:flex;gap:12px;align-items:flex-start} .idea .tx{flex:1;min-width:0;word-break:break-word;font-size:1.02rem}
   .idea.done .tx{text-decoration:line-through;color:var(--mute)}
+  .pintx{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--bg);white-space:pre-wrap;word-break:break-word;font-size:.92rem;max-height:7.5em;overflow:auto}
   details summary{cursor:pointer;font-weight:700;padding:6px 4px;color:var(--mute)}
   .toast{position:fixed;left:16px;right:16px;bottom:calc(var(--nav) + var(--bot) + 14px);z-index:6;background:var(--ink);color:var(--card);padding:14px 16px;border-radius:14px;font-size:.95rem;display:none}
 </style>
@@ -132,6 +133,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 <section id="s-home">
   <div class="card hero"><div class="l">Total pengikut</div><div class="big" id="total">—</div><div class="s" id="totals"></div></div>
   <div id="needfix"></div>
+  <div id="pushcard"></div>
   <div class="card" id="today"><div class="empty">Memuat jadwal…</div></div>
   <div id="cards"></div>
 </section>
@@ -143,10 +145,12 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 
 <section id="s-upload">
   <div id="queue"></div>
+  <div id="pins"></div>
   <h2>Catatan upload</h2>
   <div id="ups"></div>
   <h2 id="status">Status otomatis</h2>
   <div class="card" id="runs"><div class="empty">Memuat…</div></div>
+  <div class="card" id="pushset"></div>
   <div class="card" id="replied"></div>
   <div class="card small mute">
     Angka diambil dari YouTube &amp; Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.
@@ -210,7 +214,7 @@ const PL = {
   tiktok:    {label:'TikTok',    short:'TT', color:'#0f9ba8', fl:'Followers',  pl:'Video'},
 };
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard'],
-                   ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot']];
+                   ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot'],['push-subscribe.yml','Notifikasi app']];
 const TARGET = 10;   // owner's daily target (20 Dec 2026), replacing the old 2-3 a day limit
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -435,8 +439,8 @@ async function loadExtras(force) {
     if (b.ok) {
       const sha = (await b.json()).commit.sha;
       if (sha !== LOGSHA) {
-        const [p, r] = await Promise.all(['posted.json', 'replied.json'].map(f => fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${f}`).then(x => x.ok ? x.json() : null).catch(() => null)));
-        LOG = {posted: Array.isArray(p) ? p : [], replied: r && typeof r === 'object' ? r : {}}; LOGSHA = sha;
+        const [p, r, pn] = await Promise.all(['posted.json', 'replied.json', 'pins.json'].map(f => fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${f}`).then(x => x.ok ? x.json() : null).catch(() => null)));
+        LOG = {posted: Array.isArray(p) ? p : [], replied: r && typeof r === 'object' ? r : {}, pins: Array.isArray(pn) ? pn : []}; LOGSHA = sha;
       }
     }
   } catch {}
@@ -456,7 +460,89 @@ async function loadExtras(force) {
     }
   } catch { QUEUE = QUEUE || null; }
   try { const [sha, list] = await branchFile('ideas', 'ideas.json'); IDEASHA = sha; IDEAS = Array.isArray(list) ? list : []; } catch {}
-  renderQueue(); renderIdeas(); renderComments(); renderToday();
+  renderQueue(); renderIdeas(); renderComments(); renderToday(); renderPins();
+}
+
+// ---- Upload > Pin comment & TikTok caption to paste by hand (no platform has an API for pinning) ----
+function renderPins() {
+  const list = (LOG?.pins || []).filter(x => Date.now() - new Date(x.at) < 3 * 864e5).reverse().slice(0, 5);
+  const copied = store('pinCopied') || {};
+  $('pins').innerHTML = list.length ? '<h2>📌 Tinggal disalin</h2>' + list.map((x, i) => {
+    const items = [...Object.entries(x.pins || {}).map(([p, t]) => [p, 'Pin comment ' + (PL[p]?.label || p), t]),
+                   ...(x.tiktok_caption ? [['tiktok-cap', 'Caption draf TikTok', x.tiktok_caption]] : [])];
+    return `<div class="card"><div class="up-v">${esc(x.video.replace(/\.mp4$/, ''))}</div><div class="mute small">${esc(ago(x.at))}</div>
+      ${items.map(([k, label, t], j) => `<div style="margin-top:12px"><b>${esc(label)}</b>${copied[x.video + k] ? ' <span class="mute small">✓ udah disalin</span>' : ''}
+        <div class="pintx">${esc(t)}</div>
+        <div class="acts" style="margin-top:8px"><button class="act sec" data-i="${i}" data-j="${j}">📋 Salin</button></div></div>`).join('')}</div>`;
+  }).join('') : '';
+  $('pins').querySelectorAll('button[data-i]').forEach(b => b.onclick = async () => {
+    const x = list[+b.dataset.i], items = [...Object.entries(x.pins || {}), ...(x.tiktok_caption ? [['tiktok-cap', x.tiktok_caption]] : [])];
+    const [k, t] = items[+b.dataset.j];
+    try { await navigator.clipboard.writeText(t); } catch {
+      const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    store('pinCopied', {...copied, [x.video + k]: 1}); toast('Disalin 👍 Tempel di kolom komentar videonya, lalu sematkan.'); renderPins();
+  });
+}
+
+// ---- App notifications (Web Push): the phone subscribes, push-subscribe.yml stores it; workflows then notify here
+// instead of Telegram (tools/push.py) ----
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:';
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+async function pushState() {   // 'on' | 'off' | 'blocked' | 'unsupported'
+  if (!pushOK()) return 'unsupported';
+  if (Notification.permission === 'denied') return 'blocked';
+  try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription();
+        return sub && store('pushOn') === sub.endpoint ? 'on' : 'off'; } catch { return 'off'; }
+}
+async function renderPush() {
+  const st = await pushState();
+  const ios = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches;
+  const msg = {on: '✅ Nyala di HP ini. Laporan upload, komentar, dan angka naik masuk sebagai notifikasi, bukan Telegram.',
+    off: 'Mati. Laporan masih lewat Telegram.',
+    blocked: '🚫 Notifikasi diblokir di pengaturan HP/browser buat app ini. Izinkan dulu, lalu buka app lagi.',
+    unsupported: ios ? 'Di iPhone, notifikasi cuma bisa dari app yang dipasang: Share → Add to Home Screen, lalu buka dari ikonnya.'
+      : 'Browser ini nggak bisa notifikasi. Buka app dari ikon di layar utama (Chrome).'}[st];
+  $('pushset').innerHTML = `<div class="mainl">🔔 Notifikasi app</div><div style="margin-top:6px">${msg}</div>
+    <div class="acts">${st === 'off' ? '<button class="act" id="pushon">🔔 Nyalakan notifikasi</button>' : ''}
+      ${st === 'on' ? '<button class="act sec" id="pushtest">Kirim tes</button><button class="act bad" id="pushoff">Matikan</button>' : ''}</div>`;
+  $('pushcard').innerHTML = st === 'off' ? `<div class="card ok-card"><div class="mainl">🔔 Biar nggak numpuk di Telegram</div>
+    <div style="margin:6px 0 2px">Nyalakan notifikasi app: laporan upload, komentar yang dilewati bot, dan angka naik langsung muncul di HP.</div>
+    <div class="acts"><button class="act" id="pushon2">Nyalakan notifikasi</button></div></div>` : '';
+  for (const id of ['pushon', 'pushon2']) if ($(id)) $(id).onclick = pushOn;
+  if ($('pushoff')) $('pushoff').onclick = pushOff;
+  if ($('pushtest')) $('pushtest').onclick = async () => { try { await dispatch('push-subscribe.yml', {action: 'test'}); toast('Tes dikirim, muncul dalam ±30 detik'); } catch (e) { toast(e.message, 6000); } };
+}
+async function pushOn() {
+  if (!TOKEN && !askToken('Notifikasi')) return;
+  try {
+    if (await Notification.requestPermission() !== 'granted') { toast('Izin notifikasi ditolak'); return renderPush(); }
+    toast('Nyiapin notifikasi… (pertama kali bisa ±1 menit)', 60000);
+    let [, v] = await branchFile('push', 'vapid.json');
+    if (!v?.publicKey) {   // first time: the workflow makes the key pair, then we wait for the public key
+      await dispatch('push-subscribe.yml', {action: 'setup'});
+      for (let i = 0; i < 24 && !v?.publicKey; i++) { await new Promise(ok => setTimeout(ok, 5000)); [, v] = await branchFile('push', 'vapid.json').catch(() => [null, null]); }
+      if (!v?.publicKey) throw new Error('Kunci notifikasi belum siap, coba lagi sebentar lagi');
+    }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && store('pushKey') !== v.publicKey) { await sub.unsubscribe(); sub = null; }
+    sub ||= await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(v.publicKey)});
+    await dispatch('push-subscribe.yml', {action: 'subscribe', sub: JSON.stringify(sub)});
+    store('pushOn', sub.endpoint); store('pushKey', v.publicKey);
+    toast('Notifikasi nyala ✅ Notif tes bakal muncul sebentar lagi.', 6000);
+  } catch (e) { toast('Gagal: ' + e.message, 7000); }
+  renderPush();
+}
+async function pushOff() {
+  if (!confirm('Matikan notifikasi di HP ini? Laporan balik lewat Telegram.')) return;
+  if (!TOKEN && !askToken('Notifikasi')) return;
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { await dispatch('push-subscribe.yml', {action: 'unsubscribe', sub: sub.endpoint}); await sub.unsubscribe(); }
+    store('pushOn', null); toast('Notifikasi dimatikan');
+  } catch (e) { toast(e.message, 6000); }
+  renderPush();
 }
 
 // ---- Upload > Perlu diulang: a video still on the queue, minus the platforms it already reached ----
@@ -627,7 +713,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 const fitTop = () => document.documentElement.style.setProperty('--toph', $('top').offsetHeight + 'px');
 new ResizeObserver(fitTop).observe($('top')); fitTop();
 show(location.hash.slice(1));
-renderVideo();
+renderVideo(); renderPush();
 load();
 setInterval(() => { if (!busy && !document.hidden) load(); }, POLL);
 setInterval(() => DATA && stamp(), 30e3);

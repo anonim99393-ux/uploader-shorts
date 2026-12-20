@@ -55,8 +55,12 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    dan `"format"` = format video, tulis persis salah satu: `Skit Raka`, `Mitos vs fakta`, `Tebak-tebakan`, `Dialog Raka vs Raka 2027`,
    `Eksperimen "kalau X…"`, `Countdown "N hal…"`, `Gimana X dibangun?`, `Kenapa…? (penjelasan)`, `Proses pembuatan`, `Tips & trik` — dipakai app buat ranking format)
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
-   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan ke Telegram**
-   (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati), video-nya, dan teks pin comment untuk disematkan manual.
+   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan**
+   (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati). Kalau **notifikasi app Pantau GP** nyala (tombol 🔔 di app,
+   `push-subscribe.yml` + `tools/push.py`), laporan masuk sebagai notifikasi HP dan **Telegram dilewati**; pin comment &
+   caption draf TikTok muncul di tab Upload app dengan tombol Salin (`pins.json` di `post-log`). Kalau notifikasi app mati,
+   laporan, video-nya, dan pin comment tetap ke Telegram seperti dulu. Ringkasan auto-balas komentar dan notif angka naik
+   (subscriber/followers + video tembus 1.000/5.000/… views) ikut aturan yang sama.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
