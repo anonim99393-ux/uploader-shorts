@@ -347,26 +347,26 @@ function renderHome(d) {
   renderToday();
 }
 
-// ---- Ringkasan > views & shares of every platform, as bars ----
+// ---- Ringkasan > views & shares per account, as bars (no grand total: the owner wants each account on its own) ----
 const fmtH = h => h == null ? '—' : (h >= 100 ? fmt(Math.round(h)) : String(h).replace('.', ',')) + ' jam';
+const SUM_PL = ['youtube', 'instagram'];   // TikTok joins once its read scopes pass TikTok's review
 function renderSum(d) {
-  const P = d.platforms || {}, ks = Object.keys(PL);
-  const views = ks.filter(k => P[k]?.views != null), shares = ks.filter(k => P[k]?.shares != null);
-  const sum = (list, key) => list.reduce((a, k) => a + (P[k][key] || 0), 0);
-  const group = (list, key, title) => {
+  const P = d.platforms || {};
+  const group = (key, title) => {
+    const list = SUM_PL.filter(k => P[k]?.[key] != null);
     if (!list.length) return `<div class="mute small" style="margin-top:10px">${title}: belum terbaca.</div>`;
     const max = Math.max(1, ...list.map(k => P[k][key]));
     return `<div class="mainl" style="margin-top:12px;font-weight:700;color:var(--ink)">${title}</div>` + list.map(k => `<div class="barrow hbar" title="${PL[k].label}: ${fmt(P[k][key])}">
-        <div class="lb"><span>${PL[k].label}${P[k].views_scope && key !== 'watch_hours' ? ` <span class="mute small">(${esc(P[k].views_scope)})</span>` : ''}</span><b>${fmt(P[k][key])}</b></div>
+        <div class="lb"><span>${PL[k].label}${P[k].views_scope ? ` <span class="mute small">(${esc(P[k].views_scope)})</span>` : ''}</span><b>${fmt(P[k][key])}</b></div>
         <div class="bar"><i style="width:${Math.max(2, P[k][key] / max * 100).toFixed(1)}%;background:${PL[k].color}"></i></div></div>`).join('');
   };
-  const miss = ks.filter(k => P[k]?.views == null).map(k => PL[k].label);
-  $('sum').innerHTML = `<div class="tot2">
-      <div class="mini"><div class="v">${views.length ? fmt(sum(views, 'views')) : '—'}</div><div class="l">Total views semua platform</div></div>
-      <div class="mini"><div class="v">${shares.length ? fmt(sum(shares, 'shares')) : '—'}</div><div class="l">Total dibagikan</div></div></div>
-    ${P.youtube?.watch_hours != null ? `<div class="mini" style="margin-top:10px"><div class="v">${fmtH(P.youtube.watch_hours)}</div><div class="l">Waktu tonton YouTube (semua video)</div></div>` : ''}
-    ${group(views, 'views', '👁 Views per platform')}${group(shares, 'shares', '↗ Dibagikan per platform')}
-    <div class="mute small">YouTube = total channel; Instagram & TikTok = jumlah dari post terbaru (tidak ada angka total dari platformnya).${miss.length ? ` Belum terbaca: ${miss.join(', ')} — lihat catatan di kartunya.` : ''}</div>`;
+  const yt = P.youtube || {};
+  $('sum').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📈 Per akun</div>
+    ${group('views', '👁 Views')}
+    <div class="mainl" style="margin-top:12px;font-weight:700;color:var(--ink)">⏱ Jam tonton</div>
+    <div class="barrow"><div class="lb"><span>YouTube</span><b>${yt.watch_hours != null ? fmtH(yt.watch_hours) : 'belum terbaca'}</b></div></div>
+    ${group('shares', '↗ Dibagikan')}
+    <div class="mute small">YouTube = semua video di channel; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.</div>`;
 }
 
 // ---- Ringkasan > daily bar chart (YouTube Analytics; without it: daily views from the saved history) ----
