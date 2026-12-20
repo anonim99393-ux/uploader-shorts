@@ -63,14 +63,17 @@ def cmd_send(a):
         try: r = json.load(open(f)); res[r['platform']] = r
         except Exception: pass
     post = json.load(open(a.post)) if os.path.exists(a.post) else {}
-    out, failed, done = [f'📤 Laporan upload: {a.video}', ''], [], 0
+    out, failed, done, drafts = [f'📤 Laporan upload: {a.video}', ''], [], 0, []
     for p, name in NAMES.items():
         s = state[p] or ''
         if s == 'off': continue
         if s != 'yes':
             out.append(f'⏭️ {name}: dilewati, {s[3:].strip() or "tidak diminta"}'); continue
         r = res.get(p)
-        if r and r.get('ok'):
+        if r and r.get('ok') and 'draft' in r.get('note', ''):
+            done += 1; drafts.append(p)
+            out.append(f'📥 {name}: masuk DRAF di inbox TikTok. Buka notifikasi TikTok, tempel caption (pesan di bawah), lalu Posting')
+        elif r and r.get('ok'):
             done += 1; out.append(f'✅ {name}: {r["link"]}' + (f' ({r["note"].strip("()")})' if r.get('note') else ''))
         else:
             failed.append(p)
@@ -102,6 +105,10 @@ def cmd_send(a):
         tg.call('sendVideo', {'chat_id': chat, 'supports_streaming': 'true', 'caption': title, **tg.probe(a.video_file)},
                 {'video': a.video_file}, timeout=600)
     tg.call('sendMessage', {'chat_id': chat, 'text': report[:4000], 'disable_web_page_preview': True})
+    # A TikTok draft still needs its caption: send it alone, easy to copy into TikTok.
+    cap = ((post.get('tiktok') or {}).get('caption') or '').strip()
+    if 'tiktok' in drafts and cap:
+        tg.call('sendMessage', {'chat_id': chat, 'text': cap[:4000], 'disable_web_page_preview': True})
     # Pinning a comment has no API on these platforms: send each pin text as its own message, easy to copy.
     pins = {k: v for k, v in (post.get('pins') or {}).items() if v and state.get(k) == 'yes' and k not in failed}
     if pins:

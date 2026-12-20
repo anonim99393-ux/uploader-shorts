@@ -126,7 +126,7 @@ jobs:
             gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in token.enc -out tok.json
             python3 "$GITHUB_WORKSPACE/tools/tiktok_upload.py" post "$VIDEO" --caption-file caption.txt \
-              --privacy "$TIKTOK_PRIVACY" --token-file tok.json
+              --privacy "$TIKTOK_PRIVACY" --token-file tok.json --draft-fallback
           } 2>&1 | tee log.txt
       - name: Save the refreshed token
         if: always()

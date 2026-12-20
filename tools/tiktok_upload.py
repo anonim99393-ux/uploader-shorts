@@ -21,6 +21,10 @@ SCOPES = 'user.info.basic,video.upload,video.publish'
 MB = 1024 * 1024
 
 
+class Unaudited(Exception):
+    """Direct posting refused: an app TikTok has not audited may only post to private accounts."""
+
+
 def die(msg):
     print('ERROR: ' + msg, file=sys.stderr); sys.exit(1)
 
@@ -134,6 +138,9 @@ def send_file(path, init_url, extra, auth):
     csize, n = chunks_for(size)
     body = dict(extra, source_info={'source': 'FILE_UPLOAD', 'video_size': size, 'chunk_size': csize, 'total_chunk_count': n})
     j = call('POST', init_url, body, auth)
+    err = j.get('error') if isinstance(j.get('error'), dict) else {}
+    if err.get('code') == 'unaudited_client_can_only_post_to_private_accounts':
+        raise Unaudited(err.get('message', ''))
     api_error(j, 'init upload')
     pid, url = j['data']['publish_id'], j['data']['upload_url']
     print(f'publish_id {pid}: uploading {size / MB:.1f} MB in {n} chunk(s)')
@@ -169,7 +176,17 @@ def cmd_post(a):
     post_info = {'title': caption, 'privacy_level': a.privacy, 'is_aigc': a.ai_label,
                  'disable_comment': bool(info.get('comment_disabled')), 'disable_duet': bool(info.get('duet_disabled')),
                  'disable_stitch': bool(info.get('stitch_disabled'))}
-    poll(send_file(a.video, API + '/v2/post/publish/video/init/', {'post_info': post_info}, auth), auth)
+    try:
+        poll(send_file(a.video, API + '/v2/post/publish/video/init/', {'post_info': post_info}, auth), auth)
+    except Unaudited:
+        if not a.draft_fallback:
+            die('init upload: unaudited_client_can_only_post_to_private_accounts (the app is not audited by TikTok yet '
+                'and the account is public)')
+        # Until TikTok audits the app, a public account can still get the video as a draft in its TikTok inbox.
+        print('direct post refused (app not audited yet, account is public): sending it to the TikTok inbox as a draft')
+        poll(send_file(a.video, API + '/v2/post/publish/inbox/video/init/', {}, auth), auth)
+        print(f'uploaded: https://www.tiktok.com/@{info.get("creator_username")} (draft di inbox TikTok)')
+        return
     print(f'uploaded: https://www.tiktok.com/@{info.get("creator_username")} ({a.privacy})')
 
 
@@ -202,6 +219,7 @@ def main():
     x.add_argument('--caption-file'); x.add_argument('--privacy', default='SELF_ONLY',
                    choices=['SELF_ONLY', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'PUBLIC_TO_EVERYONE'])
     x.add_argument('--no-ai-label', dest='ai_label', action='store_false', help='do not mark the post as AI-generated')
+    x.add_argument('--draft-fallback', action='store_true', help='if direct posting is refused (app not audited), send a draft to the inbox')
     x = s.add_parser('status'); x.add_argument('publish_id'); x.add_argument('--token-file', required=True)
     a = p.parse_args()
     {'auth-url': cmd_auth_url, 'connect': cmd_connect, 'draft': cmd_draft, 'post': cmd_post, 'status': cmd_status}[a.cmd](a)
