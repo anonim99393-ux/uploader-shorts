@@ -658,3 +658,15 @@ under the right heading, and commit it.
 - mix.py dapat kind baru `chip` (pulse 25%, triangle 4-bit, noise) dan `jazz` (vibrafon, walking bass, brush, snap) + SFX `blip/coin/err/fanfare/creak/trombone`. Chip ×0,38, jazz ×0,5 → 10–15 dB di bawah suara, −14,0 LUFS.
 - Upload hari ini sudah 3 video YouTube (merinding, petir, roket) sebelum dua ini: cek `post-log` dulu sebelum posting, aturan maks 2–3 video/hari.
 - Topik selesai: internet mati seminggu, makin dilarang makin pengen.
+
+## Batch 5 video 20 Des 2026 (sore): Permen Karet (Halftone Dossier), Tahun Baru Duluan (80s Cel Anime), Nyamuk Hilang (Woodcut), Terowongan (Instruction Manual), Proses Cokelat (Sketchnote)
+- Format: mitos vs fakta, tebak-tebakan (Raka 2027 vs Raka), eksperimen "kalau X…", "Gimana X dibangun?" ep. 2, proses pembuatan. Lima gaya baru semua.
+- Gaya yang nggak cocok buat channel ini (jangan dipilih lagi): **Microscope** dan **3D Map Explainer** butuh foto/data asli dari internet; **Countdown** butuh rekaman video asli; **Rubber Hose** wajib hitam-putih (tokoh harus berwarna); **Memphis Diorama** melarang tokoh berakting.
+- Woodcut: Raka diizinkan jadi satu-satunya "colour plate" oranye (hoodie). Instruction Manual & Sketchnote: tokoh kita tetap berwajah dan berwarna (aturan owner menang atas aturan gaya).
+- TTS: `gemini-3.1-flash-tts-preview` jalan; Orus kadang balas tanpa audio (`KeyError: 'content'`): ulang sekali, berhasil. Total 7 request TTS (1 per video per suara + 2 ulang) + 1 tes hook 3.8.
+- Pemotong `gemini_tts_batch.py` salah potong di 3 dari 6 file (tanda: huruf/dtk di luar 13–19, atau STT per klip berisi kalimat tetangga). Perbaikan cepat: STT seluruh chunk1 → `{"segments":[start,end,text]}` + `silencedetect`, lalu potong pakai `scripts/gemini/cut.py <vodir> "b0 b1 … bn" [tempo]` (numpy: pangkas ujung, jeda dalam dibatasi 0,28 dtk). ffprobe `format=duration` balas N/A untuk wav hasil filter silenceremove → hitung durasi pakai modul wave.
+- `build.py` + `gaps.json` {"2": 1.6} = jeda mikir sebelum baris ke-3 (dipakai buat hitung mundur 3-2-1 di tebak-tebakan). `order.json` buat selang-seling dua suara.
+- Engine: `assets/canvas-engine/kit.js` (emoji 👍💬↗🔔 dari PNG, curChunk, fitFont, pk) + `scripts/gemini/mklines.py proj '[[txt,vodir,spk],...]'`. Kunci LOOK tokoh Raka 2027 = `raka27` (bukan `r27`: error "reading 'startsWith'").
+- Render lemo `video.mjs` 30 fps, 3 worker: 45–125 dtk per video (Canvas2D). Semua 5 lolos verify_short, −14 LUFS.
+- Sumber fakta: Wikipedia diblokir jaringan sesi (izin ditambah owner lewat kartu), lalu Wikipedia membalas "too many requests" ke API, dan ambil ulang dengan User-Agent browser ditolak mode auto. WHO (malaria 634.000 kematian 2025) berhasil dibuka. → Lain kali buka halaman Wikipedia satu-satu biasa (tanpa API massal), jangan menyamar User-Agent.
+- Topik selesai: permen karet 7 tahun, tahun baru duluan (Kiribati), nyamuk hilang, terowongan bawah tanah, proses cokelat.
