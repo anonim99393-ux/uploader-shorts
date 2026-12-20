@@ -8,7 +8,7 @@
 #    "tiktok":    {"caption": "..."},
 #    "instagram": {"caption": "..."},
 #    "pins":      {"youtube": "...", "tiktok": "...", "instagram": "..."},   <- sent to Telegram to paste (no API pins comments)
-#    "telegram":  true,                                                       <- also send the video file itself to Telegram
+#    "telegram":  true,                                                       <- video file to Telegram, only when repo var TG_REPORT=on (default off)
 #    "format":    "mitos vs fakta",                                           <- the video's format, for the app (optional)
 #    "post_at":   "auto" or an ISO time}                                      <- optional: wait in the queue and post then
 # post_at "auto": the next free slot (90 min after the last upload or scheduled video, 07:00-22:00 WIB, a few random

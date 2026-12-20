@@ -63,15 +63,14 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan**
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati). Kalau **notifikasi app Pantau GP** nyala (tombol 🔔 di app,
    `push-subscribe.yml` + `tools/push.py`), laporan masuk sebagai notifikasi HP dan **Telegram dilewati**; pin comment &
-   caption draf TikTok muncul di tab Upload app dengan tombol Salin (`pins.json` di `post-log`). Kalau notifikasi app mati,
-   Telegram cuma dapat yang **tidak ada di app**: file video, teks pin comment, caption draf TikTok (owner 20 Des 2026).
-   Teks laporan upload, ringkasan auto-balas komentar dan notif angka naik **tidak** ke Telegram (sudah ada di app);
-   nyalakan lagi hanya kalau owner minta: variabel repo `TG_REPORT` / `COMMENT_TG` / `SUB_NOTIFY` = `on`.
+   caption draf TikTok muncul di tab Upload app dengan tombol Salin (`pins.json` di `post-log`). **Telegram tidak dipakai lagi** (owner 20 Des 2026: semua sudah ada di app):
+   file video, pin comment, caption draf TikTok, teks laporan upload, ringkasan auto-balas komentar dan notif angka naik **tidak** ke Telegram;
+   nyalakan lagi hanya kalau owner minta: variabel repo `TG_REPORT` (video+pin+caption+laporan) / `COMMENT_TG` / `SUB_NOTIFY` = `on`.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
-   (caption dikirim ke Telegram); owner buka notifikasi TikTok, tempel caption, lalu posting.
+   (caption ada di tab Upload app); owner buka notifikasi TikTok, tempel caption, lalu posting.
    **Anti-dobel:** tiap upload sukses dicatat di branch `post-log` (`posted.json`, dikenali dari isi file, bukan nama);
    video yang sama ditolak kalau mau diupload lagi ke platform yang sama (`FORCE=1` hanya kalau owner minta).
    Upload sebelum ada catatan ini (mis. TikTok lama) tidak tercatat: cek dulu sebelum upload ulang.

@@ -127,6 +127,10 @@ def cmd_send(a):
     if push.notify(title, body, 'app.html#upload', 'upload-' + a.video):
         print('report sent as an app notification: Telegram skipped'); return
 
+    # Everything (video, pin comments, TikTok caption, report) is in the app: owner asked (20 Dec 2026) for no Telegram at all.
+    # Turn it back on only if the owner asks: repo variable TG_REPORT = on.
+    if os.environ.get('TG_REPORT', '').lower() != 'on':
+        print('Telegram off (TG_REPORT is not on): everything is in the app'); return
     if not os.environ.get('TELEGRAM_BOT_TOKEN', '').strip():
         print('TELEGRAM_BOT_TOKEN is not set: report not sent to Telegram'); return
     chat = chat_id(a.chat_file)
@@ -134,9 +138,7 @@ def cmd_send(a):
         title = ((post.get('youtube') or {}).get('title') or a.video)[:1024]
         tg.call('sendVideo', {'chat_id': chat, 'supports_streaming': 'true', 'caption': title, **tg.probe(a.video_file)},
                 {'video': a.video_file}, timeout=600)
-    # The upload report (links, failures) lives in the app (app.html, Upload); Telegram only gets it with TG_REPORT=on.
-    if os.environ.get('TG_REPORT', '').lower() == 'on':
-        tg.call('sendMessage', {'chat_id': chat, 'text': report[:4000], 'disable_web_page_preview': True})
+    tg.call('sendMessage', {'chat_id': chat, 'text': report[:4000], 'disable_web_page_preview': True})
     # A TikTok draft still needs its caption: send it alone, easy to copy into TikTok.
     if 'tiktok' in drafts and cap:
         tg.call('sendMessage', {'chat_id': chat, 'text': '📥 TikTok masuk DRAF: buka notifikasi TikTok, tempel caption ini, lalu Posting'})
