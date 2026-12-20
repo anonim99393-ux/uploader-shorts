@@ -81,6 +81,7 @@ jobs:
         if: always()
         run: |
           cd "$RUNNER_TEMP"
+          [ -f replied.orig ] || exit 0   # the fetch step stopped early: nothing to save
           if [ -s ig.json ] && ! cmp -s ig.json ig.orig; then
             export IG_KEY="${IG_APP_SECRET:-$IG_ACCESS_TOKEN}"
             mkdir -p up && openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:IG_KEY -in ig.json -out up/token.enc
