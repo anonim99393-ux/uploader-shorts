@@ -985,9 +985,11 @@ async function loadQueue(force) {
       const title = d.youtube?.title || d.tiktok?.caption || v;
       qh.push(`<div class="card" data-v="${esc(v)}"><div class="up-v">${esc(title)}</div><div class="mute small">${esc(v)}</div>
         <div class="q-st ${st[0]}">${esc(st[1])}</div>${Object.keys(jobs).length ? `<div class="pf">${Object.keys(QPL).map(k => jobChip(k, jobs[k])).join('')}</div>` : ''}
-        ${run && failed.length ? `<div class="mute small">Ulangi lewat kartu ⚠️ di atas.</div><a class="btn" ${ext(run.html_url)}>📄 Lihat alasan gagal (log)</a>` : ''}
+        ${run && failed.length ? `${TOKEN && run.status === 'completed' ? `<div class="acts">${failed.map(k => `<button class="act" data-a="retry" data-p="${k}">🔁 Ulangi ${QPL[k]} aja</button>`).join('')}
+          ${failed.length > 1 ? `<button class="act sec" data-a="retry" data-p="${failed.join(',')}">🔁 Ulangi yang gagal</button>` : ''}</div>
+          <div class="mute small">Cuma platform yang gagal yang diupload ulang; yang udah ✅ nggak diulang.</div>` : ''}<a class="btn" ${ext(run.html_url)}>📄 Lihat alasan gagal (log)</a>` : ''}
         ${TOKEN ? `<input type="datetime-local" value="${toLocalInput(d.post_at)}">
-        <div class="acts sq"><button data-a="save">💾 Simpan jadwal</button><button class="pri" data-a="now">🚀 Upload sekarang</button>
+        <div class="acts sq"><button data-a="save">💾 Simpan jadwal</button>${failed.length ? '' : '<button class="pri" data-a="now">🚀 Upload sekarang</button>'}
           ${d.post_at && !d.started ? '<button data-a="hold">⏸ Batalkan jadwal</button>' : ''}</div>` : ''}</div>`);
     }
     $('sched').innerHTML = qh.join('') || '<div class="empty">Antrean kosong: semua video sudah terupload.</div>';
@@ -1012,6 +1014,9 @@ $('sched').onclick = async e => {
       await putPost(v, d => { d.post_at = t.toISOString().replace(/\.\d+Z$/, 'Z'); delete d.started; }, 'Jadwal ' + v);
       toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ✅'); }
     if (a === 'hold') { await putPost(v, d => { delete d.post_at; }, 'Tahan ' + v); toast('Jadwal dibatalkan, video tetap di antrean'); }
+    if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
+      if (!confirm(`Upload ulang ke ${plats} aja? Platform lain nggak diulang.`)) throw new Error('batal');
+      await runPost(v, b.dataset.p); toast(`Upload ulang ke ${plats} dimulai 🔁 hasilnya muncul di sini`, 5000); }
     if (a === 'now') { if (!confirm('Upload video ini sekarang ke YouTube, TikTok, dan Instagram?')) throw new Error('batal');
       await putPost(v, d => { d.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); }, 'Start ' + v); await runPost(v);
       toast('Upload dimulai 🚀 hasilnya muncul di sini', 5000); }
@@ -1188,7 +1193,10 @@ const EN_PHRASES = [
   ['Belum ke semua platform', 'Not on every platform yet'],
   ['video gagal ke sebagian platform', 'video failed on some platforms'],
   ['Buka tab Upload buat ulangi →', 'Open the Upload tab to retry →'],
-  ['Ulangi lewat kartu ⚠️ di atas', 'Retry with the ⚠️ card above'],
+  ['Cuma platform yang gagal yang diupload ulang; yang udah ✅ nggak diulang.', 'Only the failed platform is uploaded again; the ✅ ones are left alone.'],
+  ['Ulangi yang gagal', 'Retry the failed ones'],
+  ['Ulangi semua', 'Retry all'],
+  ['Belum ke semua platform', 'Not on every platform yet'],
   ['Lihat alasan gagal (log)', 'See why it failed (log)'],
   ['Menunggu, belum dijadwal', 'Waiting, not scheduled'],
   ['Belum selesai, nanti muncul sendiri', 'Not finished, it will show up by itself'],
@@ -1293,7 +1301,7 @@ const EN_PHRASES = [
 ];
 const EN_EXACT = {'Ide': 'Ideas', 'Udah': 'Done', 'Balikin': 'Restore', 'Tahan': 'Hold', 'Udah dibikin': 'Made', 'batal': 'cancelled',
                   'Subscriber': 'Subscribers', 'Normal': 'Normal', 'Video': 'Videos', 'Upload': 'Upload', 'Lainnya': 'Other', 'Post': 'Posts', 'Profil': 'Profile', 'Semua': 'All'};
-const EN_RX = [[/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
+const EN_RX = [[/🔁 Ulangi (YouTube|TikTok|Instagram)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
   [/(\d[\d.,]*) rb\b/g, '$1K'], [/(\d[\d.,]*) jt\b/g, '$1M'], [/(\d[\d.,]*) jam\b/g, '$1 h'], [/(\d+) hari\b/g, '$1 days'],
   [/(\d+) video\b/g, '$1 videos'], [/\bbelum$/g, 'not yet'], [/\bdalam (\d+) hari\b/g, 'in $1 days'], [/\brata-rata\b/g, 'avg'], [/\/hari\b/g, '/day'], [/\bGrafik\b/g, 'Chart']];
 const EN_SORTED = EN_PHRASES.slice().sort((a, b) => b[0].length - a[0].length);
