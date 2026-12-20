@@ -127,7 +127,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   <div class="card" id="replied"></div>
   <div class="card small mute">
     Angka diambil dari YouTube &amp; Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.
-    Tombol ⚡ butuh token GitHub yang disimpan di halaman Dashboard Upload di HP ini.
+    Tombol ⚡ butuh token GitHub sekali aja: tekan ⚡, tempel token, beres (disimpan di HP ini saja).
     <a class="btn" href="monitor.html?web=1">💻 Buka versi web</a>
     <a class="btn" href="dashboard.html">⬆️ Dashboard Upload</a>
   </div>
@@ -144,7 +144,15 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 <script>
 const REPO = 'anonim99393-ux/uploader-shorts';
 const API = `https://api.github.com/repos/${REPO}`;
-const TOKEN = localStorage.getItem('ghTok') || '';   // the same token the upload dashboard saves; optional
+let TOKEN = localStorage.getItem('ghTok') || '';   // the same token the upload dashboard saves; optional
+// ⚡ without a saved token: ask for it right here (stored only in this browser, same key as the upload dashboard)
+function askToken() {
+  if (!confirm('Tombol ⚡ butuh token GitHub (cukup sekali di HP/browser ini, disimpan di sini aja). Tempel token sekarang?')) return false;
+  const v = (prompt('Tempel token GitHub (izin Actions: Read and write):') || '').trim();
+  if (!v) return false;
+  TOKEN = v; localStorage.setItem('ghTok', v); return true;
+}
+function dropBadToken(status) { if (status === 401) { TOKEN = ''; localStorage.removeItem('ghTok'); } }
 const gh = (path, opt = {}) => fetch(API + path, {...opt, headers: {Accept: 'application/vnd.github+json',
   ...(TOKEN ? {Authorization: 'Bearer ' + TOKEN} : {}), ...(opt.headers || {})}});
 const POLL = TOKEN ? 60e3 : 180e3;   // without a token GitHub allows 60 calls an hour per visitor
@@ -317,16 +325,16 @@ async function load() {
 
 $('now').onclick = async () => {
   if (busy) return;
-  if (!TOKEN) {   // no token on this phone: just re-check for new numbers
+  if (!TOKEN && !askToken()) {   // no token on this phone: just re-check for new numbers
     busy = true; $('now').classList.add('spin'); SHA = null; await load(); $('now').classList.remove('spin'); busy = false;
-    toast('Data dicek ulang. Buat ambil angka baru saat itu juga, simpan token GitHub di Dashboard Upload di HP ini.', 5000);
+    toast('Data dicek ulang. Buat ambil angka baru saat itu juga, tekan ⚡ lagi lalu tempel token GitHub.', 5000);
     return;
   }
   busy = true; $('now').disabled = true; $('now').classList.add('spin');
   const before = SHA;
   try {
     const r = await gh('/actions/workflows/stats.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main'})});
-    if (r.status !== 204) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
+    if (r.status !== 204) { dropBadToken(r.status); throw new Error(r.status === 401 ? 'Token salah atau kedaluwarsa, sudah dihapus. Tekan ⚡ lagi buat tempel token baru.' : 'GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write'); }
     toast('Lagi ngambil angka terbaru… sekitar 30 detik', 30000);
     for (let i = 0; i < 24; i++) {
       await new Promise(ok => setTimeout(ok, 5000));
