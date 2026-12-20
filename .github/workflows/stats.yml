@@ -4,7 +4,8 @@ name: Statistik dashboard
 # one page. Read-only: it posts nothing and saves no token, except TikTok's: when its 24-hour access token ran out (no
 # upload for a day) it is refreshed here and stored again, unless an upload stored a newer one in the meantime.
 # TikTok numbers need the scopes user.info.stats + video.list (reconnect TikTok once via tiktok-callback.html).
-# When subscribers / followers go up, a Telegram message goes to the owner (turn off: repo variable SUB_NOTIFY = off).
+# When subscribers / followers go up: an app notification (turn off: repo variable SUB_NOTIFY = off).
+# Telegram only with SUB_NOTIFY = on (the numbers are in the app anyway).
 # Optional repo variable TIKTOK_HANDLE (without @) if the TikTok name cannot be read from the upload log.
 on:
   schedule:
@@ -74,7 +75,7 @@ jobs:
           mkdir -p up && openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TIKTOK_CLIENT_SECRET -in tt.json -out up/token.enc
           rm -f tt.json
           gh release upload tiktok up/token.enc --clobber -R "$GITHUB_REPOSITORY"
-      - name: Notification when followers or video views went up (app notification, else Telegram)
+      - name: Notification when followers or video views went up (app notification; Telegram only with SUB_NOTIFY = on)
         if: env.SUB_NOTIFY != 'off'
         continue-on-error: true   # a Telegram hiccup must not stop the numbers from being saved
         run: |
@@ -82,6 +83,7 @@ jobs:
           [ -s notify.txt ] && [ -n "$TELEGRAM_BOT_TOKEN" ] || exit 0
           cat notify.txt
           python3 "$GITHUB_WORKSPACE/tools/push.py" notify --title "🎉 Ada yang naik!" --body-file notify.txt --url app.html --tag ups && exit 0
+          [ "$SUB_NOTIFY" = on ] || exit 0   # owner: what the app shows does not go to Telegram
           if [ -z "$TELEGRAM_CHAT_ID" ] && gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in chat.enc -out chat.txt 2>/dev/null || rm -f chat.txt
           fi
