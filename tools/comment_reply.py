@@ -53,6 +53,8 @@ def http(url, data=None, headers=None, method=None, timeout=60):
         raw = e.read()
         try: return e.code, json.loads(raw)
         except ValueError: return e.code, {'error': {'message': raw[:300].decode(errors='replace')}}
+    except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:   # timeout, dropped connection
+        return 0, {'error': {'message': f'koneksi gagal: {e}'}}
 
 
 def err_text(body):
@@ -83,12 +85,12 @@ def write_reply(title, author, text):
         for wait in (0, 5, 15):
             time.sleep(wait)
             st, j = http(GEMINI + model + ':generateContent', body, {'x-goog-api-key': key} if key else {}, 'POST')
-            if st == 200 or (st not in (429, 500, 502, 503, 504) and st != 404):
+            if st == 200 or (st not in (0, 429, 500, 502, 503, 504) and st != 404):
                 break
-        if st == 200 or st not in (429, 500, 502, 503, 504, 404):
+        if st == 200 or st not in (0, 429, 500, 502, 503, 504, 404):
             break
-    if st in (429, 500, 502, 503, 504):
-        raise Busy(f'Gemini lagi sibuk (HTTP {st})')
+    if st in (0, 429, 500, 502, 503, 504):
+        raise Busy(f'Gemini lagi sibuk ({"timeout" if st == 0 else "HTTP " + str(st)})')
     if st != 200:
         raise Fail(f'Gemini HTTP {st}: {err_text(j)}')
     try:
