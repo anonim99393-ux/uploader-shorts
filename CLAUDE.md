@@ -11,7 +11,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 
 ## B. Produksi video
 - TTS dan STT pakai **Gemini** (host `generativelanguage.googleapis.com`, key disuntik proxy), **bukan ElevenLabs lagi**
-  (owner minta 17 Des 2026, langganan ElevenLabs mau dibatalkan). Tidak ada image/video/musik/SFX AI berbayar.
+  (owner minta 17 Des 2026; ElevenLabs sudah berhenti dipakai dan koneksinya diputus — jangan pakai tool ElevenLabs). Tidak ada image/video/musik/SFX AI berbayar.
   TTS: `python3 tools/gemini_tts.py "<teks>" out.wav --voice Puck [--style "<gaya, bahasa Inggris>"] [--model ...]`
   (banyak kalimat sekaligus: `tools/gemini_tts_batch.py`). STT: `python3 tools/gemini_stt.py out.wav` (`gemini-3.5-flash-lite`).
 - Suara: Raka = `Puck` (disetujui owner, gaya "cheerful, casual Jakarta youth"); Raka 2027 = `Orus` ("calm, relaxed, deadpan").
@@ -63,7 +63,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Upload sebelum ada catatan ini (mis. TikTok lama) tidak tercatat: cek dulu sebelum upload ulang.
    Jangan pernah mengulang upload karena "kayaknya belum jalan": cek dulu run-nya (video apa, hasilnya apa).
    Tes `post_all.sh` selalu dengan `NO_RUN=1` — tanpa itu video benar-benar terposting.
-2. Kirim file ke owner lewat SendUserFile, plus ringkasan singkat (link dari laporan, credit terpakai, catatan label AI).
+2. Kirim file ke owner lewat SendUserFile, plus ringkasan singkat (link dari laporan, model TTS Gemini yang dipakai, catatan label AI).
 3. Tambah lessons, commit, push.
 **Auto-balas komentar:** workflow `comment-reply.yml` jalan tiap jam, membalas komentar baru YouTube + Instagram
 (balasan ditulis Gemini, spam/link/kebencian di-skip, maks 20 per jam, id yang sudah dibalas dicatat di `post-log`/`replied.json`)

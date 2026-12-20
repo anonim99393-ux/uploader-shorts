@@ -13,8 +13,8 @@ they set:
    before you start. When something goes wrong, fix the cause, and at the end
    append the lesson to that file (what happened → what to do instead).
 2. **Voice and speech check use Gemini** (owner rule since 17 Dec 2026; ElevenLabs is
-   being cancelled). No paid AI image, video, music or SFX generation, ElevenLabs or
-   other. (Those cost 10–100x more; one Short made with AI video cost ~18,000
+   no longer used and its connection is removed). No paid AI image, video, music or
+   SFX generation. (Those cost 10–100x more; one Short made with AI video cost ~18,000
    credits, the voice in it 128.)
 3. **The animation comes from Lemo-Opuscar** — a library of 99 film styles made
    entirely in code (0 credits). The user picks the style.
@@ -52,34 +52,22 @@ Drive all the way to a playable file; the user wants the MP4, not a tutorial.
   style you chose and why. Only if the user names a style, use theirs.
   Ask only what you truly can't decide, in **one** message, then go.
 
-## 2. Voice — Gemini TTS (default since 2026-12-17; ElevenLabs credit ran out)
+## 2. Voice — Gemini TTS
 
 Use `python3 tools/gemini_tts.py "<line>" work/<slug>/vo/NN.wav --voice Puck [--style "<English tone>"] [--model M]`
 (Raka = Puck, Raka 2027 = Orus; a style must be English or it gets spoken, and
 `gemini-3.8-flash-tts` speaks any style aloud, so give that model `--style ""`;
-~10 requests a day per model, see CLAUDE.md for the other models),
-then check each line with `tools/gemini_stt.py` (no word timings: time captions
-from each line's measured duration). The ElevenLabs steps below apply only if
-the owner says ElevenLabs has credit again.
+~10 requests a day per model, see CLAUDE.md for the other models). Many lines at
+once: `tools/gemini_tts_batch.py`. One file per line, numbers spelled as spoken.
+Save to `work/<slug>/vo/` and measure each with ffprobe: these durations set the
+timeline for the animation and the captions.
 
+## 3. Check — Gemini STT
 
-- `creative_list_voices`; reuse the channel's narrator from lessons.md when it
-  fits (consistency builds recognition); say which voice you used.
-- One file per line, `generations_count: 1`, model `eleven_v4` (tags like
-  `[excited]`, `[whispers]` sparingly). Numbers spelled as spoken.
-- `account_get_usage` before the first call and after the last; report the
-  difference.
-- Download to `work/<slug>/vo/`, measure each with ffprobe. These durations
-  set the timeline for the animation.
-
-Tanpa STT ElevenLabs, timing subtitle diambil dari durasi tiap file Gemini.
-
-## 3. Check — Gemini STT (`tools/gemini_stt.py`); ElevenLabs STT only if the owner says so
-
-Make all TTS lines on one flow (`creative_create_flow` first), then run
-`creative_transcribe_audio` with `connect_from` the TTS node(s) on that same
-flow — no upload needed (~100–150 credits). Compare with the script; regenerate only a line that
-is actually wrong. Keep the word timings — they make captions exact.
+Run `python3 tools/gemini_stt.py <file>` on every line and compare with the
+script; regenerate only a line that is actually wrong (a near-homophone is the
+usual cause: reword it rather than retry). There are no word timings: time the
+captions from each line's measured duration.
 
 ## 4. Animation — Lemo-Opuscar
 
@@ -89,11 +77,11 @@ these settings decided by this skill so it doesn't re-ask:
 - Project folder `work/<slug>/film/`; style = the one chosen in step 1.
 - **Vertical:** pass `--size 1080x1920` to every render tool and lay pages out
   from `innerWidth × innerHeight`; 30 fps unless the style says otherwise.
-- **Voice is user-provided:** the ElevenLabs lines from step 2 are "their own
-  voice recording" (library DIRECTOR.md) — use them as they are, with the STT
-  word timings; don't install or use the library's TTS.
+- **Voice is user-provided:** the Gemini lines from step 2 are "their own
+  voice recording" (library DIRECTOR.md) — use them as they are, timed by their
+  measured durations; don't install or use the library's TTS.
 - Music and SFX: the library's own score/foley tools (local, free), or this
-  skill's `scripts/synth_audio.py`. Never ElevenLabs music/SFX.
+  skill's `scripts/synth_audio.py`. Never paid AI music/SFX.
 - Captions: big, high-contrast, in the user's language, kept clear of the
   bottom ~25% of the frame (YouTube's Shorts UI covers it) and off faces/key
   action. Use the style's caption design if it has one.
@@ -119,7 +107,7 @@ free — fix and re-render rather than ship a flaw.
 
 In the user's language, briefly:
 - path of the MP4 (send it with the file tool too), duration, size;
-- style used, voice used, **credits spent** (before/after);
+- style used, voice used (and which Gemini TTS model, since each has a daily quota);
 - anything that fell back or didn't work, specifically;
 - ready-to-paste YouTube **title**, **description** (with hashtags, #shorts
   first) and **tags** (comma-separated, no `#`), the TikTok **caption** (with
