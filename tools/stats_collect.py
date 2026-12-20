@@ -97,7 +97,7 @@ def yt_analytics(access, out):
             if 'insufficient' in raw or 'scope' in raw:
                 raise Fail('Jam tonton & dibagikan YouTube: sambungkan ulang YouTube (izin baru "lihat YouTube Analytics").')
             if 'accessnotconfigured' in raw or 'has not been used' in raw or 'disabled' in raw:
-                raise Fail('Jam tonton & dibagikan YouTube: aktifkan "YouTube Analytics API" di Google Cloud.')
+                raise Fail('Jam tonton & dibagikan YouTube: aktifkan "YouTube Analytics API" di Google Cloud. Google: ' + err_text(j)[:300])
             raise Fail(f'YouTube Analytics HTTP {st}: {err_text(j)}')
         cols = [c['name'] for c in j.get('columnHeaders', [])]
         return [dict(zip(cols, r)) for r in j.get('rows') or []]
@@ -182,7 +182,7 @@ def ig_insights(get, out):
             except Fail as e:
                 low = str(e).lower()
                 if 'permission' in low or '(#10)' in low or 'scope' in low or '(#200)' in low:
-                    out['note'] = 'Views & dibagikan Instagram: sambungkan ulang Instagram (izin baru "insights").'
+                    out['note'] = 'Views & dibagikan Instagram: sambungkan ulang Instagram (izin baru "insights"). Instagram: ' + str(e)[:300]
                     return
         if vals is None: continue
         got = True
