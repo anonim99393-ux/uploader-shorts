@@ -182,7 +182,7 @@ def ig_insights(get, out):
             except Fail as e:
                 low = str(e).lower()
                 if 'permission' in low or '(#10)' in low or 'scope' in low or '(#200)' in low:
-                    out['note'] = 'Views & dibagikan Instagram: sambungkan ulang Instagram (izin baru "insights").'
+                    out['note'] = 'Views & dibagikan Instagram: sambungkan ulang Instagram (izin baru "insights"). Instagram: ' + str(e)[:300]
                     return
         if vals is None: continue
         got = True
