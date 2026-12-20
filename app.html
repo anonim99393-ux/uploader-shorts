@@ -25,7 +25,10 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 (() => { const h = document.documentElement, g = k => localStorage.getItem('gp_' + k);
   if (g('theme') === 'light' || g('theme') === 'dark') h.dataset.theme = g('theme');
   if (g('size') === 'big') h.dataset.size = 'big';
-  if (g('lang') === 'en') h.lang = 'en'; })();
+  if (g('lang') === 'en') h.lang = 'en';
+  // 🔒 PIN lock (owner asked 20 Dec 2026): hide the app until the PIN is typed. Unlocked stays for this session only,
+  // and locks again after the app was away for 5 minutes.
+  if (g('pinh') && !(sessionStorage.getItem('gp_unl') && Date.now() - (+sessionStorage.getItem('gp_seen') || 0) < 5 * 6e4)) h.classList.add('locked'); })();
 </script>
 <style>
   :root{--bg:#f2f2f6;--card:#fff;--ink:#16161a;--mute:#5f5f66;--line:#e3e3e8;--grid:#e6e6eb;--ok:#1a7f37;--bad:#c62828;--warn:#9a6700;--accent:#ff7a00;--yt:#ec4647;--ig:#6a4ce2;--tt:#00a3a3;
@@ -186,6 +189,18 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .calm{color:#7ee09a;background:#16301f;border-radius:16px;padding:12px 14px;font-weight:700;font-size:.92rem}
   details.more{margin-top:22px} details.more>summary{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;color:var(--ink);list-style:none}
   details.rwall>summary{text-align:center;color:var(--accent);padding:12px;list-style:none}
+  /* 🔒 PIN lock screen */
+  #lock{display:none;position:fixed;inset:0;z-index:50;background:#0e0e10;color:#f4f4f6;align-items:center;justify-content:center;padding:calc(var(--top) + 20px) 20px calc(var(--bot) + 20px)}
+  html.locked #lock,html.pinset #lock{display:flex} html.locked body>*:not(#lock):not(script),html.pinset body>*:not(#lock):not(script){visibility:hidden}
+  .lk-in{width:100%;max-width:340px;text-align:center}
+  .lk-ic{width:72px;height:72px;border-radius:20px} .lk-t{font-size:1.4rem;font-weight:800;margin-top:10px} .lk-s{color:#b0b0b8;margin-top:4px;min-height:1.5em}
+  .lk-s.bad{color:#ff6b6b} .lk-dots{display:flex;justify-content:center;gap:16px;margin:22px 0 26px}
+  .lk-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #ff9a3c} .lk-dots i.on{background:#ff9a3c}
+  .lk-dots.shake{animation:shake .35s} @keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+  .lk-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;justify-items:center}
+  .lk-pad button{width:74px;height:74px;border-radius:50%;border:0;background:#1f1f24;color:#f4f4f6;font:inherit;font-size:1.7rem;font-weight:700}
+  .lk-pad button:active{background:#ff9a3c;color:#fff} .lk-pad button.x{background:none;font-size:1.3rem} .lk-pad button:disabled{opacity:.35}
+  .lk-low{display:flex;justify-content:space-between;margin-top:22px} .lk-low button{background:none;border:0;color:#ff9a3c;font:inherit;font-weight:700;padding:10px}
   .toast{position:fixed;left:16px;right:16px;bottom:calc(var(--nav) + var(--bot) + 14px);z-index:6;background:var(--ink);color:var(--card);padding:14px 16px;border-radius:14px;font-size:.95rem;display:none}
 </style>
 </head>
@@ -265,6 +280,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   <div class="card"><div class="setl">🎯 Target video per hari</div><div class="seth">Dipakai kartu "Hari ini".</div>
     <div class="opt" id="o-target"><button data-v="5">5</button><button data-v="8">8</button><button data-v="10">10</button><button data-v="15">15</button></div></div>
   <div class="card" id="pushset"></div>
+  <div class="card" id="pinset2"></div>
   <div class="card" id="tokset"></div>
   <div class="card small mute" id="appinfo"></div>
 </section>
@@ -277,6 +293,13 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   <button data-s="komen"><span class="i">💬</span>Komentar</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div id="lock"><div class="lk-in">
+  <img class="lk-ic" src="assets/monitor-192.png" alt="">
+  <div class="lk-t">Pantau GP</div><div class="lk-s" id="lkmsg">Masukin PIN</div>
+  <div class="lk-dots" id="lkdots"></div>
+  <div class="lk-pad" id="lkpad"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button><span></span><button data-n="0">0</button><button class="x" data-n="del" aria-label="Hapus">⌫</button></div>
+  <div class="lk-low"><button id="lkforgot">Lupa PIN?</button><button id="lkcancel">Batal</button></div>
+</div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igg" cx="30%" cy="107%" r="150%">
   <stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs></svg>
 
@@ -1166,9 +1189,85 @@ function renderSettings() {
     <div class="acts"><button class="act sec" id="tokchg">${TOKEN ? '✏️ Ganti token' : '➕ Simpan token'}</button>${TOKEN ? '<button class="act bad" id="tokdel">🗑 Hapus token</button>' : ''}</div>`;
   $('tokchg').onclick = () => { const v = (prompt('Tempel token GitHub (izin Actions: Read and write):') || '').trim(); if (v) { localStorage.setItem('ghTok', v); location.reload(); } };
   if ($('tokdel')) $('tokdel').onclick = () => { if (confirm('Hapus token GitHub dari HP ini?')) { localStorage.removeItem('ghTok'); location.reload(); } };
+  renderPinSet();
   $('appinfo').innerHTML = `Pengaturan ini cuma disimpan di HP/browser ini.
     <a class="btn" href="monitor.html?web=1">💻 Buka versi web</a><a class="btn" href="dashboard.html">⬆️ Dashboard Upload</a>`;
 }
+// ---- 🔒 PIN lock: 4 digits, kept on this phone only as a salted SHA-256 hash. It hides the app's screen; the data itself
+// still lives in the repo, so this is a lock for the phone, not an account login. Forgot PIN = reset this phone's app
+// (PIN + GitHub token + settings): the accounts and the uploads are not touched.
+const PINLEN = 4;
+let PIN = {mode: 'unlock', typed: '', first: '', then: null};
+async function pinHash(pin, salt) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function pinMsg(t, bad) { $('lkmsg').textContent = t; $('lkmsg').classList.toggle('bad', !!bad); }
+function pinDots() { $('lkdots').innerHTML = Array.from({length: PINLEN}, (_, i) => `<i class="${i < PIN.typed.length ? 'on' : ''}"></i>`).join(''); }
+function pinWait() {   // after 5 wrong PINs: wait 30 s, doubling each time (max 10 min)
+  const until = +localStorage.getItem('gp_pinu') || 0, left = Math.ceil((until - Date.now()) / 1e3);
+  $('lkpad').querySelectorAll('button').forEach(b => b.disabled = left > 0);
+  if (left > 0) { pinMsg(`Kebanyakan salah. Coba lagi ${left} detik`, true); setTimeout(pinWait, 1000); return true; }
+  return false;
+}
+function pinOpen(mode, then) {   // mode: unlock | new | old (check the current PIN before changing / turning it off)
+  PIN = {mode, typed: '', first: '', then};
+  document.documentElement.classList.toggle('pinset', mode !== 'unlock');
+  $('lkcancel').style.visibility = mode === 'unlock' ? 'hidden' : 'visible';
+  $('lkforgot').style.visibility = mode === 'new' ? 'hidden' : 'visible';
+  pinMsg(mode === 'new' ? `Bikin PIN baru (${PINLEN} angka)` : mode === 'old' ? 'Masukin PIN yang sekarang' : 'Masukin PIN');
+  pinDots(); if (mode !== 'new') pinWait();
+}
+function pinClose() { document.documentElement.classList.remove('locked', 'pinset'); }
+function pinUnlocked() { sessionStorage.setItem('gp_unl', '1'); sessionStorage.setItem('gp_seen', Date.now()); localStorage.removeItem('gp_pinf'); localStorage.removeItem('gp_pinu'); }
+async function pinDone() {
+  const t = PIN.typed; PIN.typed = '';
+  if (PIN.mode === 'new') {
+    if (!PIN.first) { PIN.first = t; pinMsg('Ketik sekali lagi buat ngecek'); pinDots(); return; }
+    if (t !== PIN.first) { PIN.first = ''; pinMsg('PIN nggak sama. Ulangi bikin PIN baru', true); $('lkdots').classList.add('shake'); setTimeout(() => $('lkdots').classList.remove('shake'), 400); pinDots(); return; }
+    const salt = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('gp_pins', salt); localStorage.setItem('gp_pinh', await pinHash(t, salt));
+    pinUnlocked(); pinClose(); toast('🔒 PIN disimpan. App bakal minta PIN tiap dibuka.'); renderPinSet(); return;
+  }
+  if (await pinHash(t, localStorage.getItem('gp_pins') || '') === localStorage.getItem('gp_pinh')) {
+    pinUnlocked(); const then = PIN.then; pinClose(); if (then) then(); return;
+  }
+  const f = (+localStorage.getItem('gp_pinf') || 0) + 1; localStorage.setItem('gp_pinf', f);
+  if (f >= 5) localStorage.setItem('gp_pinu', Date.now() + Math.min(600e3, 30e3 * 2 ** (f - 5)));
+  $('lkdots').classList.add('shake'); setTimeout(() => $('lkdots').classList.remove('shake'), 400);
+  pinDots(); if (!pinWait()) pinMsg(`PIN salah (${f}x). Coba lagi`, true);
+}
+$('lkpad').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.n === 'del') PIN.typed = PIN.typed.slice(0, -1);
+  else if (PIN.typed.length < PINLEN) PIN.typed += b.dataset.n;
+  pinDots(); if (PIN.typed.length === PINLEN) setTimeout(pinDone, 120);
+};
+$('lkcancel').onclick = () => { pinClose(); };
+$('lkforgot').onclick = () => {
+  if (!confirm('Lupa PIN? App di HP ini bakal di-reset: PIN, token GitHub dan pengaturan dihapus dari HP ini. Akun YouTube/TikTok/IG dan upload aman. Lanjut?')) return;
+  Object.keys(localStorage).filter(k => k.startsWith('gp_') || k === 'ghTok').forEach(k => localStorage.removeItem(k));
+  sessionStorage.clear(); location.reload();
+};
+function renderPinSet() {
+  const on = !!localStorage.getItem('gp_pinh');
+  $('pinset2').innerHTML = `<div class="setl">🔒 Kunci PIN</div>
+    <div class="seth">${on ? '✅ Nyala. App minta PIN tiap dibuka lagi atau ditinggal 5 menit.' : 'Mati. Nyalakan biar app cuma bisa dibuka pakai PIN 4 angka.'}</div>
+    <div class="acts">${on ? '<button class="act sec" id="pinlock">🔒 Kunci sekarang</button><button class="act sec" id="pinchg">✏️ Ganti PIN</button><button class="act bad" id="pinoff">Matikan PIN</button>'
+      : '<button class="act" id="pinon">🔒 Nyalakan PIN</button>'}</div>`;
+  if (!on) { $('pinon').onclick = () => pinOpen('new'); return; }
+  $('pinlock').onclick = () => { sessionStorage.removeItem('gp_unl'); document.documentElement.classList.add('locked'); pinOpen('unlock'); };
+  $('pinchg').onclick = () => pinOpen('old', () => pinOpen('new'));
+  $('pinoff').onclick = () => pinOpen('old', () => { ['gp_pinh', 'gp_pins'].forEach(k => localStorage.removeItem(k)); toast('PIN dimatikan'); renderPinSet(); });
+}
+if (document.documentElement.classList.contains('locked')) pinOpen('unlock');
+// remember when the app was last on screen: away for 5 minutes = locked again
+document.addEventListener('visibilitychange', () => {
+  if (!localStorage.getItem('gp_pinh')) return;
+  if (document.hidden) { if (sessionStorage.getItem('gp_unl')) sessionStorage.setItem('gp_seen', Date.now()); return; }
+  if (Date.now() - (+sessionStorage.getItem('gp_seen') || 0) >= 5 * 6e4 && !document.documentElement.classList.contains('locked')) {
+    sessionStorage.removeItem('gp_unl'); document.documentElement.classList.add('locked'); pinOpen('unlock'); }
+});
 $('gear').onclick = () => { location.hash = location.hash === '#set' ? 'home' : 'set'; };
 
 // ---- 🌐 English: the app is written in Indonesian; in English mode each piece of app text is swapped on screen.
@@ -1364,6 +1463,13 @@ const EN_PHRASES = [
   ['Selesai', 'Done'],
   ['sukses', 'success'],
   ['ada yang gagal', 'something failed'],
+  ['Kunci PIN', 'PIN lock'], ['Masukin PIN yang sekarang', 'Enter your current PIN'], ['Masukin PIN', 'Enter PIN'], ['Bikin PIN baru', 'Create a new PIN'],
+  ['Ketik sekali lagi buat ngecek', 'Type it once more to confirm'], ['PIN nggak sama. Ulangi bikin PIN baru', 'PINs do not match. Create it again'],
+  ['Kebanyakan salah.', 'Too many wrong tries.'], ['PIN salah', 'Wrong PIN'], ['Coba lagi', 'Try again'], ['(4 angka)', '(4 digits)'],
+  ['Lupa PIN?', 'Forgot PIN?'], ['Nyalakan PIN', 'Turn on PIN'], ['Kunci sekarang', 'Lock now'], ['Ganti PIN', 'Change PIN'], ['Matikan PIN', 'Turn off PIN'],
+  ['✅ Nyala. App minta PIN tiap dibuka lagi atau ditinggal 5 menit.', '✅ On. The app asks for the PIN when reopened or after 5 minutes away.'],
+  ['Mati. Nyalakan biar app cuma bisa dibuka pakai PIN 4 angka.', 'Off. Turn it on so the app only opens with a 4-digit PIN.'],
+  ['🔒 PIN disimpan. App bakal minta PIN tiap dibuka.', '🔒 PIN saved. The app will ask for it each time it opens.'], ['PIN dimatikan', 'PIN turned off'],
   ['PERLU AKSI', 'NEEDS ACTION'], ['TERJADWAL', 'SCHEDULED'], ['CAPTION TIKTOK', 'TIKTOK CAPTION'], ['Salin caption TikTok', 'Copy TikTok caption'], ['Udah disalin', 'Copied'],
   ['Disalin 👍 Tempel di caption TikTok, lalu posting.', 'Copied 👍 Paste it as the TikTok caption, then post.'], ['SELESAI HARI INI', 'DONE TODAY'],
   ['Aman, nggak ada upload yang gagal.', 'All good, no failed uploads.'], ['Belum ada yang selesai hari ini.', 'Nothing finished today yet.'],
@@ -1385,7 +1491,7 @@ const EN_PHRASES = [
 ];
 const EN_EXACT = {'Ide': 'Ideas', 'Udah': 'Done', 'Balikin': 'Restore', 'Tahan': 'Hold', 'Udah dibikin': 'Made', 'batal': 'cancelled',
                   'Subscriber': 'Subscribers', 'Normal': 'Normal', 'Video': 'Videos', 'Upload': 'Upload', 'Lainnya': 'Other', 'Post': 'Posts', 'Profil': 'Profile', 'Semua': 'All'};
-const EN_RX = [[/🔁 Ulangi (YouTube|TikTok|Instagram)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
+const EN_RX = [[/Try again (\d+) detik/g, 'Try again in $1 s'], [/🔁 Ulangi (YouTube|TikTok|Instagram)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
   [/(\d[\d.,]*) rb\b/g, '$1K'], [/(\d[\d.,]*) jt\b/g, '$1M'], [/(\d[\d.,]*) jam\b/g, '$1 h'], [/(\d+) hari\b/g, '$1 days'],
   [/(\d+) video\b/g, '$1 videos'], [/\bbelum$/g, 'not yet'], [/\bdalam (\d+) hari\b/g, 'in $1 days'], [/\brata-rata\b/g, 'avg'], [/\/hari\b/g, '/day'], [/\bGrafik\b/g, 'Chart']];
 const EN_SORTED = EN_PHRASES.slice().sort((a, b) => b[0].length - a[0].length);
