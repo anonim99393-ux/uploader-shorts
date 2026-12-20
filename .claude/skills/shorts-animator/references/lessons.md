@@ -364,3 +364,20 @@ under the right heading, and commit it.
 - Ending: four icon signs (thumb, bubble, share arrow, bell) striking in sequence on the spoken words, each on its own board, read clearly.
 - Mix: compressor → +6.6 dB → alimiter at 0.7 with a 192 kHz pass gave −13.7 LUFS, TP −2.9. One alimiter at 48 kHz still left TP +0.6.
 - Auto-upload test passed: `post_all.sh` → YouTube public, Instagram Reel, TikTok as an inbox draft (app not audited), Telegram report, logged in `post-log`.
+## Kenapa Kucing Suka Menggeram (Crayon Picture Book, Des 2026)
+- Gaya: crayon-book (kucing abu "Mochi" + lengan hoodie oranye Raka). Engine gl.js/crayon.js/rig.js dari demo: cukup ganti `W,H` jadi 1080x1920 di gl.js & crayon.js, CAM = identitas (540,960,1).
+- Font demo cuma OFL txt — ttf harus diunduh sendiri dari raw.githubusercontent.com/google/fonts (Patrick Hand, Gaegu Bold).
+- Render software WebGL: 84 dtk ≈ 10 menit (3 worker). Jalankan render di background, kerjakan mix sambil nunggu.
+- Tekstur kertas + boil 12 fps bikin file gede: CRF 25 = 88 MB. **CRF 31 = 40 MB** dan masih tajam. master.sh sekarang baca `CRF=` env.
+- `ukulele` butuh paket freepats (416 MB), sampler auto-download — makan waktu & disk.
+- Headline frame pertama: kasih t0 = -1 supaya sudah utuh di frame 0 (hook).
+- Kredit TTS 12 baris ≈ 538.
+
+## Kenapa Kucing Kedip Pelan (Risograph, 62.5 s, 24 fps, Des 2026)
+- Gaya risograph: draw.js + riso.js dari demo, cukup ganti W,H = 1080x1920. Canvas 2D + satu shader → render 62 dtk ≈ 6,5 menit (lebih cepat dari crayon-book).
+- Warna = densitas plate [biru, kuning, pink]: kucing biru muda tint, hoodie Raka oranye = kuning+pink. Judul "double-hit": biru + pink offset via over().
+- Font Bricolage Grotesque & Jost diunduh dari google/fonts (file variabel, nama file ada [ ] → URL-encode %5B %5D).
+- Label di y ≥ ~1290 ketiban strip subtitle (lagi-lagi!): taruh semua teks adegan di y < 1230 dari awal.
+- Halftone riso enak di-encode: CRF 28 = 43 MB untuk 62 dtk.
+- Riset kedip pelan: Humphrey dkk. 2020, Scientific Reports 10:16503 (Sussex & Portsmouth).
+- Kredit TTS 10 baris ≈ 399.
