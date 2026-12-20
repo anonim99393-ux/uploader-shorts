@@ -190,7 +190,10 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .cv .t{font-weight:800;font-size:1rem;line-height:1.25;text-shadow:0 1px 4px rgba(0,0,0,.5);word-break:break-word}
   .sc .bd{padding:12px} .sc .bd input{margin-top:0} .sc .sq{margin-top:8px} .sc .sq{flex-wrap:nowrap;gap:6px} .sc .sq button{min-width:0;flex:1 1 0;min-height:46px;padding:0 4px;font-size:.82rem;white-space:nowrap}
   .sc .tiles{margin:0 0 10px}
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .chip{flex:none;width:auto;border:1px solid var(--line);background:none;color:var(--ink);border-radius:99px;padding:6px 10px;font:inherit;font-size:.78rem;font-weight:700;min-height:36px}
+  .mu summary{font-weight:800;font-size:1.05rem;padding:2px 0;color:var(--ink)} .mul{display:block;font-weight:700;font-size:.9rem;margin:14px 2px 6px}
+  .mu input[type=text],.mu textarea,.mu select,.mu input[type=file]{width:100%;min-height:46px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.95rem}
+  .muplat{display:flex;gap:14px;flex-wrap:wrap;font-weight:700} .muplat input{width:20px;height:20px;vertical-align:-4px;accent-color:var(--accent)}
+  .sc .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .chip{flex:none;width:auto;border:1px solid var(--line);background:none;color:var(--ink);border-radius:99px;padding:6px 10px;font:inherit;font-size:.78rem;font-weight:700;min-height:36px}
   .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .rowl{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:12px}
   .rw{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)} .rw:last-child{border-bottom:0}
@@ -245,6 +248,25 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 
 <section id="s-upload">
   <div id="tokbox"></div>
+  <details class="card mu" id="manual"><summary>➕ Upload manual <span class="mute small">video dari HP / laptop</span></summary>
+    <label class="mul">🎬 File video (.mp4, maks 95 MB)</label><input type="file" id="mu-file" accept="video/mp4,.mp4">
+    <div class="mute small" id="mu-info"></div>
+    <label class="mul">Kirim ke</label>
+    <div class="muplat"><label><input type="checkbox" id="mu-yt" checked> YouTube</label><label><input type="checkbox" id="mu-tt" checked> TikTok</label><label><input type="checkbox" id="mu-ig" checked> Instagram</label></div>
+    <div id="mu-ytbox"><label class="mul">Judul YouTube <span class="mute small">(#shorts ditambah otomatis kalau ≤ 3 menit)</span></label><input type="text" id="mu-title" maxlength="91">
+    <label class="mul">Deskripsi YouTube</label><textarea id="mu-desc" rows="4"></textarea>
+    <label class="mul">Tags <span class="mute small">(pisah koma)</span></label><input type="text" id="mu-tags"></div>
+    <div id="mu-ttbox"><label class="mul">Caption TikTok</label><textarea id="mu-tt-cap" rows="3" maxlength="2200"></textarea></div>
+    <div id="mu-igbox"><label class="mul">Caption Instagram <span class="mute small">(kosong = sama dengan TikTok)</span></label><textarea id="mu-ig-cap" rows="3" maxlength="2200"></textarea></div>
+    <label class="mul">Format</label><select id="mu-format"></select>
+    <label class="mul">Kapan diupload</label>
+    <div class="opt" id="mu-when"><button data-w="peak" class="on">🔥 Jam rame</button><button data-w="pick">🕓 Pilih jam</button><button data-w="now">🚀 Sekarang</button></div>
+    <input type="datetime-local" id="mu-at" style="display:none">
+    <div class="mute small" id="mu-whenhint" style="margin-top:6px"></div>
+    <button class="bigb" id="mu-go" style="background:var(--accent)">⬆️ Kirim ke antrean</button>
+    <progress id="mu-prog" max="100" value="0" style="display:none;width:100%;margin-top:10px"></progress>
+    <div class="small" id="mu-msg" style="margin-top:6px"></div>
+  </details>
   <h3 class="bh">🔴 PERLU AKSI <i id="n-act">0</i></h3>
   <div id="queue"></div><div id="actq"></div><div id="act0"></div>
   <h3 class="bh">⏰ TERJADWAL <i id="n-sch">…</i></h3>
@@ -1066,8 +1088,26 @@ async function putPost(video, edit, msg) {
   const f = await cur.json(), d = JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, '')))));
   edit(d);
   const r = await gh(path, {method: 'PUT', body: JSON.stringify({message: msg, content: b64(JSON.stringify(d, null, 1)), sha: f.sha, branch: 'post-queue'})});
-  if (!r.ok) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Contents: Read and write');
+  if (!r.ok) throw Object.assign(new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Contents: Read and write'), {code: r.status});
 }
+// Change queued videos: straight on the post-queue branch when the token may write files (Contents), else through the
+// queue-edit.yml workflow, which needs only the Actions permission (owner's token had no Contents, 21 Dec 2026).
+// edits: [{video, post_at: ISO | null}] or [{video, start: true}]. Returns 'wf' when it went through the workflow.
+let QVIA_WF = localStorage.getItem('gp_qwf') === '1';
+async function queueEdit(edits) {
+  if (!QVIA_WF) try {
+    for (const e of edits) {
+      await putPost(e.video, d => { if (d.started) throw new Error('video ini sudah mulai diupload');
+        if (e.start) d.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); else if (e.post_at) d.post_at = e.post_at; else delete d.post_at; },
+        (e.start ? 'Start ' : 'Jadwal ') + e.video);
+      if (e.start) await runPost(e.video);
+    }
+    return 'direct';
+  } catch (err) { if (err.code !== 403 && err.code !== 404) throw err; QVIA_WF = true; localStorage.setItem('gp_qwf', '1'); }
+  await dispatch('queue-edit.yml', {edits: JSON.stringify(edits)});
+  return 'wf';
+}
+const viaWf = how => how === 'wf' ? ' · berubah ±1 menit lagi' : '';
 async function runPost(video, platforms = 'all') {
   const r = await gh('/actions/workflows/post-all.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main', inputs: {video, platforms}})});
   if (r.status !== 204) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
@@ -1156,21 +1196,134 @@ $('sched').onclick = $('actq').onclick = async e => {
     card.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); card.querySelector('[data-a=save]').classList.add('pri');
     toast('Jam dipilih, tekan 💾 Simpan'); return; }
   card.querySelectorAll('button').forEach(x => x.disabled = true);
+  let wait = false;
   try {
     if (a === 'save') { const val = card.querySelector('input').value; if (!val) throw new Error('isi tanggal & jam dulu');
       const t = new Date(val); if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat');
-      await putPost(v, d => { if (d.started) throw new Error('video ini sudah mulai diupload'); d.post_at = t.toISOString().replace(/\.\d+Z$/, 'Z'); }, 'Jadwal ' + v);
+      const how = await queueEdit([{video: v, post_at: t.toISOString().replace(/\.\d+Z$/, 'Z')}]); wait = how === 'wf';
       QEDIT = 0; card.querySelector('.when').textContent = '⏰ ' + when(t.toISOString());
-      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ✅'); }
-    if (a === 'hold') { await putPost(v, d => { delete d.post_at; }, 'Tahan ' + v); toast('Jadwal dibatalkan, video tetap di antrean'); }
+      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ✅' + viaWf(how), 5000); }
+    if (a === 'hold') { const how = await queueEdit([{video: v, post_at: null}]); wait = how === 'wf';
+      toast('Jadwal dibatalkan, video tetap di antrean' + viaWf(how), 5000); }
     if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
       if (!confirm(`Upload ulang ke ${plats} aja? Platform lain nggak diulang.`)) throw new Error('batal');
       await runPost(v, b.dataset.p); toast(`Upload ulang ke ${plats} dimulai 🔁 hasilnya muncul di sini`, 5000); }
     if (a === 'now') { if (!confirm('Upload video ini sekarang ke YouTube, TikTok, dan Instagram?')) throw new Error('batal');
-      await putPost(v, d => { d.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); }, 'Start ' + v); await runPost(v);
-      toast('Upload dimulai 🚀 hasilnya muncul di sini', 5000); }
-    setTimeout(() => loadQueue(true), 2500);
+      const how = await queueEdit([{video: v, start: true}]); wait = how === 'wf';
+      toast('Upload dimulai 🚀 hasilnya muncul di sini' + viaWf(how), 5000); }
+    setTimeout(() => loadQueue(true), wait ? 45e3 : 2500);
   } catch (err) { if (err.message !== 'batal') toast(err.message, 6000); card.querySelectorAll('button').forEach(x => x.disabled = false); }
+};
+
+// ---- ➕ Upload manual (owner asked 21 Dec 2026): a video from the phone / laptop goes to the same queue as Claude's
+// videos (queue/<name> + queue/<name>.post.json on post-queue), then post-all.yml uploads it now or at its time.
+// Writing files needs the token's Contents permission (Read and write): a file cannot go through a workflow input.
+const MU_FORMATS = ['Skit Raka', 'Mitos vs fakta', 'Tebak-tebakan', 'Dialog Raka vs Raka 2027', 'Eksperimen "kalau X…"', 'Countdown "N hal…"',
+  'Gimana X dibangun?', 'Kenapa…? (penjelasan)', 'Proses pembuatan', 'Tips & trik', 'Lainnya'];
+let MU_WHEN = 'peak';
+$('mu-format').innerHTML = MU_FORMATS.map(f => `<option>${esc(f)}</option>`).join('');
+const muPeak = () => { const t = peakHours().hours.map(h => peakAt(h, [...QTAKEN, ...QITEMS.filter(x => x.at).map(x => +new Date(x.at))])).filter(Boolean).sort((a, b) => a - b)[0];
+  return t ? new Date(t).toISOString().replace(/\.\d+Z$/, 'Z') : null; };
+function muHint() {
+  $('mu-at').style.display = MU_WHEN === 'pick' ? '' : 'none';
+  const p = MU_WHEN === 'peak' && muPeak();
+  $('mu-whenhint').textContent = MU_WHEN === 'peak' ? (p ? 'Jam rame berikutnya yang kosong: ' + when(p) + ' WIB' : '')
+    : MU_WHEN === 'now' ? 'Langsung diupload begitu file selesai terkirim.' : 'Jam bisa diubah lagi nanti di kartu antrean.';
+  ['yt', 'tt', 'ig'].forEach(k => $('mu-' + k + 'box').style.display = $('mu-' + k).checked ? '' : 'none');
+}
+$('mu-when').onclick = e => { const b = e.target.closest('button'); if (!b) return; MU_WHEN = b.dataset.w;
+  $('mu-when').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  if (MU_WHEN === 'pick' && !$('mu-at').value) $('mu-at').value = toLocalInput(muPeak()); muHint(); };
+['mu-yt', 'mu-tt', 'mu-ig'].forEach(id => $(id).onchange = muHint);
+$('manual').addEventListener('toggle', () => { if (!$('manual').open) return; muHint();
+  if (!TOKEN) $('mu-msg').textContent = 'Simpan token GitHub dulu (di atas) buat upload manual.'; });
+$('mu-file').onchange = () => { const f = $('mu-file').files[0]; $('mu-info').textContent = '';
+  if (!f) return;
+  const v = document.createElement('video'); v.preload = 'metadata'; v.src = URL.createObjectURL(f);
+  v.onloadedmetadata = () => { URL.revokeObjectURL(v.src);
+    $('mu-info').textContent = `${(f.size / 1e6).toFixed(1)} MB · ${Math.round(v.duration)} detik · ${v.videoWidth}×${v.videoHeight}`
+      + (v.duration > 180 ? ' · lebih dari 3 menit: di YouTube jadi video biasa, bukan Shorts' : '')
+      + (v.videoWidth > v.videoHeight ? ' · ⚠️ video mendatar, Shorts/TikTok paling bagus vertikal' : ''); };
+  if (!$('mu-title').value) $('mu-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 91);
+};
+const fileB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]);
+  r.onerror = () => no(new Error('file nggak kebaca')); r.readAsDataURL(f); });
+// git's id of a file ("blob <size>\0" + bytes, SHA-1): the anti-double log (posted.json) knows videos by it
+async function gitBlobId(f) {
+  const b = new Uint8Array(await f.arrayBuffer()), h = new TextEncoder().encode(`blob ${b.length}\0`), all = new Uint8Array(h.length + b.length);
+  all.set(h); all.set(b, h.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', all))].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function postBlobXhr(data, onp) { return new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open('POST', API + '/git/blobs');
+  x.setRequestHeader('Accept', 'application/vnd.github+json'); x.setRequestHeader('Authorization', 'Bearer ' + TOKEN);
+  x.upload.onprogress = e => e.lengthComputable && onp(e.loaded / e.total);
+  x.onload = () => x.status === 201 ? ok(JSON.parse(x.responseText).sha) : no(Object.assign(new Error('GitHub menolak file (HTTP ' + x.status + ')'), {code: x.status}));
+  x.onerror = () => no(new Error('koneksi putus waktu kirim file, coba lagi')); x.send(JSON.stringify({content: data, encoding: 'base64'})); }); }
+const ghJson = async (path, body) => { const r = await gh(path, body ? {method: 'POST', body: JSON.stringify(body)} : {});
+  if (!r.ok) throw Object.assign(new Error('GitHub menolak (HTTP ' + r.status + ')'), {code: r.status}); return r.json(); };
+$('mu-go').onclick = async () => {
+  const msg = t => $('mu-msg').textContent = t, prog = $('mu-prog'), f = $('mu-file').files[0];
+  if (!TOKEN) return msg('Simpan token GitHub dulu (di atas) buat upload manual.');
+  const on = {youtube: $('mu-yt').checked, tiktok: $('mu-tt').checked, instagram: $('mu-ig').checked};
+  try {
+    if (!f) throw new Error('pilih file videonya dulu');
+    if (!/\.mp4$/i.test(f.name) && f.type !== 'video/mp4') throw new Error('file harus .mp4');
+    if (f.size > 95e6) throw new Error('file lebih dari 95 MB, kecilin dulu (GitHub maks ~95 MB)');
+    if (!on.youtube && !on.tiktok && !on.instagram) throw new Error('pilih minimal satu platform');
+    const title = $('mu-title').value.trim(), desc = $('mu-desc').value.trim(), tt = $('mu-tt-cap').value.trim(), ig = $('mu-ig-cap').value.trim() || tt;
+    if (on.youtube && !title) throw new Error('judul YouTube masih kosong');
+    if (on.youtube && /[<>]/.test(title + desc)) throw new Error('judul/deskripsi YouTube nggak boleh pakai tanda < atau >');
+    if (on.tiktok && !tt) throw new Error('caption TikTok masih kosong');
+    if (on.instagram && !ig) throw new Error('caption Instagram masih kosong');
+    let at = null;
+    if (MU_WHEN === 'peak') { at = muPeak(); if (!at) throw new Error('nggak nemu jam rame yang kosong, pilih jam sendiri'); }
+    if (MU_WHEN === 'pick') { const t = new Date($('mu-at').value); if (!$('mu-at').value || isNaN(t)) throw new Error('isi tanggal & jam dulu');
+      if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat'); at = t.toISOString().replace(/\.\d+Z$/, 'Z'); }
+    const slug = (title || f.name.replace(/\.[^.]+$/, '')).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'video';
+    const name = `${slug}-${new Date(Date.now() + 7 * 36e5).toISOString().slice(5, 16).replace(/[-T:]/g, '')}.mp4`;
+    $('mu-go').disabled = true; prog.style.display = ''; prog.value = 2;
+    msg('Ngecek anti-dobel…');
+    const blobId = await gitBlobId(f);
+    let log = [];
+    try { log = await (await fetch(`https://raw.githubusercontent.com/${REPO}/post-log/posted.json?t=${Date.now()}`, {cache: 'no-store'})).json(); } catch {}
+    const dup = PLATS.filter(k => on[k] && Array.isArray(log) && log.some(e => e.platform === k && e.blob === blobId));
+    if (dup.length && !confirm(`Video yang sama persis udah pernah diupload ke ${dup.map(k => QPL[k]).join(', ')}. Platform itu bakal dilewati (anti-dobel). Lanjut?`)) throw new Error('batal');
+    const post = {format: $('mu-format').value};
+    if (on.youtube) post.youtube = {title, description: desc, tags: $('mu-tags').value.split(',').map(x => x.trim()).filter(Boolean), privacy: 'public'};
+    if (on.tiktok) post.tiktok = {caption: tt};
+    if (on.instagram) post.instagram = {caption: ig};
+    if (at) post.post_at = at;
+    if (MU_WHEN === 'now') post.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    msg('Nyiapin file…'); const data = await fileB64(f);
+    msg('Ngirim video ke GitHub… jangan tutup app');
+    const vsha = await postBlobXhr(data, x => { prog.value = 5 + x * 85; });
+    const jsha = (await ghJson('/git/blobs', {content: b64(JSON.stringify(post, null, 1)), encoding: 'base64'})).sha;
+    prog.value = 92; msg('Masukin ke antrean…');
+    for (let i = 0; ; i++) {   // the scheduler may commit to post-queue at the same moment: try again on top of it
+      const ref = await gh('/git/ref/heads/post-queue'), parent = ref.ok ? (await ref.json()).object.sha : null;
+      const base = parent ? (await ghJson(`/git/commits/${parent}`)).tree.sha : null;
+      const tree = await ghJson('/git/trees', {...(base ? {base_tree: base} : {}), tree: [
+        {path: 'queue/' + name, mode: '100644', type: 'blob', sha: vsha}, {path: `queue/${name}.post.json`, mode: '100644', type: 'blob', sha: jsha}]});
+      const c = await ghJson('/git/commits', {message: 'Queue ' + name + ' (upload manual dari app)', tree: tree.sha, parents: parent ? [parent] : []});
+      const r = parent ? await gh('/git/refs/heads/post-queue', {method: 'PATCH', body: JSON.stringify({sha: c.sha})})
+        : await gh('/git/refs', {method: 'POST', body: JSON.stringify({ref: 'refs/heads/post-queue', sha: c.sha})});
+      if (r.ok) break;
+      if (i >= 2 || r.status !== 422) throw Object.assign(new Error('GitHub menolak (HTTP ' + r.status + ')'), {code: r.status});
+    }
+    prog.value = 97;
+    if (MU_WHEN === 'now') await runPost(name);
+    prog.value = 100;
+    toast(MU_WHEN === 'now' ? 'Upload dimulai 🚀 hasilnya muncul di tab Upload' : 'Masuk antrean ✅ diupload ' + when(at) + ' WIB', 6000);
+    msg('✅ ' + (MU_WHEN === 'now' ? 'Lagi diupload ke ' : 'Dijadwal ' + when(at) + ' WIB ke ') + PLATS.filter(k => on[k]).map(k => QPL[k]).join(', ') + '.');
+    ['mu-file', 'mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap'].forEach(id => $(id).value = ''); $('mu-info').textContent = '';
+    setTimeout(() => loadQueue(true), 2500);
+  } catch (e) {
+    if (e.message === 'batal') msg('');
+    else msg('❌ ' + (e.code === 403 || e.code === 404
+      ? 'Token GitHub di sini belum boleh nambah file. Upload manual butuh izin Contents: Read and write di token GitHub.'
+      : e.message));
+  }
+  $('mu-go').disabled = false; setTimeout(() => prog.style.display = 'none', 1500);
 };
 
 ['focusin', 'input', 'change'].forEach(ev => $('sched').addEventListener(ev, e => { if (e.target.matches('input')) QEDIT = Date.now(); }));
@@ -1183,10 +1336,11 @@ $('peakbar').onclick = async e => {
   }
   if (!plan.length || !confirm('Jadwal baru (jam rame penonton):\n\n' + plan.map(([v, t]) => '• ' + when(t) + ' — ' + nice(v)).join('\n') + '\n\nSimpan?')) return;
   e.target.disabled = true;
-  try { for (const [v, t] of plan) await putPost(v, d => { if (!d.started) d.post_at = t; }, 'Jadwal ' + v);
-    QEDIT = 0; toast(`${plan.length} video dijadwal ke jam rame ✅`, 4000); }
+  let how = '';
+  try { how = await queueEdit(plan.map(([video, post_at]) => ({video, post_at})));
+    QEDIT = 0; toast(`${plan.length} video dijadwal ke jam rame ✅` + viaWf(how), 5000); }
   catch (err) { toast(err.message, 6000); }
-  setTimeout(() => loadQueue(true), 2500);
+  setTimeout(() => loadQueue(true), how === 'wf' ? 45e3 : 2500);
 };
 
 function stamp() {
@@ -1340,12 +1494,16 @@ $('gear').onclick = () => { location.hash = location.hash === '#set' ? 'home' : 
 // Video titles, comments, ideas and captions (the owner's own content) are left alone.
 const LANG = setGet('lang') === 'en' ? 'en' : 'id';
 const EN_PHRASES = [
+  ['Upload manual', 'Manual upload'], ['video dari HP / laptop', 'a video from your phone / laptop'], ['File video (.mp4, maks 95 MB)', 'Video file (.mp4, max 95 MB)'],
+  ['Kirim ke antrean', 'Send to the queue'], ['Kapan diupload', 'When to upload'], ['Pilih jam', 'Pick a time'], ['Sekarang', 'Now'], ['Jam rame', 'Busy hour'],
+  ['Kirim ke', 'Send to'], ['Judul YouTube', 'YouTube title'], ['Deskripsi YouTube', 'YouTube description'], ['(pisah koma)', '(comma separated)'],
+  ['(kosong = sama dengan TikTok)', '(empty = same as TikTok)'], ['(#shorts ditambah otomatis kalau ≤ 3 menit)', '(#shorts added automatically if ≤ 3 minutes)'],
   ['Atur semua ke jam rame penonton', 'Move all to busy viewer hours'], ['Atur  ke jam rame penonton', 'Move to busy viewer hours'],
   ['(dari views video lu + jam rame umum)', '(from your video views + usual busy hours)'],
   ['(jam rame umum penonton Indonesia; nanti ikut data views lu)', '(usual busy hours of Indonesian viewers; later from your views)'],
   ['Atau pilih jam sendiri di kartu.', 'Or pick your own time on the card.'], ['Jam rame:', 'Busy hours:'],
   ['Jam dipilih, tekan 💾 Simpan', 'Time picked, tap 💾 Save'], ['video ini sudah mulai diupload', 'this video has already started uploading'],
-  ['video dijadwal ke jam rame ✅', 'videos scheduled at busy hours ✅'],
+  ['video dijadwal ke jam rame ✅', 'videos scheduled at busy hours ✅'], [' · berubah ±1 menit lagi', ' · changes in about 1 minute'],
   ['Sambungkan ulang TikTok (halaman tiktok-callback) biar izin baca angka ikut:', 'Reconnect TikTok (tiktok-callback page) to grant the read scopes:'],
   ['Jam tonton & dibagikan YouTube: sambungkan ulang YouTube (izin baru "lihat YouTube Analytics").', 'YouTube watch time & shares: reconnect YouTube (new "view YouTube Analytics" permission).'],
   ['Jam tonton & dibagikan YouTube: aktifkan "YouTube Analytics API" di Google Cloud.', 'YouTube watch time & shares: turn on "YouTube Analytics API" in Google Cloud.'],
