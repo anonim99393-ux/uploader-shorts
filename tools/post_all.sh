@@ -2,7 +2,7 @@
 # Post a finished video to YouTube, TikTok and Instagram in one go, then get one Telegram report with the links.
 #   sh tools/post_all.sh output/some-video.mp4 post.json [platforms]
 # post.json (each platform key is optional; a platform without one is skipped):
-#   {"youtube":   {"title": "...", "description": "#shorts ...", "tags": ["..."], "privacy": "public", "publish_at": "ISO time, optional"},
+#   {"youtube":   {"title": "... #shorts" (added if missing), "description": "#shorts ...", "tags": ["..."], "privacy": "public", "publish_at": "ISO time, optional"},
 #    "tiktok":    {"caption": "..."},
 #    "instagram": {"caption": "..."},
 #    "pins":      {"youtube": "...", "tiktok": "...", "instagram": "..."},   <- sent to Telegram to paste (no API pins comments)
@@ -25,7 +25,8 @@ y = d.get('youtube') or {}
 for k in ('title', 'description'):
     if any(c in str(y.get(k, '')) for c in '<>'): sys.exit(f'youtube {k} has < or >: YouTube refuses them, write it in words')
 if 'youtube' in d and not y.get('title'): sys.exit('youtube.title is empty')
-if len(str(y.get('title', ''))) > 100: sys.exit('youtube.title is over 100 characters')
+t = str(y.get('title', '')); t = t if '#shorts' in t.lower() else t + ' #shorts'
+if len(t) > 100: sys.exit(f'youtube.title with #shorts is {len(t)} characters; YouTube allows 100')
 for k in ('tiktok', 'instagram'):
     if k in d and len((d[k] or {}).get('caption', '')) > 2200: sys.exit(f'{k}.caption is over 2200 characters')
 print('post.json ok:', ', '.join(k for k in ('youtube', 'tiktok', 'instagram') if k in d))
