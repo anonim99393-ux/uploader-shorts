@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 DRY = os.environ.get('DRY', '') not in ('', '0', 'false')
 MODEL = os.environ.get('GEMINI_MODEL', '').strip() or 'gemini-flash-latest'
+FALLBACK = ['gemini-2.5-flash', 'gemini-flash-lite-latest']
 GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/'
 YT = 'https://www.googleapis.com/youtube/v3/'
 
@@ -66,15 +67,28 @@ class Fail(Exception):
     pass
 
 
+class Busy(Fail):
+    """A passing problem (Gemini overloaded): logged, not reported to the owner; the next run retries."""
+
+
 # ---------- Gemini ----------
 
 def write_reply(title, author, text):
     key = os.environ.get('GEMINI_API_KEY', '').strip()
-    st, j = http(GEMINI + MODEL + ':generateContent',
-                 {'contents': [{'role': 'user', 'parts': [{'text': PROMPT.format(title=title or '-', author=author or '-',
-                                                                                 text=text[:1500])}]}],
-                  'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.8}},
-                 {'x-goog-api-key': key} if key else {}, 'POST')
+    body = {'contents': [{'role': 'user', 'parts': [{'text': PROMPT.format(title=title or '-', author=author or '-',
+                                                                           text=text[:1500])}]}],
+            'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.8}}
+    # Busy (429/5xx): wait and retry, then try the fallback models; still busy -> Busy, the next run tries again.
+    for model in dict.fromkeys([MODEL] + FALLBACK):
+        for wait in (0, 5, 15):
+            time.sleep(wait)
+            st, j = http(GEMINI + model + ':generateContent', body, {'x-goog-api-key': key} if key else {}, 'POST')
+            if st == 200 or (st not in (429, 500, 502, 503, 504) and st != 404):
+                break
+        if st == 200 or st not in (429, 500, 502, 503, 504, 404):
+            break
+    if st in (429, 500, 502, 503, 504):
+        raise Busy(f'Gemini lagi sibuk (HTTP {st})')
     if st != 200:
         raise Fail(f'Gemini HTTP {st}: {err_text(j)}')
     try:
@@ -243,9 +257,11 @@ def main():
             res, left = [], 0
             msg = str(e)
             print(f'{name}: ERROR {msg}')
-            if log.get(err_key) != msg:   # tell the owner once, not every hour
+            if isinstance(e, Busy):
+                pass
+            elif log.get(err_key) != msg:   # tell the owner once, not every hour
                 lines.append(f'❌ {name}: {msg}')
-            log[err_key] = msg
+            if not isinstance(e, Busy): log[err_key] = msg
         log[key] = sorted(done)
         n = sum(1 for r in res if r[2])
         total += n; budget -= len(res)
