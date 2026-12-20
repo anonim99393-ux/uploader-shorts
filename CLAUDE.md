@@ -52,7 +52,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 
 ## C. Pengiriman (setelah tiap video) — otomatis, owner tidak perlu salin-tempel
 1. Tulis `post.json` (judul YouTube **dengan `#shorts` di akhir** — kecuali video **lebih dari 3 menit**: itu bukan Shorts,
-   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`,
+   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment (tanpa `"telegram"` — owner nggak butuh file video di Telegram, 20 Des 2026),
    dan `"format"` = format video, tulis persis salah satu: `Skit Raka`, `Mitos vs fakta`, `Tebak-tebakan`, `Dialog Raka vs Raka 2027`,
    `Eksperimen "kalau X…"`, `Countdown "N hal…"`, `Gimana X dibangun?`, `Kenapa…? (penjelasan)`, `Proses pembuatan`, `Tips & trik` — dipakai app buat ranking format)
    — **selalu pakai `"post_at": "auto"`** (owner minta 20 Des 2026: atur jadwal dari app GP): video menunggu di antrean `post-queue`

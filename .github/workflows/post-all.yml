@@ -225,7 +225,7 @@ jobs:
         run: |
           git fetch -q --depth 1 origin "$SHA"
           git show "$SHA:queue/$VIDEO.post.json" > "$RUNNER_TEMP/post.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/post.json"
-          if python3 -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get('telegram') else 1)" "$RUNNER_TEMP/post.json"; then
+          if [ "$(echo "$TG_REPORT" | tr A-Z a-z)" = on ] && python3 -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get('telegram') else 1)" "$RUNNER_TEMP/post.json"; then
             git show "$SHA:queue/$VIDEO" > "$RUNNER_TEMP/$VIDEO"; VF="$RUNNER_TEMP/$VIDEO"
           fi
           { git fetch -q --depth 1 origin post-log && git show FETCH_HEAD:posted.json; } > "$RUNNER_TEMP/posted.json" 2>/dev/null || echo '[]' > "$RUNNER_TEMP/posted.json"
