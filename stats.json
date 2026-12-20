@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-20T14:04:26+00:00",
+ "updated_at": "2026-12-20T14:52:21+00:00",
  "platforms": {
   "youtube": {
    "name": "Gabut Produktif",
@@ -8,8 +8,20 @@
    "avatar": "https://yt3.ggpht.com/vL-bVTzVhpewiFDAzofvwG_BQv2_EGJjzAiItIkY1T_cMYF9xUiUoCw4swk-vPZ0lwmbTywoG8U=s88-c-k-c0x00ffffff-no-rj",
    "followers": 60,
    "views": 43815,
-   "posts": 62,
+   "posts": 63,
    "recent": [
+    {
+     "title": "Gimana Kalau Semua Nyamuk di Dunia Hilang? #shorts",
+     "url": "https://www.youtube.com/shorts/tRr41UW-mXQ",
+     "thumb": "https://i.ytimg.com/vi/tRr41UW-mXQ/mqdefault.jpg",
+     "at": "2026-12-20T14:46:28Z",
+     "privacy": "public",
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "format": "Eksperimen \"kalau X…\"",
+     "format_guess": false
+    },
     {
      "title": "Negara Mana yang Tahun Baru Paling Duluan? Tebak! #shorts",
      "url": "https://www.youtube.com/shorts/1OQQXuewiHU",
@@ -28,7 +40,7 @@
      "thumb": "https://i.ytimg.com/vi/n2SftF4d9jg/mqdefault.jpg",
      "at": "2026-12-20T11:47:57Z",
      "privacy": "public",
-     "views": 0,
+     "views": 2,
      "likes": 0,
      "comments": 0,
      "format": "Mitos vs fakta",
@@ -53,7 +65,7 @@
      "at": "2026-12-20T08:33:34Z",
      "privacy": "public",
      "views": 724,
-     "likes": 7,
+     "likes": 6,
      "comments": 0,
      "format": "Eksperimen \"kalau X…\"",
      "format_guess": true
@@ -64,7 +76,7 @@
      "thumb": "https://i.ytimg.com/vi/iCz0T01bj9c/mqdefault.jpg",
      "at": "2026-12-20T06:44:20Z",
      "privacy": "public",
-     "views": 677,
+     "views": 837,
      "likes": 20,
      "comments": 2,
      "format": "Gimana X dibangun?",
@@ -76,7 +88,7 @@
      "thumb": "https://i.ytimg.com/vi/iid_B9nrcrE/mqdefault.jpg",
      "at": "2026-12-20T04:14:12Z",
      "privacy": "public",
-     "views": 1099,
+     "views": 1113,
      "likes": 11,
      "comments": 0,
      "format": "Tips & trik",
@@ -124,7 +136,7 @@
      "thumb": "https://i.ytimg.com/vi/9InajJqFBts/mqdefault.jpg",
      "at": "2026-12-20T01:05:04Z",
      "privacy": "public",
-     "views": 1177,
+     "views": 1204,
      "likes": 30,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -136,7 +148,7 @@
      "thumb": "https://i.ytimg.com/vi/-Y8hj60BlmM/mqdefault.jpg",
      "at": "2026-12-20T01:03:48Z",
      "privacy": "public",
-     "views": 1008,
+     "views": 1010,
      "likes": 10,
      "comments": 2,
      "format": "Kenapa…? (penjelasan)",
@@ -148,7 +160,7 @@
      "thumb": "https://i.ytimg.com/vi/t0CqCWsRXX4/mqdefault.jpg",
      "at": "2026-12-20T00:28:25Z",
      "privacy": "public",
-     "views": 0,
+     "views": 1,
      "likes": 0,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -160,8 +172,8 @@
      "thumb": "https://i.ytimg.com/vi/j9cMfkoQ8pw/mqdefault.jpg",
      "at": "2026-12-20T00:15:54Z",
      "privacy": "public",
-     "views": 685,
-     "likes": 3,
+     "views": 726,
+     "likes": 4,
      "comments": 0,
      "format": "Tips & trik",
      "format_guess": true
@@ -172,8 +184,8 @@
      "thumb": "https://i.ytimg.com/vi/iyy0X_zMJXs/mqdefault.jpg",
      "at": "2026-12-19T13:09:58Z",
      "privacy": "public",
-     "views": 1158,
-     "likes": 25,
+     "views": 1182,
+     "likes": 26,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
      "format_guess": true
@@ -184,7 +196,7 @@
      "thumb": "https://i.ytimg.com/vi/k1AkTNkY8PY/mqdefault.jpg",
      "at": "2026-12-19T13:08:30Z",
      "privacy": "public",
-     "views": 1160,
+     "views": 1162,
      "likes": 5,
      "comments": 0,
      "format": "Proses pembuatan",
@@ -196,8 +208,8 @@
      "thumb": "https://i.ytimg.com/vi/dKWp79xg_Dc/mqdefault.jpg",
      "at": "2026-12-19T04:44:26Z",
      "privacy": "public",
-     "views": 371,
-     "likes": 1,
+     "views": 392,
+     "likes": 2,
      "comments": 0,
      "format": "Proses pembuatan",
      "format_guess": true
@@ -208,7 +220,7 @@
      "thumb": "https://i.ytimg.com/vi/66wmy081L0U/mqdefault.jpg",
      "at": "2026-12-18T23:57:12Z",
      "privacy": "public",
-     "views": 1089,
+     "views": 1099,
      "likes": 9,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -220,7 +232,7 @@
      "thumb": "https://i.ytimg.com/vi/RPG1MCTjKYo/mqdefault.jpg",
      "at": "2026-12-18T14:08:25Z",
      "privacy": "public",
-     "views": 1145,
+     "views": 1149,
      "likes": 16,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -233,7 +245,7 @@
      "at": "2026-12-18T14:07:05Z",
      "privacy": "public",
      "views": 306,
-     "likes": 3,
+     "likes": 4,
      "comments": 0,
      "format": "Proses pembuatan",
      "format_guess": true
@@ -245,7 +257,7 @@
      "at": "2026-12-17T19:23:07Z",
      "privacy": "public",
      "views": 1535,
-     "likes": 19,
+     "likes": 20,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
      "format_guess": true
@@ -597,28 +609,17 @@
      "comments": 1,
      "format": "Lainnya",
      "format_guess": true
-    },
-    {
-     "title": "HP Kena Hujan? JANGAN Masukin ke Beras! Ini Cara yang Benar 📱🌧️ #shorts",
-     "url": "https://www.youtube.com/shorts/bOH8IK-jhlA",
-     "thumb": "https://i.ytimg.com/vi/bOH8IK-jhlA/mqdefault.jpg",
-     "at": "2026-12-12T06:43:01Z",
-     "privacy": "public",
-     "views": 14,
-     "likes": 2,
-     "comments": 0,
-     "format": "Lainnya",
-     "format_guess": true
     }
    ]
   },
   "instagram": {
+   "error": "Instagram HTTP 400: API access blocked.",
    "name": "@gabutproduktifofficial",
    "url": "https://www.instagram.com/gabutproduktifofficial/",
    "avatar": "https://scontent-sea5-2.xx.fbcdn.net/v/t51.82787-15/957892687_18218422165367632_5947483267686542945_n.jpg?_nc_cat=106&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=7d201b&_nc_ohc=0gwQ01LZYCMQ7kNvwGC_Uws&_nc_oc=AdpDxufssWWd9prOBVRr7LswTru37upMm_B_jws73IiifcSUCD0X7KtBrQlUCztPjGs&_nc_zt=23&_nc_ht=scontent-sea5-2.xx&edm=AJ-jyNUEAAAA&_nc_gid=u3Wn1S-DZ7eV2pcG9RcU7A&oh=00_AQXjDrdPfXWAQkT67mwiFgQ6d1kqRjJROFBJVUsrgFCMWw&oe=6B2DB782",
    "followers": 4,
-   "posts": 14,
    "views": null,
+   "posts": 14,
    "recent": [
     {
      "title": "Negara mana yang tahun baru PALING DULUAN? A Jepang, B Selandia Baru, C Kiribati 🎆 Komen j…",
@@ -752,12 +753,19 @@
      "format": "Tebak-tebakan",
      "format_guess": true
     }
-   ]
+   ],
+   "stale_since": "2026-12-20T14:04:26+00:00"
   },
   "tiktok": {
-   "name": "@gabutproduktifofficial",
-   "url": "https://www.tiktok.com/@gabutproduktifofficial",
-   "note": "Angka TikTok belum bisa dibaca (izin app cuma upload). Daftar video dari catatan upload."
+   "name": "GabutProduktif",
+   "url": "https://www.tiktok.com/",
+   "avatar": "https://p19-common-sign.tiktokcdn.com/tos-alisg-avt-0068/67886764e87270b3c5e5f2a50f01e336~tplv-tiktokx-cropcenter:168:168.jpeg?dr=14577&refresh_token=c8faa7d3&x-expires=1797948000&x-signature=8TRxa9DwXCMR66aKWY0lJuei1Nk%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=8aecc5ac&idc=my",
+   "followers": null,
+   "likes": null,
+   "posts": null,
+   "views": null,
+   "recent": [],
+   "note": "Sambungkan ulang TikTok (halaman tiktok-callback) biar izin baca angka ikut: user.info.profile, user.info.stats, video.list."
   }
  },
  "history": {
@@ -766,7 +774,7 @@
     "d": "2026-12-20",
     "f": 60,
     "v": 43815,
-    "n": 62
+    "n": 63
    }
   ],
   "instagram": [
@@ -834,7 +842,8 @@
   "LuivLAlLUrk": 1000,
   "a3jFwCJ5hLA": 1000,
   "n2SftF4d9jg": 0,
-  "1OQQXuewiHU": 0
+  "1OQQXuewiHU": 0,
+  "tRr41UW-mXQ": 0
  },
  "formats": {
   "rotation": [
@@ -853,6 +862,22 @@
   ]
  },
  "posted": [
+  {
+   "video": "nyamuk-hilang.mp4",
+   "blob": "2cb32ae2a85271304b603caa79e5aaf59335b487",
+   "platform": "tiktok",
+   "link": "https://www.tiktok.com/@gabutproduktifofficial",
+   "at": "2026-12-20T14:46:46+00:00",
+   "format": "Eksperimen \"kalau X…\""
+  },
+  {
+   "video": "nyamuk-hilang.mp4",
+   "blob": "2cb32ae2a85271304b603caa79e5aaf59335b487",
+   "platform": "youtube",
+   "link": "https://youtube.com/shorts/tRr41UW-mXQ",
+   "at": "2026-12-20T14:46:46+00:00",
+   "format": "Eksperimen \"kalau X…\""
+  },
   {
    "video": "tahun-baru-duluan.mp4",
    "blob": "104cc6f1d194992631c462cc4d0bd2778c02e74f",
