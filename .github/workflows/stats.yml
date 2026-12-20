@@ -1,7 +1,9 @@
 name: Statistik dashboard
-# Every 10 minutes (and on demand from the page's "Update sekarang" button): read the channel numbers (YouTube + Instagram), the upload log and the reply log, and save them as
+# Every 10 minutes (and on demand from the page's "Update sekarang" button): read the channel numbers (YouTube + Instagram + TikTok), the upload log and the reply log, and save them as
 # stats.json on the "stats" branch. monitor.html (GitHub Pages) reads that file, so the owner sees every account on
-# one page. Read-only: it posts nothing and saves no token (the posting workflows own the tokens).
+# one page. Read-only: it posts nothing and saves no token, except TikTok's: when its 24-hour access token ran out (no
+# upload for a day) it is refreshed here and stored again, unless an upload stored a newer one in the meantime.
+# TikTok numbers need the scopes user.info.stats + video.list (reconnect TikTok once via tiktok-callback.html).
 # When subscribers / followers go up: an app notification (turn off: repo variable SUB_NOTIFY = off).
 # Telegram only with SUB_NOTIFY = on (the numbers are in the app anyway).
 # Optional repo variable TIKTOK_HANDLE (without @) if the TikTok name cannot be read from the upload log.
@@ -28,6 +30,8 @@ jobs:
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       IG_USER_ID: ${{ vars.IG_USER_ID || '17841411028957601' }}
       TIKTOK_HANDLE: ${{ vars.TIKTOK_HANDLE }}
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       SUB_NOTIFY: ${{ vars.SUB_NOTIFY }}
@@ -38,13 +42,18 @@ jobs:
       - name: Fetch tokens and logs
         run: |
           cd "$RUNNER_TEMP"
-          : > yt.json; : > ig.json
+          : > yt.json; : > ig.json; : > tt.json
           if [ -n "$YT_CLIENT_SECRET" ] && gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc -O yt.enc 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in yt.enc -out yt.json 2>/dev/null || : > yt.json
           fi
           export IG_KEY="${IG_APP_SECRET:-$IG_ACCESS_TOKEN}"
           if [ -n "$IG_KEY" ] && gh release download instagram -R "$GITHUB_REPOSITORY" -p token.enc -O ig.enc 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_KEY -in ig.enc -out ig.json 2>/dev/null || : > ig.json
+          fi
+          if [ -n "$TIKTOK_CLIENT_SECRET" ] && gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc -O tt.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in tt.enc -out tt.json 2>/dev/null || : > tt.json
+            gh release view tiktok -R "$GITHUB_REPOSITORY" --json assets -q '.assets[] | select(.name == "token.enc") | .updatedAt' > tt.stamp 2>/dev/null || :
+            sha256sum tt.json > tt.sum
           fi
           W="$GITHUB_WORKSPACE"
           { git -C "$W" fetch -q --depth 1 origin post-log && git -C "$W" show FETCH_HEAD:posted.json; } > posted.json 2>/dev/null || echo '[]' > posted.json
@@ -53,9 +62,19 @@ jobs:
       - name: Collect
         run: |
           cd "$RUNNER_TEMP"
-          python3 "$GITHUB_WORKSPACE/tools/stats_collect.py" --yt-token yt.json --ig-token ig.json \
+          python3 "$GITHUB_WORKSPACE/tools/stats_collect.py" --yt-token yt.json --ig-token ig.json --tt-token tt.json \
             --posted posted.json --replied replied.json --old old.json --out stats.json --notify notify.txt | tee -a "$GITHUB_STEP_SUMMARY"
           rm -f yt.json ig.json
+      - name: Store the TikTok token again if it was refreshed here
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -s tt.json ] && [ -s tt.sum ] && ! sha256sum -c --status tt.sum || { rm -f tt.json; exit 0; }
+          NOW=$(gh release view tiktok -R "$GITHUB_REPOSITORY" --json assets -q '.assets[] | select(.name == "token.enc") | .updatedAt' 2>/dev/null || :)
+          if [ "$NOW" != "$(cat tt.stamp 2>/dev/null)" ]; then echo "an upload stored a newer TikTok token meanwhile: keep that one"; rm -f tt.json; exit 0; fi
+          mkdir -p up && openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TIKTOK_CLIENT_SECRET -in tt.json -out up/token.enc
+          rm -f tt.json
+          gh release upload tiktok up/token.enc --clobber -R "$GITHUB_REPOSITORY"
       - name: Notification when followers or video views went up (app notification; Telegram only with SUB_NOTIFY = on)
         if: env.SUB_NOTIFY != 'off'
         continue-on-error: true   # a Telegram hiccup must not stop the numbers from being saved
