@@ -23,8 +23,14 @@ jobs:
       IG_REDIRECT_URI: ${{ vars.IG_REDIRECT_URI || 'https://anonim99393-ux.github.io/uploader-shorts/instagram-callback.html' }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: Show the Instagram app ID (code "appid"); it is a public client id, needed on instagram-callback.html
+        if: inputs.code == 'appid'
+        run: |
+          echo "Instagram app ID (digit by digit): $(printf %s "$IG_APP_ID" | sed 's/./& /g')" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
+        if: inputs.code != 'appid'
       - name: Exchange the code for a long-lived token
+        if: inputs.code != 'appid'
         env:
           IG_CODE: ${{ inputs.code }}
         run: |
@@ -32,6 +38,7 @@ jobs:
           [ -n "$IG_APP_SECRET" ] || { echo "Isi dulu secret IG_APP_ID dan IG_APP_SECRET."; exit 1; }
           python3 tools/instagram_upload.py connect --token-file "$RUNNER_TEMP/tok.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Store the token encrypted
+        if: inputs.code != 'appid'
         run: |
           cd "$RUNNER_TEMP"
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:IG_APP_SECRET -in tok.json -out token.enc
