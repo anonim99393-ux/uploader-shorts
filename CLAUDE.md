@@ -57,7 +57,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    `Eksperimen "kalau X…"`, `Countdown "N hal…"`, `Gimana X dibangun?`, `Kenapa…? (penjelasan)`, `Proses pembuatan`, `Tips & trik` — dipakai app buat ranking format)
    — **selalu pakai `"post_at": "auto"`** (owner minta 20 Des 2026: atur jadwal dari app GP): video menunggu di antrean `post-queue`
    dengan jam otomatis (slot 90 menit setelah upload/jadwal terakhir, 07.00–22.00 WIB), lalu workflow `post-scheduled.yml` (tiap 15 menit)
-   upload ke semua platform pada jamnya. Owner bisa ubah jam, batalkan, "Upload sekarang", lihat yang gagal dan "Ulangi yang gagal"
+   upload ke semua platform pada jamnya. Owner bisa ubah jam (token cuma izin Actions juga bisa: app otomatis lewat workflow `queue-edit.yml` kalau tulis file ditolak 403), batalkan, "Upload sekarang", lihat yang gagal dan "Ulangi yang gagal"
    di `app.html` tab Upload (butuh token GitHub di HP). Tanpa `post_at` = langsung upload; `youtube.publish_at: "auto"` = cuma YouTube yang dijadwal —
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
    → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan**

@@ -1066,8 +1066,26 @@ async function putPost(video, edit, msg) {
   const f = await cur.json(), d = JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, '')))));
   edit(d);
   const r = await gh(path, {method: 'PUT', body: JSON.stringify({message: msg, content: b64(JSON.stringify(d, null, 1)), sha: f.sha, branch: 'post-queue'})});
-  if (!r.ok) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Contents: Read and write');
+  if (!r.ok) throw Object.assign(new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Contents: Read and write'), {code: r.status});
 }
+// Change queued videos: straight on the post-queue branch when the token may write files (Contents), else through the
+// queue-edit.yml workflow, which needs only the Actions permission (owner's token had no Contents, 21 Dec 2026).
+// edits: [{video, post_at: ISO | null}] or [{video, start: true}]. Returns 'wf' when it went through the workflow.
+let QVIA_WF = localStorage.getItem('gp_qwf') === '1';
+async function queueEdit(edits) {
+  if (!QVIA_WF) try {
+    for (const e of edits) {
+      await putPost(e.video, d => { if (d.started) throw new Error('video ini sudah mulai diupload');
+        if (e.start) d.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); else if (e.post_at) d.post_at = e.post_at; else delete d.post_at; },
+        (e.start ? 'Start ' : 'Jadwal ') + e.video);
+      if (e.start) await runPost(e.video);
+    }
+    return 'direct';
+  } catch (err) { if (err.code !== 403 && err.code !== 404) throw err; QVIA_WF = true; localStorage.setItem('gp_qwf', '1'); }
+  await dispatch('queue-edit.yml', {edits: JSON.stringify(edits)});
+  return 'wf';
+}
+const viaWf = how => how === 'wf' ? ' · berubah ±1 menit lagi' : '';
 async function runPost(video, platforms = 'all') {
   const r = await gh('/actions/workflows/post-all.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main', inputs: {video, platforms}})});
   if (r.status !== 204) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
@@ -1156,20 +1174,22 @@ $('sched').onclick = $('actq').onclick = async e => {
     card.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); card.querySelector('[data-a=save]').classList.add('pri');
     toast('Jam dipilih, tekan 💾 Simpan'); return; }
   card.querySelectorAll('button').forEach(x => x.disabled = true);
+  let wait = false;
   try {
     if (a === 'save') { const val = card.querySelector('input').value; if (!val) throw new Error('isi tanggal & jam dulu');
       const t = new Date(val); if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat');
-      await putPost(v, d => { if (d.started) throw new Error('video ini sudah mulai diupload'); d.post_at = t.toISOString().replace(/\.\d+Z$/, 'Z'); }, 'Jadwal ' + v);
+      const how = await queueEdit([{video: v, post_at: t.toISOString().replace(/\.\d+Z$/, 'Z')}]); wait = how === 'wf';
       QEDIT = 0; card.querySelector('.when').textContent = '⏰ ' + when(t.toISOString());
-      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ✅'); }
-    if (a === 'hold') { await putPost(v, d => { delete d.post_at; }, 'Tahan ' + v); toast('Jadwal dibatalkan, video tetap di antrean'); }
+      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ✅' + viaWf(how), 5000); }
+    if (a === 'hold') { const how = await queueEdit([{video: v, post_at: null}]); wait = how === 'wf';
+      toast('Jadwal dibatalkan, video tetap di antrean' + viaWf(how), 5000); }
     if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
       if (!confirm(`Upload ulang ke ${plats} aja? Platform lain nggak diulang.`)) throw new Error('batal');
       await runPost(v, b.dataset.p); toast(`Upload ulang ke ${plats} dimulai 🔁 hasilnya muncul di sini`, 5000); }
     if (a === 'now') { if (!confirm('Upload video ini sekarang ke YouTube, TikTok, dan Instagram?')) throw new Error('batal');
-      await putPost(v, d => { d.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); }, 'Start ' + v); await runPost(v);
-      toast('Upload dimulai 🚀 hasilnya muncul di sini', 5000); }
-    setTimeout(() => loadQueue(true), 2500);
+      const how = await queueEdit([{video: v, start: true}]); wait = how === 'wf';
+      toast('Upload dimulai 🚀 hasilnya muncul di sini' + viaWf(how), 5000); }
+    setTimeout(() => loadQueue(true), wait ? 45e3 : 2500);
   } catch (err) { if (err.message !== 'batal') toast(err.message, 6000); card.querySelectorAll('button').forEach(x => x.disabled = false); }
 };
 
@@ -1183,10 +1203,11 @@ $('peakbar').onclick = async e => {
   }
   if (!plan.length || !confirm('Jadwal baru (jam rame penonton):\n\n' + plan.map(([v, t]) => '• ' + when(t) + ' — ' + nice(v)).join('\n') + '\n\nSimpan?')) return;
   e.target.disabled = true;
-  try { for (const [v, t] of plan) await putPost(v, d => { if (!d.started) d.post_at = t; }, 'Jadwal ' + v);
-    QEDIT = 0; toast(`${plan.length} video dijadwal ke jam rame ✅`, 4000); }
+  let how = '';
+  try { how = await queueEdit(plan.map(([video, post_at]) => ({video, post_at})));
+    QEDIT = 0; toast(`${plan.length} video dijadwal ke jam rame ✅` + viaWf(how), 5000); }
   catch (err) { toast(err.message, 6000); }
-  setTimeout(() => loadQueue(true), 2500);
+  setTimeout(() => loadQueue(true), how === 'wf' ? 45e3 : 2500);
 };
 
 function stamp() {
@@ -1345,7 +1366,7 @@ const EN_PHRASES = [
   ['(jam rame umum penonton Indonesia; nanti ikut data views lu)', '(usual busy hours of Indonesian viewers; later from your views)'],
   ['Atau pilih jam sendiri di kartu.', 'Or pick your own time on the card.'], ['Jam rame:', 'Busy hours:'],
   ['Jam dipilih, tekan 💾 Simpan', 'Time picked, tap 💾 Save'], ['video ini sudah mulai diupload', 'this video has already started uploading'],
-  ['video dijadwal ke jam rame ✅', 'videos scheduled at busy hours ✅'],
+  ['video dijadwal ke jam rame ✅', 'videos scheduled at busy hours ✅'], [' · berubah ±1 menit lagi', ' · changes in about 1 minute'],
   ['Sambungkan ulang TikTok (halaman tiktok-callback) biar izin baca angka ikut:', 'Reconnect TikTok (tiktok-callback page) to grant the read scopes:'],
   ['Jam tonton & dibagikan YouTube: sambungkan ulang YouTube (izin baru "lihat YouTube Analytics").', 'YouTube watch time & shares: reconnect YouTube (new "view YouTube Analytics" permission).'],
   ['Jam tonton & dibagikan YouTube: aktifkan "YouTube Analytics API" di Google Cloud.', 'YouTube watch time & shares: turn on "YouTube Analytics API" in Google Cloud.'],
