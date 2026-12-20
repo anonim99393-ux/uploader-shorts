@@ -480,3 +480,14 @@ under the right heading, and commit it.
 - Crayon hatching boils every frame: CRF 21 gave 55.8 MB for 66 s; two-pass 5.2 Mbit/s gave 44.4 MB.
 - Ukulele = Karplus-Strong pluck in numpy + a glockenspiel note every 2 bars + woodblock. Music ×0.22 with ducking ≈ 11–13 dB under the voice.
 - 12 TTS lines = 418 credits.
+## Bumi Berhenti Muter (Low-poly Isometric Island, 86 s, 24 fps, Dec 2026)
+- Owner asked for "ngawur" ideas: the "gimana kalau…" format (absurd what-if + real science + a clear "tenang, nggak bakal kejadian" ending) fits the niche; keep every claim sourced (NASA Odenwald, Esri/Wittmann 2016, Stephenson 2016).
+- Owner asked about "the 3D skill": the plugin `shorts-animator:shorts-animator` makes 3D cartoons with ElevenLabs image/video (forbidden, costly). Offer the free 3D-looking Lemo styles instead (lowpoly-island, brick-toy, glass-product, white-model).
+- lowpoly-island vertical: copy only the demo's `post.js` + `sea.js` (+ `tools/fonts.sh` for Josefin/Quicksand) and write your own main.js. The demo needs its fonts fetched first or the page throws "A network error occurred".
+- SwiftShader speed: ~1.6–2.3 s per 1080×1920 frame with SSAA 1 + GTAO + shadows; 2,063 frames with 4 workers took 17 min. SSAA 2 would double it — not needed for Shorts.
+- Globe scenes inside the same scene: hide the sea + island and let the post pass's sky/star composite be space. An icosahedron (detail 4) with per-face vertex colours from a latitude rule animates "oceans move to the poles" cheaply (recolour every frame).
+- Vertical ortho framing: a long walk (island → far island) must run along the camera's depth axis (az ≈ 270 with the goal at +x), not sideways, or the goal falls off the 9:16 frame.
+- `word(i, 'Terus')` matched the earlier lowercase "terus" (case-insensitive startsWith) → wrong scene switch. Pass the occurrence index when a word repeats in a line.
+- Low-poly character from boxes (orange hoodie torso, hood back, drawstrings, box head with hair cap) reads fine at Shorts size; give it pose modes (wave/shock/flail/walk/cheer) driven by scene time. An opaque ice box with only the head out sells "frozen".
+- Mix with numpy/scipy (pip install scipy first): marimba ostinato + bells in space scenes, voice −17…−21 dB vs music −29…−33 dB. Wind bed at 0.55 was only 5 dB under the voice → 0.3.
+- 13 TTS lines = 580 credits.
