@@ -48,6 +48,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 dan kirim ringkasannya ke Telegram. TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
 **Dashboard pantau akun:** `monitor.html` (GitHub Pages) menampilkan subscriber/followers, views, video terbaru,
 catatan upload dan status workflow. Datanya dari workflow `stats.yml` (tiap 10 menit + tombol ⚡ di halaman, read-only) → `stats.json` di branch `stats`.
+Subscriber YouTube / followers IG naik → notifikasi Telegram (hanya kalau lewat angka tertinggi yang sudah diumumkan, plus 🏆 milestone; matikan: variabel repo `SUB_NOTIFY` = `off`).
 Angka TikTok belum ada (app cuma punya izin upload). Versi HP: `app.html` (tulisan besar, menu bawah); HP yang buka `monitor.html` otomatis dialihkan ke sana (`?web=1` untuk versi web). Bisa dipasang di layar utama HP (PWA: `monitor.webmanifest`, `monitor-sw.js`).
 (Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
 

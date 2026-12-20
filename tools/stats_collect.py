@@ -7,6 +7,8 @@
 Writes one JSON file with, per platform: the account (name, followers, total views / posts), its latest videos with
 views, likes and comments, and any error in plain Indonesian. Also keeps a daily history of followers and views
 (last 120 days) so the page can draw a trend, the upload log (posted.json) and how many comments were auto-answered.
+Writes --notify (a Telegram message) when YouTube subscribers or Instagram followers pass the highest count already
+announced, with a line for milestones (10, 25, 50, 100, ...).
 Read-only: it posts nothing and does not refresh or save any token (the posting workflows own those).
 TikTok: the app only has the user.info.basic permission, so TikTok numbers are not read; the page shows the upload log.
 Env: YT_CLIENT_ID, YT_CLIENT_SECRET (for the YouTube refresh token).
@@ -20,6 +22,8 @@ from comment_reply import http, err_text, yt_access, Fail   # noqa: E402
 YT = 'https://www.googleapis.com/youtube/v3/'
 IG_VER = 'v21.0'
 RECENT = 12
+MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
+DASHBOARD = 'https://anonim99393-ux.github.io/uploader-shorts/app.html'
 
 
 def num(x):
@@ -119,6 +123,7 @@ def main():
     ap.add_argument('--yt-token'); ap.add_argument('--ig-token')
     ap.add_argument('--posted'); ap.add_argument('--replied')
     ap.add_argument('--old'); ap.add_argument('--out', required=True)
+    ap.add_argument('--notify', help='write a Telegram message here when followers went up')
     a = ap.parse_args()
 
     now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -158,6 +163,30 @@ def main():
         h.append({'d': day, 'f': p.get('followers'), 'v': p.get('views'), 'n': p.get('posts')})
         hist[name] = sorted(h, key=lambda x: x['d'])[-120:]
     data['history'] = hist
+
+    # follower notifications: tell the owner when a count goes past the highest one already announced, so a count
+    # that dips and comes back is not announced twice. The first run only records the counts.
+    best = dict(old.get('announced') or {})
+    first = not best
+    ups = []
+    for name, label in (('youtube', 'Subscriber YouTube'), ('instagram', 'Followers Instagram')):
+        p = data['platforms'].get(name) or {}
+        now_n = p.get('followers')
+        if p.get('error') or now_n is None:
+            continue
+        before = best.get(name)
+        if before is not None and now_n > before:
+            line = f'{label}: {before} → {now_n} (+{now_n - before})'
+            hit = [m for m in MILESTONES if before < m <= now_n]
+            if hit: line += f'\n🏆 Tembus {hit[-1]:,}!'.replace(',', '.')
+            ups.append(line)
+        if before is None or now_n > before:
+            best[name] = now_n
+    data['announced'] = best
+    if a.notify:
+        with open(a.notify, 'w') as f:
+            if ups and not first:
+                f.write('🎉 Ada yang naik!\n\n' + '\n\n'.join(ups) + f'\n\nPantau: {DASHBOARD}\n')
 
     data['posted'] = sorted(posted, key=lambda x: x.get('at') or '', reverse=True)[:60]
     replied = load(a.replied, {})

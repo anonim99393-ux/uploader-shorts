@@ -2,6 +2,7 @@ name: Statistik dashboard
 # Every 10 minutes (and on demand from the page's "Update sekarang" button): read the channel numbers (YouTube + Instagram), the upload log and the reply log, and save them as
 # stats.json on the "stats" branch. monitor.html (GitHub Pages) reads that file, so the owner sees every account on
 # one page. Read-only: it posts nothing and saves no token (the posting workflows own the tokens).
+# When subscribers / followers go up, a Telegram message goes to the owner (turn off: repo variable SUB_NOTIFY = off).
 # Optional repo variable TIKTOK_HANDLE (without @) if the TikTok name cannot be read from the upload log.
 on:
   schedule:
@@ -26,6 +27,9 @@ jobs:
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       IG_USER_ID: ${{ vars.IG_USER_ID || '17841411028957601' }}
       TIKTOK_HANDLE: ${{ vars.TIKTOK_HANDLE }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      SUB_NOTIFY: ${{ vars.SUB_NOTIFY }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +52,27 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           python3 "$GITHUB_WORKSPACE/tools/stats_collect.py" --yt-token yt.json --ig-token ig.json \
-            --posted posted.json --replied replied.json --old old.json --out stats.json | tee -a "$GITHUB_STEP_SUMMARY"
+            --posted posted.json --replied replied.json --old old.json --out stats.json --notify notify.txt | tee -a "$GITHUB_STEP_SUMMARY"
           rm -f yt.json ig.json
+      - name: Telegram notification when followers went up
+        if: env.SUB_NOTIFY != 'off'
+        continue-on-error: true   # a Telegram hiccup must not stop the numbers from being saved
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -s notify.txt ] && [ -n "$TELEGRAM_BOT_TOKEN" ] || exit 0
+          cat notify.txt
+          if [ -z "$TELEGRAM_CHAT_ID" ] && gh release download videos -R "$GITHUB_REPOSITORY" -p chat.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TELEGRAM_BOT_TOKEN -in chat.enc -out chat.txt 2>/dev/null || rm -f chat.txt
+          fi
+          python3 - <<'EOF'
+          import os, re, sys
+          sys.path.insert(0, os.path.join(os.environ['GITHUB_WORKSPACE'], 'tools'))
+          import telegram_send as tg
+          m = re.search(r'-?\d{5,}', os.environ.get('TELEGRAM_CHAT_ID', ''))
+          chat = m.group(0) if m else (open('chat.txt').read().strip() if os.path.exists('chat.txt') else '')
+          if not chat: sys.exit('no Telegram chat yet')
+          tg.call('sendMessage', {'chat_id': chat, 'text': open('notify.txt').read(), 'disable_web_page_preview': True})
+          EOF
       - name: Save stats.json on the stats branch
         run: |
           cd "$GITHUB_WORKSPACE"
