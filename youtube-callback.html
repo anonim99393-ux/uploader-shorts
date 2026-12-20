@@ -23,7 +23,7 @@ input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 16px
 <p>OAuth Client ID dari Google Cloud (bukan Client Secret):</p>
 <input id="key" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com">
 <button id="go">Sign in with Google</button>
-<p class="muted">Permission asked: <code>youtube.upload</code> only (upload the owner’s own finished videos).</p>
+<p class="muted">Permissions asked: <code>youtube.upload</code> (upload the owner’s own finished videos), <code>youtube.force-ssl</code> (read and reply to comments on the owner’s videos), <code>yt-analytics.readonly</code> (show the owner’s own watch time and shares on the owner’s private dashboard).</p>
 </section>
 
 <section id="done" hidden>
@@ -58,7 +58,7 @@ if (q.get('error')) {
     localStorage.setItem('ytClientId', key);
     const st = crypto.getRandomValues(new Uint32Array(2)).join('');
     location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-      client_id: key, scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl', response_type: 'code', redirect_uri: REDIRECT,
+      client_id: key, scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly', response_type: 'code', redirect_uri: REDIRECT,
       access_type: 'offline', prompt: 'consent', state: st });
   };
 }

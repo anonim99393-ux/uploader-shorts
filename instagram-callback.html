@@ -23,7 +23,7 @@ input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 16px
 <p>Instagram App ID (not the secret) · <em>Instagram App ID dari Meta (bukan App Secret)</em>:</p>
 <input id="key" autocomplete="off" placeholder="Instagram App ID">
 <button id="go">Sign in with Instagram</button>
-<p class="muted">Permissions asked: <code>instagram_business_basic</code>, <code>instagram_business_content_publish</code> (post the owner’s finished videos as Reels to their own professional Instagram account).</p>
+<p class="muted">Permissions asked: <code>instagram_business_basic</code>, <code>instagram_business_content_publish</code> (post the owner’s finished videos as Reels to their own professional Instagram account), <code>instagram_business_manage_comments</code> (reply to comments on the owner’s posts), <code>instagram_business_manage_insights</code> (show views and shares of the owner’s own posts on the owner’s private dashboard).</p>
 </section>
 
 <section id="done" hidden>
@@ -59,7 +59,7 @@ if (q.get('error')) {
     const st = crypto.getRandomValues(new Uint32Array(2)).join('');
     location.href = 'https://www.instagram.com/oauth/authorize?' + new URLSearchParams({
       enable_fb_login: '0', force_authentication: '1', client_id: key, redirect_uri: REDIRECT, response_type: 'code',
-      scope: 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_comments', state: st });
+      scope: 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_comments,instagram_business_manage_insights', state: st });
   };
 }
 </script>

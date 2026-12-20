@@ -23,9 +23,9 @@ function fitPhone() {
 fitPhone(); addEventListener('resize', () => { document.documentElement.style.zoom = ''; fitPhone(); });
 </script>
 <style>
-  :root{--bg:#f2f2f6;--card:#fff;--ink:#16161a;--mute:#5f5f66;--line:#e3e3e8;--grid:#e6e6eb;--ok:#1a7f37;--bad:#c62828;--warn:#9a6700;--accent:#ff7a00;
+  :root{--bg:#f2f2f6;--card:#fff;--ink:#16161a;--mute:#5f5f66;--line:#e3e3e8;--grid:#e6e6eb;--ok:#1a7f37;--bad:#c62828;--warn:#9a6700;--accent:#ff7a00;--yt:#ec4647;--ig:#6a4ce2;--tt:#00a3a3;
         --nav:72px;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
-  @media (prefers-color-scheme:dark){:root{--bg:#0e0e10;--card:#1b1b1f;--ink:#f4f4f6;--mute:#b0b0b8;--line:#2d2d33;--grid:#2b2b30;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c}}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e0e10;--card:#1b1b1f;--ink:#f4f4f6;--mute:#b0b0b8;--line:#2d2d33;--grid:#2b2b30;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c;--yt:#eb6263;--ig:#9887ef;--tt:#14b3b3}}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{font-size:18px}
   body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
@@ -110,6 +110,12 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .rk{font-size:1.6rem;line-height:1;flex:none;width:34px;text-align:center}
   .fmt{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--bg);font-size:.8rem;font-weight:700;margin-top:6px}
   .barrow{margin:12px 0} .barrow .lb{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}
+  .hbar .bar{height:14px;border-radius:4px} .hbar .bar i{border-radius:4px}
+  .bars{position:relative;margin-top:10px} .bars svg{width:100%;height:150px;display:block;touch-action:pan-y}
+  .bars .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:.75rem;margin-top:4px}
+  .tot2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+  details.tbl{margin-top:10px;font-size:.85rem} details.tbl summary{color:var(--mute);cursor:pointer;min-height:32px}
+  details.tbl table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums} details.tbl td{padding:3px 4px;border-bottom:1px solid var(--line)} details.tbl td+td{text-align:right}
   .bar{height:12px;border-radius:6px;background:var(--bg);margin-top:5px;overflow:hidden} .bar i{display:block;height:100%;border-radius:6px;background:var(--accent)}
   .rng{display:flex;gap:6px;margin-top:12px} .rng button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.85rem;font-weight:700}
   .rng button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
@@ -138,6 +144,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 
 <section id="s-home">
   <div class="card hero"><div class="l">Total pengikut</div><div class="big" id="total">—</div><div class="s" id="totals"></div></div>
+  <div class="card" id="sum"></div>
+  <div class="card" id="daily"></div>
   <div id="needfix"></div>
   <div id="pushcard"></div>
   <div class="card" id="today"><div class="empty">Memuat jadwal…</div></div>
@@ -220,9 +228,9 @@ const gh = (path, opt = {}) => fetch(API + path, {...opt, headers: {Accept: 'app
   ...(TOKEN ? {Authorization: 'Bearer ' + TOKEN} : {}), ...(opt.headers || {})}});
 const POLL = TOKEN ? 60e3 : 180e3;   // without a token GitHub allows 60 calls an hour per visitor
 const PL = {
-  youtube:   {label:'YouTube',   short:'YT', color:'#e5484d', fl:'Subscriber', pl:'Video'},
-  instagram: {label:'Instagram', short:'IG', color:'#c2298a', fl:'Followers',  pl:'Post'},
-  tiktok:    {label:'TikTok',    short:'TT', color:'#0f9ba8', fl:'Followers',  pl:'Video'},
+  youtube:   {label:'YouTube',   short:'YT', color:'var(--yt)', fl:'Subscriber', pl:'Video'},
+  instagram: {label:'Instagram', short:'IG', color:'var(--ig)', fl:'Followers',  pl:'Post'},
+  tiktok:    {label:'TikTok',    short:'TT', color:'var(--tt)', fl:'Followers',  pl:'Video'},
 };
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard'],
                    ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot'],['push-subscribe.yml','Notifikasi app']];
@@ -310,7 +318,7 @@ function renderHome(d) {
         : `<span class="badge" style="background:${c.color}">${c.short}</span>`}
       <div style="min-width:0"><div class="p">${c.label}</div><a class="n" ${ext(p.url)}>${esc(p.name || c.label)}</a></div></div>`;
     const ttOld = k === 'tiktok' && p.followers == null;   // TikTok numbers not readable (old connection): upload log
-    const vl = k === 'tiktok' ? `Views ${(p.recent || []).length} video terbaru` : 'Total views';
+    const vl = p.views_scope ? `Views ${p.views_scope}` : 'Total views';
     const body = ttOld
       ? `<div class="main">${mine.length}</div><div class="mainl">Video diupload lewat uploader</div>
          <div class="row2"><div class="mini"><div class="v">${esc(ago(mine[0]?.at) || '—')}</div><div class="l">Upload terakhir</div></div>
@@ -318,6 +326,9 @@ function renderHome(d) {
       : `<div class="main">${fmt(p.followers)}</div><div class="mainl">${c.fl}</div>${delta(h, 'f')}
          <div class="row2"><div class="mini"><div class="v">${p.views != null ? fmt(p.views) : mine.length}</div><div class="l">${p.views != null ? vl : 'Upload tercatat'}</div></div>
          <div class="mini"><div class="v">${fmt(p.posts)}</div><div class="l">${c.pl}</div></div></div>
+         ${p.watch_hours != null || p.shares != null ? `<div class="row2">
+           ${p.watch_hours != null ? `<div class="mini"><div class="v">${fmtH(p.watch_hours)}</div><div class="l">Jam tonton</div></div>` : ''}
+           ${p.shares != null ? `<div class="mini"><div class="v">${fmt(p.shares)}</div><div class="l">Dibagikan${p.views_scope ? ' · ' + esc(p.views_scope) : ''}</div></div>` : ''}</div>` : ''}
          ${p.likes != null ? `<div class="row2"><div class="mini"><div class="v">${fmt(p.likes)}</div><div class="l">Total likes</div></div>
          <a class="mini" ${ext(p.url)} style="text-decoration:none"><div class="v">Buka ↗</div><div class="l">Profil</div></a></div>` : ''}`;
     return `<div class="card">${head}${body}
@@ -332,7 +343,72 @@ function renderHome(d) {
     const b = e.target.closest('button'); if (!b) return;
     RANGE[g.dataset.k] = +b.dataset.n; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(g.dataset.k);
   });
+  renderSum(d); renderDaily(d);
   renderToday();
+}
+
+// ---- Ringkasan > views & shares of every platform, as bars ----
+const fmtH = h => h == null ? '—' : (h >= 100 ? fmt(Math.round(h)) : String(h).replace('.', ',')) + ' jam';
+function renderSum(d) {
+  const P = d.platforms || {}, ks = Object.keys(PL);
+  const views = ks.filter(k => P[k]?.views != null), shares = ks.filter(k => P[k]?.shares != null);
+  const sum = (list, key) => list.reduce((a, k) => a + (P[k][key] || 0), 0);
+  const group = (list, key, title) => {
+    if (!list.length) return `<div class="mute small" style="margin-top:10px">${title}: belum terbaca.</div>`;
+    const max = Math.max(1, ...list.map(k => P[k][key]));
+    return `<div class="mainl" style="margin-top:12px;font-weight:700;color:var(--ink)">${title}</div>` + list.map(k => `<div class="barrow hbar" title="${PL[k].label}: ${fmt(P[k][key])}">
+        <div class="lb"><span>${PL[k].label}${P[k].views_scope && key !== 'watch_hours' ? ` <span class="mute small">(${esc(P[k].views_scope)})</span>` : ''}</span><b>${fmt(P[k][key])}</b></div>
+        <div class="bar"><i style="width:${Math.max(2, P[k][key] / max * 100).toFixed(1)}%;background:${PL[k].color}"></i></div></div>`).join('');
+  };
+  const miss = ks.filter(k => P[k]?.views == null).map(k => PL[k].label);
+  $('sum').innerHTML = `<div class="tot2">
+      <div class="mini"><div class="v">${views.length ? fmt(sum(views, 'views')) : '—'}</div><div class="l">Total views semua platform</div></div>
+      <div class="mini"><div class="v">${shares.length ? fmt(sum(shares, 'shares')) : '—'}</div><div class="l">Total dibagikan</div></div></div>
+    ${P.youtube?.watch_hours != null ? `<div class="mini" style="margin-top:10px"><div class="v">${fmtH(P.youtube.watch_hours)}</div><div class="l">Waktu tonton YouTube (semua video)</div></div>` : ''}
+    ${group(views, 'views', '👁 Views per platform')}${group(shares, 'shares', '↗ Dibagikan per platform')}
+    <div class="mute small">YouTube = total channel; Instagram & TikTok = jumlah dari post terbaru (tidak ada angka total dari platformnya).${miss.length ? ` Belum terbaca: ${miss.join(', ')} — lihat catatan di kartunya.` : ''}</div>`;
+}
+
+// ---- Ringkasan > daily bar chart (YouTube Analytics; without it: daily views from the saved history) ----
+let DMET = 'v';
+function renderDaily(d) {
+  const yt = d.platforms?.youtube || {};
+  let rows = (yt.daily || []).map(r => ({d: r.d, v: r.v, w: r.w, s: r.s})), src = 'YouTube Analytics (data telat ±2 hari)';
+  if (!rows.length) {   // views per day = difference of the channel total between saved days
+    const h = (d.history?.youtube || []).filter(x => x.v != null);
+    rows = h.slice(1).map((x, i) => ({d: x.d, v: Math.max(0, x.v - h[i].v)})).slice(-28); src = 'selisih total views harian';
+  }
+  const mets = [['v', 'Views'], ['w', 'Jam tonton'], ['s', 'Dibagikan']].filter(([k]) => rows.some(r => r[k] != null));
+  if (!mets.some(([k]) => k === DMET)) DMET = 'v';
+  if (rows.length < 2) { $('daily').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📊 Grafik harian YouTube</div>
+      <div class="mute small" style="margin-top:6px">Grafik batang muncul setelah ada data 2 hari${yt.note ? '. ' + esc(yt.note) : '.'}</div>`; return; }
+  const name = Object.fromEntries(mets)[DMET], val = r => r[DMET] ?? 0, fv = v => DMET === 'w' ? fmtH(Math.round(v * 10) / 10) : fmt(v);
+  const W = 300, H = 150, T = 14, B = 2, n = rows.length, gap = 2, bw = (W - gap * (n - 1)) / n, max = Math.max(1, ...rows.map(val));
+  const Y = v => H - B - v / max * (H - T - B), tg = s => new Date(s).toLocaleDateString('id-ID', {day: 'numeric', month: 'short'});
+  const bar = (r, i) => { const x = i * (bw + gap), y = Y(val(r)), h = H - B - y, rr = Math.min(4, bw / 2, h);   // rounded top, flat on the baseline
+    return h <= 0 ? '' : `<path d="M${x.toFixed(1)},${(H - B).toFixed(1)}V${(y + rr).toFixed(1)}Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)}H${(x + bw - rr).toFixed(1)}Q${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw).toFixed(1)},${(y + rr).toFixed(1)}V${(H - B).toFixed(1)}Z" fill="var(--yt)" data-i="${i}"/>`; };
+  const total = rows.reduce((a, r) => a + val(r), 0);
+  $('daily').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📊 Grafik harian YouTube · ${name}</div>
+    ${mets.length > 1 ? `<div class="rng" id="dmet">${mets.map(([k, t]) => `<button data-m="${k}" class="${k === DMET ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
+    <div class="mute small" style="margin-top:6px">${n} hari: ${fv(total)} · tertinggi ${fv(max)} — sentuh batang buat lihat angkanya</div>
+    <div class="bars"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${name} harian YouTube, ${n} hari, total ${fv(total)}">
+      <line x1="0" x2="${W}" y1="${T}" y2="${T}" stroke="var(--grid)" stroke-dasharray="3 3"/>
+      <line x1="0" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="var(--grid)"/>
+      ${rows.map(bar).join('')}<rect id="dsel" fill="none" stroke="var(--ink)" stroke-width="1.5" rx="3" style="display:none"/></svg>
+      <div class="tip" id="dtip"></div>
+      <div class="ax"><span>${tg(rows[0].d)}</span><span>${tg(rows[n - 1].d)}</span></div></div>
+    <details class="tbl"><summary>Lihat tabel</summary><table>${rows.slice().reverse().map(r => `<tr><td>${tg(r.d)}</td><td>${fv(val(r))}</td></tr>`).join('')}</table></details>
+    <div class="mute small">Sumber: ${src}.</div>`;
+  if ($('dmet')) $('dmet').onclick = e => { const b = e.target.closest('button'); if (b) { DMET = b.dataset.m; renderDaily(d); } };
+  const svg = $('daily').querySelector('svg'), tip = $('dtip'), sel = $('dsel');
+  const on = e => { const r = svg.getBoundingClientRect(), t = e.touches ? e.touches[0] : e;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((t.clientX - r.left) / r.width * n))), x = i * (bw + gap), y = Y(val(rows[i]));
+    sel.setAttribute('x', x - 1); sel.setAttribute('y', Math.min(y, H - B - 4) - 1); sel.setAttribute('width', bw + 2); sel.setAttribute('height', Math.max(4, H - B - y) + 2); sel.style.display = '';
+    tip.style.display = 'block'; tip.style.left = ((x + bw / 2) / W * r.width) + 'px'; tip.style.top = (svg.offsetTop + Math.min(y, H - B - 4) / H * r.height) + 'px';
+    tip.textContent = `${tg(rows[i].d)}: ${fv(val(rows[i]))}`; };
+  const off = () => { tip.style.display = sel.style.display = 'none'; };
+  svg.addEventListener('touchstart', on, {passive: true}); svg.addEventListener('touchmove', on, {passive: true});
+  svg.addEventListener('mousemove', on); svg.addEventListener('touchend', () => setTimeout(off, 1500)); svg.addEventListener('mouseleave', off);
 }
 
 // ---- Video ----
@@ -350,7 +426,7 @@ function renderVideo() {
       ${r.thumb ? `<img src="${esc(safeUrl(r.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph></div>'">` : '<div class="ph"></div>'}
       <div style="min-width:0;flex:1"><div class="t">${esc(r.title || '(tanpa judul)')}</div>
         <div class="w">${esc(ago(r.at))}${r.privacy && r.privacy !== 'public' ? ' · ' + esc(r.privacy) : ''}</div>
-        <div class="stats">${r.views != null ? `<span>👁 ${fmt(r.views)}</span>` : ''}${r.likes != null ? `<span>❤️ ${fmt(r.likes)}</span>` : ''}${r.comments != null ? `<span>💬 ${fmt(r.comments)}</span>` : ''}
+        <div class="stats">${r.views != null ? `<span>👁 ${fmt(r.views)}</span>` : ''}${r.likes != null ? `<span>❤️ ${fmt(r.likes)}</span>` : ''}${r.comments != null ? `<span>💬 ${fmt(r.comments)}</span>` : ''}${r.shares != null ? `<span>↗ ${fmt(r.shares)}</span>` : ''}${r.watch_hours != null ? `<span>⏱ ${fmtH(r.watch_hours)}</span>` : ''}
           ${r.views == null && r.likes == null ? '<span class="mute small">Buka ↗</span>' : ''}</div></div></a>`).join('');
 }
 
