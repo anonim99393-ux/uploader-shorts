@@ -1,15 +1,17 @@
 name: Statistik dashboard
-# Every 3 hours: read the channel numbers (YouTube + Instagram), the upload log and the reply log, and save them as
+# Every 10 minutes (and on demand from the page's "Update sekarang" button): read the channel numbers (YouTube + Instagram), the upload log and the reply log, and save them as
 # stats.json on the "stats" branch. monitor.html (GitHub Pages) reads that file, so the owner sees every account on
 # one page. Read-only: it posts nothing and saves no token (the posting workflows own the tokens).
 # Optional repo variable TIKTOK_HANDLE (without @) if the TikTok name cannot be read from the upload log.
 on:
   schedule:
-    - cron: '41 */3 * * *'
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: stats
+concurrency:
+  group: stats
+  cancel-in-progress: false
 defaults:
   run:
     shell: bash

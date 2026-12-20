@@ -35,6 +35,10 @@
   .tabs button{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
   .tabs button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
   .scroll{overflow-x:auto}
+  .live{font-size:12px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:6px}
+  .live.on{color:var(--bad)} .ldot{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .live.on .ldot{animation:pulse 1.6s infinite} @keyframes pulse{50%{opacity:.25}}
+  button:disabled{opacity:.6;cursor:wait}
   .st{font-weight:600;white-space:nowrap} .st.ok{color:var(--ok)} .st.bad{color:var(--bad)} .st.run{color:var(--warn)}
 </style>
 </head>
@@ -42,7 +46,7 @@
 <main>
 <header>
   <div><h1>Pantau Akun — Gabut Produktif</h1><div class="mute" id="upd">Memuat…</div></div>
-  <button id="reload">↻ Muat ulang</button>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="live" id="live"><span class="ldot"></span> LIVE</span><button id="now">⚡ Update sekarang</button></div>
 </header>
 
 <div class="grid" id="cards"></div>
@@ -63,12 +67,18 @@
     <div class="card scroll"><table id="runs"></table><p class="mute" id="replied"></p></div>
   </div>
 </div>
-<p class="mute">Angka diperbarui otomatis tiap 3 jam oleh workflow <b>Statistik dashboard</b>. Mau sekarang? Buka tab Actions → Statistik dashboard → Run workflow.</p>
+<p class="mute">Halaman ini mengecek data baru sendiri tiap menit (tanpa perlu di-refresh). Angkanya diambil dari YouTube &amp; Instagram tiap 10 menit,
+atau langsung saat lu klik <b>⚡ Update sekarang</b> (butuh token GitHub yang sudah disimpan di halaman <a href="dashboard.html">Dashboard Upload</a>).</p>
 </main>
 
 <script>
 const REPO = 'anonim99393-ux/uploader-shorts';
-const STATS = `https://raw.githubusercontent.com/${REPO}/stats/stats.json`;
+const API = `https://api.github.com/repos/${REPO}`;
+const TOKEN = localStorage.getItem('ghTok') || '';   // the same token the upload dashboard saves; optional
+const gh = (path, opt = {}) => fetch(API + path, {...opt, headers: {Accept: 'application/vnd.github+json',
+  ...(TOKEN ? {Authorization: 'Bearer ' + TOKEN} : {}), ...(opt.headers || {})}});
+const POLL = TOKEN ? 60e3 : 180e3;   // without a token GitHub allows 60 calls an hour per visitor
+let SHA = null, busy = false;
 const PL = {
   youtube:   {label:'YouTube',   color:'#e5484d', fl:'Subscriber', vl:'Total views', pl:'Video'},
   instagram: {label:'Instagram', color:'#c2298a', fl:'Followers',  vl:'Total views', pl:'Post'},
@@ -171,34 +181,69 @@ function postedTable(d) {
   $('replied').textContent = `Komentar yang sudah dibalas otomatis: YouTube ${r.youtube ?? 0}, Instagram ${r.instagram ?? 0}.`;
 }
 
-async function runs() {   // public GitHub API, no token needed (60 calls an hour per visitor)
-  const out = await Promise.all(WORKFLOWS.map(async ([f, name]) => {
+async function runs() {   // one call for all workflows
+  let all = null;
+  try { all = (await (await gh('/actions/runs?per_page=40&exclude_pull_requests=true')).json()).workflow_runs; } catch {}
+  const out = WORKFLOWS.map(([f, name]) => {
     try {
-      const j = await (await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${f}/runs?per_page=1`)).json();
-      const r = j.workflow_runs?.[0];
+      if (!all) throw 0;
+      const r = all.find(x => (x.path || '').endsWith('/' + f));
       if (!r) return `<tr><td>${name}</td><td class="mute">belum pernah jalan</td><td></td></tr>`;
       const st = r.status !== 'completed' ? ['run', '⏳ jalan'] : r.conclusion === 'success' ? ['ok', '✅ sukses'] : r.conclusion === 'skipped' ? ['', '⏭️ dilewati'] : ['bad', '❌ ' + r.conclusion];
       return `<tr><td><a href="${esc(safeUrl(r.html_url))}" target="_blank" rel="noopener">${name}</a></td><td class="st ${st[0]}">${st[1]}</td><td class="mute">${esc(ago(r.updated_at))}</td></tr>`;
     } catch { return `<tr><td>${name}</td><td class="mute">tidak terbaca</td><td></td></tr>`; }
-  }));
+  });
   $('runs').innerHTML = '<tr><th>Workflow</th><th>Terakhir</th><th></th></tr>' + out.join('');
 }
 
+function stamp(extra) {
+  if (DATA) $('upd').textContent = `Angka diambil ${ago(DATA.updated_at)} (${tgl(DATA.updated_at)})` + (extra ? ' · ' + extra : '');
+  $('live').classList.toggle('on', !!DATA && Date.now() - new Date(DATA.updated_at) < 30 * 6e4);
+  $('live').title = $('live').classList.contains('on') ? 'Data kurang dari 30 menit' : 'Data sudah lama: cek status workflow';
+}
+
+// The newest commit of the "stats" branch, then the file at exactly that commit: never a cached old copy.
 async function load() {
-  $('upd').textContent = 'Memuat…';
   runs();
   try {
-    const res = await fetch(STATS + '?t=' + Date.now(), {cache: 'no-store'});
-    if (!res.ok) throw new Error(res.status === 404 ? 'belum ada data — jalankan workflow "Statistik dashboard" sekali dulu' : 'HTTP ' + res.status);
-    DATA = await res.json();
-    $('upd').textContent = `Diperbarui ${ago(DATA.updated_at)} (${tgl(DATA.updated_at)})`;
-    cards(DATA); recent(); postedTable(DATA);
+    const b = await gh('/branches/stats');
+    if (b.status === 404) throw new Error('belum ada data — klik ⚡ Update sekarang, atau tunggu 10 menit');
+    if (b.status === 403) throw new Error('batas cek GitHub habis, coba lagi beberapa menit');
+    const sha = (await b.json()).commit.sha;
+    if (sha !== SHA) {
+      const res = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/stats.json`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      DATA = await res.json(); SHA = sha;
+      cards(DATA); recent(); postedTable(DATA);
+    }
+    stamp();
   } catch (e) {
     $('upd').textContent = 'Gagal memuat statistik: ' + e.message;
   }
+  return SHA;
 }
-$('reload').onclick = load;
+
+$('now').onclick = async () => {
+  if (!TOKEN) { alert('Simpan dulu token GitHub di halaman Dashboard Upload (sekali aja), baru tombol ini bisa dipakai.'); return; }
+  if (busy) return; busy = true; $('now').disabled = true;
+  const before = SHA;
+  try {
+    const r = await gh('/actions/workflows/stats.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main'})});
+    if (r.status !== 204) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
+    for (let i = 0; i < 24; i++) {   // the run takes about half a minute
+      $('now').textContent = `⏳ Ngambil angka… ${i * 5}s`;
+      await new Promise(ok => setTimeout(ok, 5000));
+      if (i % 2 && (await load()) !== before) break;
+    }
+    stamp(SHA !== before ? 'baru saja diperbarui ✅' : 'belum selesai, nanti muncul sendiri');
+  } catch (e) { alert(e.message); }
+  busy = false; $('now').disabled = false; $('now').textContent = '⚡ Update sekarang';
+};
+
 load();
+setInterval(() => { if (!busy && !document.hidden) load(); }, POLL);
+setInterval(() => DATA && stamp(), 30e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) load(); });
 </script>
 </body>
 </html>
