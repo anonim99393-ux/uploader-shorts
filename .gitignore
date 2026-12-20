@@ -3,3 +3,4 @@ work/
 .claude/skills/shorts-animator-workspace/
 __pycache__/
 *.pyc
+post.json

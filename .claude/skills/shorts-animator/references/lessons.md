@@ -353,3 +353,14 @@ under the right heading, and commit it.
 - Prop rows between two busts: keep their bottoms ≤ y 850 and labels ≤ y 815 when the heads sit around y 975. Labels at y 900 went behind the heads.
 - Mix: compressor + limiter before a two-pass linear loudnorm. Linear loudnorm alone stopped at −15.8 LUFS (TP-limited), so add the last dB with `volume`. Music ×0.25 sat 12–15 dB under the voice.
 - 11 TTS lines = 375 credits. The account had only ~1,330 credits left at the start: check the balance before planning a long script.
+
+## Kenapa Kita Bisa Merinding? (Neon Tubes, Canvas2D take, 72 s, 30 fps, 20 Dec 2026)
+- **Gemini TTS free tier = 10 requests per day per model** (`gemini-2.5-flash-preview-tts`; 429 says "retry in ~5 h"). 12 lines + 2 retakes didn't fit. Other TTS models have their own quota (`gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-2.5-pro-preview-tts`), same voice "Puck". Plan: at most ~9 lines per model per day, or split lines across models. Per-minute 429s are normal: retry with backoff.
+- `gemini-3.8-flash-tts` **reads a style instruction aloud** ("Bacakan dengan gaya ..."): send it the plain line only. The 2.5 model takes the instruction fine.
+- Gemini STT (`gemini-3.5-flash-lite`, audio inline as mp3) caught real problems: "berbulu lebat" heard as "berburu lebah", "berisi" as "berisik". Avoid near-homophones in key lines ("bulu tebal", "bermanfaat") instead of hoping the TTS says them crisply. Gemini STT sometimes adds "[noise]" / timestamps between words: ignore them.
+- Neon without WebGL: record every tube as an op (Path2D or text), then draw in passes: boards → half-res emission canvas blurred twice with `lighter` (40 px lights the brick wall, 5 px bloom) → glass (unlit grey, colour, white-mixed core, white streak). Wet street = the scene canvas mirrored in 6 px strips with a sine x-offset, alpha .5, blur 2. Rendering 2,168 frames with 4 workers took 8 min (canvas `filter: blur` is the cost).
+- Neon text: Fredoka `strokeText` (outline letters) reads well from ~60 px at 1080 wide; smaller labels smudge on the contact sheet but are fine full size.
+- Characters switch poses on the beat (hair flat / hair up), never tween: cheap and fits the style. Raka's shoulders at head + 160·s, or a big neck gap shows.
+- Ending: four icon signs (thumb, bubble, share arrow, bell) striking in sequence on the spoken words, each on its own board, read clearly.
+- Mix: compressor → +6.6 dB → alimiter at 0.7 with a 192 kHz pass gave −13.7 LUFS, TP −2.9. One alimiter at 48 kHz still left TP +0.6.
+- Auto-upload test passed: `post_all.sh` → YouTube public, Instagram Reel, TikTok as an inbox draft (app not audited), Telegram report, logged in `post-log`.
