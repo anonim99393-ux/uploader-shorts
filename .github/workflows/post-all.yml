@@ -1,4 +1,5 @@
 name: Upload ke semua platform
+run-name: Upload ${{ inputs.video }}
 # Posts one video from the temporary "post-queue" branch to YouTube, TikTok and Instagram at once, each with its own
 # text from queue/<video>.post.json, then sends the owner one Telegram report: which platforms worked (with links),
 # which failed (and why), plus the pin comments to paste. Queued by tools/post_all.sh.

@@ -96,6 +96,13 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .mute{color:var(--mute)} .small{font-size:.85rem}
   .btn{display:block;text-align:center;padding:14px;border-radius:14px;background:var(--bg);font-weight:700;text-decoration:none;margin-top:10px}
   .empty{color:var(--mute);text-align:center;padding:30px 10px}
+  .q-st{font-weight:800;margin-top:6px} .q-st.ok{color:var(--ok)} .q-st.bad{color:var(--bad)} .q-st.run{color:var(--warn)}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .acts button,.tokin button{flex:1;min-width:120px;min-height:48px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700}
+  .acts button.pri,.tokin button.pri{background:var(--accent);color:#fff}
+  .acts button:disabled{opacity:.5}
+  input[type=datetime-local],.tokin input{width:100%;min-height:48px;margin-top:10px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+  .pf{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px} .pf span{padding:6px 12px;border-radius:999px;background:var(--bg);font-weight:700;font-size:.85rem}
   .toast{position:fixed;left:16px;right:16px;bottom:calc(var(--nav) + var(--bot) + 14px);z-index:6;background:var(--ink);color:var(--card);padding:14px 16px;border-radius:14px;font-size:.95rem;display:none}
 </style>
 </head>
@@ -117,6 +124,11 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 </section>
 
 <section id="s-upload">
+  <h2>Antrean &amp; jadwal</h2>
+  <div id="tokbox"></div>
+  <div id="queue"><div class="empty">Memuat…</div></div>
+  <h2>Hasil upload terakhir</h2>
+  <div id="results"><div class="empty">Memuat…</div></div>
   <h2>Catatan upload</h2>
   <div id="ups"></div>
 </section>
@@ -127,7 +139,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   <div class="card" id="replied"></div>
   <div class="card small mute">
     Angka diambil dari YouTube &amp; Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.
-    Tombol ⚡ butuh token GitHub yang disimpan di halaman Dashboard Upload di HP ini.
+    Tombol ⚡ dan atur jadwal upload butuh token GitHub yang disimpan di HP ini (tab Upload atau Dashboard Upload).
     <a class="btn" href="monitor.html?web=1">💻 Buka versi web</a>
     <a class="btn" href="dashboard.html">⬆️ Dashboard Upload</a>
   </div>
@@ -172,6 +184,7 @@ function show(s) {
   document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === 's-' + s));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   window.scrollTo(0, 0);
+  if (s === 'upload' && typeof loadQueue === 'function') loadQueue(true);
 }
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.s; };
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
@@ -288,6 +301,106 @@ async function renderRuns() {
   }).join('');
 }
 
+
+// ---- Upload queue: videos waiting on post-queue, their time (post_at), post now, and the result of each upload ----
+const QPL = {youtube:'YouTube', tiktok:'TikTok', instagram:'Instagram'};
+const b64 = t => btoa(unescape(encodeURIComponent(t)));
+const toLocalInput = iso => { const d = new Date(iso || Date.now() + 36e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+let QBUSY = false, QLOADED = 0;
+function renderTokBox() {
+  $('tokbox').innerHTML = TOKEN ? '' : `<div class="card tokin"><div class="mainl">Biar bisa atur jadwal dan upload dari sini, simpan token GitHub di HP ini
+    (fine-grained, repo <b>uploader-shorts</b>, izin <b>Contents</b> + <b>Actions</b>: Read and write). Token cuma disimpan di HP ini.</div>
+    <input type="password" id="tokin" placeholder="github_pat_..." autocomplete="off"><div class="acts"><button class="pri" id="toksave">Simpan token</button></div></div>`;
+  if (!TOKEN) $('toksave').onclick = () => { const v = $('tokin').value.trim(); if (!v) return; localStorage.setItem('ghTok', v); location.reload(); };
+}
+async function putPost(video, edit, msg) {
+  const path = `/contents/queue/${encodeURIComponent(video)}.post.json`;
+  const cur = await gh(path + '?ref=post-queue');
+  if (!cur.ok) throw new Error('video sudah tidak di antrean (HTTP ' + cur.status + ')');
+  const f = await cur.json(), d = JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, '')))));
+  edit(d);
+  const r = await gh(path, {method: 'PUT', body: JSON.stringify({message: msg, content: b64(JSON.stringify(d, null, 1)), sha: f.sha, branch: 'post-queue'})});
+  if (!r.ok) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Contents: Read and write');
+}
+async function runPost(video, platforms = 'all') {
+  const r = await gh('/actions/workflows/post-all.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main', inputs: {video, platforms}})});
+  if (r.status !== 204) throw new Error('GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
+}
+async function jobsOf(run) {
+  try { const j = await (await gh(`/actions/runs/${run.id}/jobs`)).json();
+    const out = {}; for (const x of j.jobs || []) { const k = Object.keys(QPL).find(p => x.name.toLowerCase().startsWith(p)); if (k) out[k] = x; } return out;
+  } catch { return {}; }
+}
+const jobChip = (k, x) => !x ? '' : `<span>${x.status !== 'completed' ? '⏳' : x.conclusion === 'success' ? '✅' : x.conclusion === 'skipped' ? '⏭️' : '❌'} ${QPL[k]}</span>`;
+const failedOf = jobs => Object.keys(QPL).filter(k => jobs[k] && jobs[k].status === 'completed' && !['success', 'skipped'].includes(jobs[k].conclusion));
+async function loadQueue(force) {
+  if (QBUSY || (!force && Date.now() - QLOADED < 50e3)) return;
+  QBUSY = true; QLOADED = Date.now(); renderTokBox();
+  try {
+    const runsR = await gh('/actions/workflows/post-all.yml/runs?per_page=12');
+    if (runsR.status === 403) throw new Error('batas cek GitHub habis, simpan token biar lebih longgar');
+    const runs = (await runsR.json()).workflow_runs || [];
+    const vidOf = r => (r.display_title || '').replace(/^Upload /, '');
+    // queue
+    const br = await gh('/branches/post-queue'); let items = [];
+    if (br.ok) {
+      const sha = (await br.json()).commit.sha;
+      const tree = await (await gh(`/git/trees/${sha}?recursive=1`)).json();
+      const names = (tree.tree || []).map(x => x.path).filter(p => /^queue\/.+\.post\.json$/.test(p));
+      items = await Promise.all(names.map(async p => { const v = p.slice(6, -10);
+        let d = {}; try { d = await (await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${p}`)).json(); } catch {}
+        return {v, d}; }));
+    }
+    items.sort((a, b) => (a.d.post_at || '9').localeCompare(b.d.post_at || '9'));
+    const qh = [];
+    for (const {v, d} of items) {
+      const run = runs.find(r => vidOf(r) === v);
+      let st = ['', '🕓 Menunggu, belum dijadwal'], jobs = {}, failed = [];
+      if (d.started && run && new Date(run.created_at) >= new Date(d.started) - 12e4) {
+        jobs = await jobsOf(run); failed = failedOf(jobs);
+        st = run.status !== 'completed' ? ['run', '⏳ Lagi diupload…'] : failed.length ? ['bad', '❌ Gagal: ' + failed.map(k => QPL[k]).join(', ')] : ['ok', '✅ Selesai'];
+      } else if (d.started) st = ['run', '⏳ Mulai diupload ' + tgl(d.started)];
+      else if (d.post_at) st = new Date(d.post_at) <= Date.now() ? ['run', '⏰ Waktunya tiba, nunggu giliran (dicek tiap 15 menit)'] : ['', '⏰ Diupload ' + tgl(d.post_at)];
+      const title = d.youtube?.title || d.tiktok?.caption || v;
+      qh.push(`<div class="card" data-v="${esc(v)}"><div class="up-v">${esc(title)}</div><div class="mute small">${esc(v)}</div>
+        <div class="q-st ${st[0]}">${esc(st[1])}</div>${Object.keys(jobs).length ? `<div class="pf">${Object.keys(QPL).map(k => jobChip(k, jobs[k])).join('')}</div>` : ''}
+        ${run && failed.length ? `<a class="btn" ${ext(run.html_url)}>📄 Lihat alasan gagal (log)</a>` : ''}
+        ${TOKEN ? `<input type="datetime-local" value="${toLocalInput(d.post_at)}">
+        <div class="acts"><button data-a="save">💾 Simpan jadwal</button><button class="pri" data-a="now">🚀 Upload sekarang</button>
+          ${failed.length ? `<button class="pri" data-a="retry" data-p="${failed.join(',')}">🔁 Ulangi yang gagal</button>` : ''}
+          ${d.post_at && !d.started ? '<button data-a="hold">⏸ Batalkan jadwal</button>' : ''}</div>` : ''}</div>`);
+    }
+    $('queue').innerHTML = qh.join('') || '<div class="empty">Antrean kosong: semua video sudah terupload.</div>';
+    // recent results
+    const recent = runs.slice(0, 6);
+    const rows = await Promise.all(recent.map(async r => ({r, jobs: await jobsOf(r)})));
+    $('results').innerHTML = rows.length ? rows.map(({r, jobs}) => { const f = failedOf(jobs);
+      const st = r.status !== 'completed' ? ['run', '⏳ jalan'] : f.length || r.conclusion !== 'success' ? ['bad', '❌ ada yang gagal'] : ['ok', '✅ sukses'];
+      return `<a class="card" style="display:block;text-decoration:none" ${ext(r.html_url)}><div class="up-v">${esc(vidOf(r).replace(/\.mp4$/, '') || 'Upload')}</div>
+        <div class="mute small">${esc(tgl(r.created_at))}</div><div class="q-st ${st[0]}">${st[1]}</div><div class="pf">${Object.keys(QPL).map(k => jobChip(k, jobs[k])).join('')}</div></a>`; }).join('')
+      : '<div class="empty">Belum ada upload.</div>';
+  } catch (e) { $('queue').innerHTML = `<div class="card msg err">Gagal memuat antrean: ${esc(e.message)}</div>`; }
+  QBUSY = false;
+}
+$('queue').onclick = async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const card = b.closest('[data-v]'), v = card.dataset.v, a = b.dataset.a;
+  card.querySelectorAll('button').forEach(x => x.disabled = true);
+  try {
+    if (a === 'save') { const val = card.querySelector('input').value; if (!val) throw new Error('isi tanggal & jam dulu');
+      const t = new Date(val); if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat');
+      await putPost(v, d => { d.post_at = t.toISOString().replace(/\.\d+Z$/, 'Z'); delete d.started; }, 'Jadwal ' + v);
+      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ✅'); }
+    if (a === 'hold') { await putPost(v, d => { delete d.post_at; }, 'Tahan ' + v); toast('Jadwal dibatalkan, video tetap di antrean'); }
+    if (a === 'now') { if (!confirm('Upload video ini sekarang ke YouTube, TikTok, dan Instagram?')) throw new Error('batal');
+      await putPost(v, d => { d.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); }, 'Start ' + v); await runPost(v);
+      toast('Upload dimulai 🚀 laporan juga masuk Telegram', 5000); }
+    if (a === 'retry') { await putPost(v, d => { d.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); }, 'Retry ' + v); await runPost(v, b.dataset.p);
+      toast('Ngulang ' + b.dataset.p + '…', 5000); }
+    setTimeout(() => loadQueue(true), 4000);
+  } catch (err) { if (err.message !== 'batal') toast(err.message, 6000); card.querySelectorAll('button').forEach(x => x.disabled = false); }
+};
+
 function stamp() {
   if (DATA) $('upd').textContent = 'Diperbarui ' + ago(DATA.updated_at);
   const on = !!DATA && Date.now() - new Date(DATA.updated_at) < 30 * 6e4;
@@ -345,6 +458,7 @@ show(location.hash.slice(1));
 renderVideo();
 load();
 setInterval(() => { if (!busy && !document.hidden) load(); }, POLL);
+setInterval(() => { if (!document.hidden && location.hash === '#upload') loadQueue(); }, TOKEN ? 60e3 : 180e3);
 setInterval(() => DATA && stamp(), 30e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) load(); });
 window.addEventListener('online', () => load());

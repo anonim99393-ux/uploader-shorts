@@ -1,0 +1,49 @@
+name: Upload terjadwal
+# Every 15 minutes: a video waiting on the "post-queue" branch whose post.json has "post_at" at or before now is
+# marked "started" and handed to post-all.yml (YouTube + TikTok + Instagram + Telegram report). One video per run,
+# so two videos never post in the same minute. The owner sets, moves or cancels post_at in the app (app.html, Upload).
+# GitHub can start a scheduled run some minutes late; a video is never posted before its time.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency: post-scheduled
+defaults:
+  run:
+    shell: bash
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  due:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hand the first due video to post-all
+        run: |
+          git fetch -q --depth 1 origin post-queue 2>/dev/null || { echo "antrean kosong"; exit 0; }
+          SHA=$(git rev-parse FETCH_HEAD)
+          VIDEO=$(for f in $(git ls-tree --name-only "$SHA" queue/ | grep '\.post\.json$'); do
+              git show "$SHA:$f" | python3 -c '
+          import json, sys, datetime as dt
+          d = json.load(sys.stdin); t = d.get("post_at")
+          if not t or d.get("started"): sys.exit()
+          when = dt.datetime.fromisoformat(t.replace("Z", "+00:00"))
+          if when <= dt.datetime.now(dt.timezone.utc): print(when.isoformat(), sys.argv[1])' "$(basename "$f" .post.json)"
+            done | sort | head -1 | cut -d' ' -f2)
+          [ -n "$VIDEO" ] || { echo "belum ada video yang waktunya tiba"; exit 0; }
+          case "$VIDEO" in *[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
+          git cat-file -e "$SHA:queue/$VIDEO" || { echo "queue/$VIDEO hilang"; exit 1; }
+          # mark it started first, so a slow post-all run is never started twice
+          git show "$SHA:queue/$VIDEO.post.json" | python3 -c '
+          import json, sys, datetime as dt
+          d = json.load(sys.stdin); d["started"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          json.dump(d, open("post.json", "w"), ensure_ascii=False, indent=1)'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
+          git read-tree "$SHA" && git update-index --add --cacheinfo "100644,$(git hash-object -w post.json),queue/$VIDEO.post.json"
+          C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$(git write-tree)" -p "$SHA" -m "Start $VIDEO")
+          git push -q origin "$C:refs/heads/post-queue"
+          gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=all
+          echo "diserahkan ke post-all: $VIDEO" | tee -a "$GITHUB_STEP_SUMMARY"

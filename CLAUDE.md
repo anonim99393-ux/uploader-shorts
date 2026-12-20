@@ -35,7 +35,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
   **lalu ajakan "Jangan lupa like, komen, share, dan subscribe!"** (suara + teks di layar, ikon 👍💬↗🔔).
   Kalimat penutup boleh divariasikan sedikit, tapi keempatnya (like, komen, share, subscribe) wajib ada.
 - **Anti "konten massal" (biar aman review YPP):**
-  - Target owner 10 video/hari (20 Des 2026): video jadi langsung diupload; jarak tayang YouTube diatur `publish_at: auto`.
+  - Target owner 10 video/hari (20 Des 2026): video jadi langsung masuk antrean; jarak upload diatur `post_at: auto` (bisa diubah owner di app GP).
     Jangan 2 video berturut-turut dengan format yang sama.
   - Gilir format: skit Raka, mitos vs fakta, tebak-tebakan, dialog Raka vs Raka 2027,
     eksperimen "kalau X terjadi…", countdown "3 hal…", **"Gimana X dibangun?"**
@@ -51,8 +51,10 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 ## C. Pengiriman (setelah tiap video) — otomatis, owner tidak perlu salin-tempel
 1. Tulis `post.json` (judul YouTube **dengan `#shorts` di akhir** — kecuali video **lebih dari 3 menit**: itu bukan Shorts,
    jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, pin comment, `"telegram": true`)
-   — YouTube **selalu pakai `"publish_at": "auto"`** (owner minta 20 Des 2026: YouTube dijadwal biar nggak barengan, slot 90 menit, 07.00–22.00 WIB;
-   TikTok + Instagram tetap langsung posting) —
+   — **selalu pakai `"post_at": "auto"`** (owner minta 20 Des 2026: atur jadwal dari app GP): video menunggu di antrean `post-queue`
+   dengan jam otomatis (slot 90 menit setelah upload/jadwal terakhir, 07.00–22.00 WIB), lalu workflow `post-scheduled.yml` (tiap 15 menit)
+   upload ke semua platform pada jamnya. Owner bisa ubah jam, batalkan, "Upload sekarang", lihat yang gagal dan "Ulangi yang gagal"
+   di `app.html` tab Upload (butuh token GitHub di HP). Tanpa `post_at` = langsung upload; `youtube.publish_at: "auto"` = cuma YouTube yang dijadwal —
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
    → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan ke Telegram**
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati), video-nya, dan teks pin comment untuk disematkan manual.
