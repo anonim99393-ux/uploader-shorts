@@ -12,6 +12,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pantau GP">
+<script>
+// Some phones hand the page a desktop-wide screen (Chrome "desktop site", or a phone setting): everything then looks
+// tiny. On a touch screen held upright, scale the whole app so it is laid out for a ~412px-wide phone.
+function fitPhone() {
+  const w = document.documentElement.clientWidth || innerWidth;
+  const phone = matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth * 1.2 && w > 520;
+  document.documentElement.style.zoom = phone ? Math.min(3, w / 412).toFixed(3) : '';
+}
+fitPhone(); addEventListener('resize', () => { document.documentElement.style.zoom = ''; fitPhone(); });
+</script>
 <style>
   :root{--bg:#f2f2f6;--card:#fff;--ink:#16161a;--mute:#5f5f66;--line:#e3e3e8;--grid:#e6e6eb;--ok:#1a7f37;--bad:#c62828;--warn:#9a6700;--accent:#ff7a00;
         --nav:72px;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
