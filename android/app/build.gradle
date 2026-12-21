@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+// The App GP as an Android app: a full-screen WebView of the GitHub Pages app (app.html).
+// Built and signed by .github/workflows/apk.yml; the signing key never sits in the repo.
+def code = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+android {
+    namespace 'io.github.gabutproduktif.appgp'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.gabutproduktif.appgp'
+        minSdk 24
+        targetSdk 34
+        versionCode code
+        versionName "1.${code}"
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KS_FILE') ?: 'none.jks')
+            storePassword System.getenv('KS_PASS')
+            keyAlias 'appgp'
+            keyPassword System.getenv('KS_PASS')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

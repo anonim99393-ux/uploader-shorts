@@ -1,0 +1,52 @@
+name: App GP - build APK
+# Builds the Android app (android/: a full-screen WebView of app.html) and puts it in the "apk" release:
+#   https://github.com/<repo>/releases/download/apk/pantau-gp.apk
+# The signing key is made on the first run and kept encrypted in that release (password: PUSH_PASS, else the
+# Telegram bot token), so every new APK installs over the old one.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['android/**', '.github/workflows/apk.yml']
+permissions:
+  contents: write
+concurrency: apk
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KS_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Signing key (made once, kept encrypted in the release)
+        run: |
+          [ -n "$KS_PASS" ] || { echo "Isi dulu secret PUSH_PASS."; exit 1; }
+          gh release view apk -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create apk -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "App GP (Android)" --notes "APK Pantau GP: download pantau-gp.apk, lalu install di HP Android."
+          cd "$RUNNER_TEMP"
+          if gh release download apk -p ks.enc -R "$GITHUB_REPOSITORY" 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KS_PASS -in ks.enc -out key.jks
+          else
+            keytool -genkeypair -keystore key.jks -alias appgp -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass:env KS_PASS -keypass:env KS_PASS -dname "CN=Pantau GP"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KS_PASS -in key.jks -out ks.enc
+            gh release upload apk ks.enc --clobber -R "$GITHUB_REPOSITORY"
+          fi
+          echo "KS_FILE=$RUNNER_TEMP/key.jks" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+      - name: Publish
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/pantau-gp.apk"
+          gh release upload apk "$RUNNER_TEMP/pantau-gp.apk" --clobber -R "$GITHUB_REPOSITORY"
+          rm -f "$RUNNER_TEMP/key.jks"
+          echo "APK: https://github.com/$GITHUB_REPOSITORY/releases/download/apk/pantau-gp.apk" >> "$GITHUB_STEP_SUMMARY"
