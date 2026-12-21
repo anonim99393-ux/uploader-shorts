@@ -227,6 +227,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .lk-f input:focus{outline:2px solid #ff9a3c;border-color:transparent}
   .lk-go{width:100%;min-height:52px;margin-top:18px;border:0;border-radius:14px;background:#ff7a00;color:#fff;font:inherit;font-weight:800;font-size:1.05rem}
   .lk-go:disabled{opacity:.5}
+  .lk-bio{width:100%;min-height:58px;border:0;border-radius:14px;background:#ff7a00;color:#fff;font:inherit;font-weight:800;font-size:1.1rem}
+  .lk-or{text-align:center;color:#8a8a92;font-size:.85rem;margin:14px 0 -4px}
   .lk-n{font-size:.78rem;color:#8a8a92;margin-top:14px;line-height:1.45;text-align:left}
   .lk-f.shake{animation:shake .35s} @keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
   .lk-low{display:flex;justify-content:space-between;margin-top:14px} .lk-low button{background:none;border:0;color:#ff9a3c;font:inherit;font-weight:700;padding:10px}
@@ -360,7 +362,7 @@ let TOKEN = sessionStorage.getItem('gp_tok') || '';
 function askToken() { lockNow(); return false; }   // every button already has the token once logged in
 function dropBadToken(status) {   // 401 = token expired or revoked: log out, log in again with a new token
   if (status !== 401) return;
-  TOKEN = ''; sessionStorage.removeItem('gp_tok'); localStorage.removeItem('gp_vault');
+  TOKEN = ''; sessionStorage.removeItem('gp_tok'); localStorage.removeItem('gp_vault'); localStorage.removeItem('gp_bio');
   localStorage.setItem('gp_why', 'Token GitHub kedaluwarsa atau dicabut. Masuk lagi pakai token baru.');
   setTimeout(() => location.reload(), 2500);
 }
@@ -1494,7 +1496,8 @@ function lkShow(mode) {   // login | setup (first time / forgot password) | repa
   document.documentElement.classList.toggle('pinset', mode === 'repass' || mode === 'retoken');
   $('lktitle').textContent = {login: 'Masuk', setup: 'Masuk ke Pantau GP', repass: 'Ganti kata sandi', retoken: 'Ganti token GitHub'}[mode];
   $('lkfields').innerHTML = {
-    login: `<label>Akun</label><input value="@${esc(lkUser())}" disabled>` + LK_PW('lk-pw', 'Kata sandi', 'current-password'),
+    login: (bioOn() && bioCan() ? '<button type="button" class="lk-bio" id="lkbio">👆 Masuk pakai sidik jari</button><div class="lk-or">atau</div>' : '')
+      + `<label>Akun</label><input value="@${esc(lkUser())}" disabled>` + LK_PW('lk-pw', 'Kata sandi', 'current-password'),
     setup: (old ? '' : LK_TOK) + LK_PW('lk-pw', 'Bikin kata sandi (min. 8 karakter)', 'new-password') + LK_PW('lk-pw2', 'Ulangi kata sandi', 'new-password'),
     repass: LK_PW('lk-old', 'Kata sandi sekarang', 'current-password') + LK_PW('lk-pw', 'Kata sandi baru (min. 8 karakter)', 'new-password') + LK_PW('lk-pw2', 'Ulangi kata sandi baru', 'new-password'),
     retoken: LK_TOK + LK_PW('lk-old', 'Kata sandi sekarang', 'current-password')}[mode];
@@ -1506,6 +1509,7 @@ function lkShow(mode) {   // login | setup (first time / forgot password) | repa
   $('lkcancel').style.visibility = mode === 'repass' || mode === 'retoken' || (mode === 'setup' && localStorage.getItem('gp_vault')) ? 'visible' : 'hidden';
   lkMsg(localStorage.getItem('gp_why') || ''); localStorage.removeItem('gp_why');
   if (mode === 'login') lkWait(); else $('lkgo').disabled = false;
+  if ($('lkbio')) { $('lkbio').onclick = bioLogin; setTimeout(bioLogin, 300); return; }   // fingerprint first
   const first = $('lkfields').querySelector('input:not([disabled])'); if (first) setTimeout(() => first.focus(), 50);
 }
 function lkIn(tok) {   // logged in: this session only
@@ -1535,6 +1539,7 @@ $('lkform').onsubmit = async e => {
     if (m === 'setup') {
       const tok = (lkVal('lk-tok') || localStorage.getItem('ghTok') || '').trim();
       const me = await lkCheckToken(tok);
+      localStorage.removeItem('gp_bio');   // a new token: the fingerprint copy is of the old one
       await lkSeal(tok, pw, me); return lkIn(tok);
     }
     const cur = await lkOpen(lkVal('lk-old'));
@@ -1542,7 +1547,8 @@ $('lkform').onsubmit = async e => {
     if (m === 'repass') { await lkSeal(cur, pw, lkUser()); toast('🔐 Kata sandi diganti'); }
     if (m === 'retoken') {
       const tok = lkVal('lk-tok').trim(), me = await lkCheckToken(tok);
-      await lkSeal(tok, lkVal('lk-old'), me); TOKEN = tok; sessionStorage.setItem('gp_tok', tok); toast('🔑 Token diganti');
+      await lkSeal(tok, lkVal('lk-old'), me); TOKEN = tok; sessionStorage.setItem('gp_tok', tok);
+      if (bioOn()) { localStorage.removeItem('gp_bio'); toast('🔑 Token diganti. Nyalain sidik jari lagi di sini.', 5000); } else toast('🔑 Token diganti');
     }
     document.documentElement.classList.remove('pinset'); renderAccount();
   } catch (err) { bad(err.message); if (m === 'setup' && localStorage.getItem('ghTok')) { localStorage.removeItem('ghTok'); lkShow('setup'); lkMsg(err.message, true); } }
@@ -1552,18 +1558,72 @@ $('lkforgot').onclick = () => {
   if (!confirm('Lupa kata sandi? Masuk lagi pakai token GitHub lu, lalu bikin kata sandi baru. Akun YouTube/TikTok/IG dan upload aman. Lanjut?')) return;
   lkShow('setup');
 };
+// ---- 👆 Fingerprint login (owner asked 21 Dec 2026). WebAuthn with the PRF extension: the phone's secure chip gives a
+// secret only after the finger (or the phone's screen lock) checks out, and that secret is the AES key that locks a
+// second copy of the token (gp_bio). Without the finger the copy cannot be read. Browsers without PRF (older Chrome,
+// the APK's WebView) simply keep the password.
+const bioRand = n => crypto.getRandomValues(new Uint8Array(n));
+const bioCan = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+const bioOn = () => !!localStorage.getItem('gp_bio');
+async function bioSecret(rawId, salt) {
+  const a = await navigator.credentials.get({publicKey: {challenge: bioRand(32), allowCredentials: [{type: 'public-key', id: rawId}],
+    userVerification: 'required', timeout: 60000, extensions: {prf: {eval: {first: salt}}}}});
+  const r = (a.getClientExtensionResults() || {}).prf;
+  if (!r || !r.results || !r.results.first) throw new Error('HP/browser ini belum bisa ngunci token pakai sidik jari. Update Chrome, atau pakai kata sandi.');
+  return crypto.subtle.importKey('raw', r.results.first, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+async function bioEnable() {
+  if (!TOKEN) throw new Error('Masuk dulu pakai kata sandi.');
+  if (!bioCan()) throw new Error('Browser ini nggak dukung sidik jari. Pakai app yang dipasang dari Chrome.');
+  const salt = bioRand(32);
+  const cred = await navigator.credentials.create({publicKey: {rp: {name: 'Pantau GP'},
+    user: {id: bioRand(16), name: lkUser(), displayName: 'Pantau GP @' + lkUser()}, challenge: bioRand(32),
+    pubKeyCredParams: [{type: 'public-key', alg: -7}, {type: 'public-key', alg: -257}],
+    authenticatorSelection: {authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred'},
+    timeout: 60000, extensions: {prf: {eval: {first: salt}}}}});
+  const ext = (cred.getClientExtensionResults() || {}).prf || {};
+  if (!ext.enabled && !(ext.results && ext.results.first))
+    throw new Error('HP/browser ini belum bisa ngunci token pakai sidik jari. Update Chrome, atau tetap pakai kata sandi.');
+  const key = ext.results && ext.results.first ? await crypto.subtle.importKey('raw', ext.results.first, 'AES-GCM', false, ['encrypt'])
+    : await bioSecret(cred.rawId, salt);   // most phones give the secret on the first use, not at creation
+  const iv = bioRand(12), ct = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, new TextEncoder().encode(TOKEN)));
+  localStorage.setItem('gp_bio', JSON.stringify({v: 1, id: lkB64(new Uint8Array(cred.rawId)), s: lkB64(salt), i: lkB64(iv), c: lkB64(ct)}));
+}
+async function bioLogin() {
+  const v = JSON.parse(localStorage.getItem('gp_bio') || 'null'); if (!v) return;
+  if (lkWait()) return;
+  lkMsg('Tempel jari lu…');
+  try {
+    const key = await bioSecret(unb64(v.id), unb64(v.s));
+    const tok = new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(v.i)}, key, unb64(v.c)));
+    lkIn(tok);
+  } catch (e) {
+    lkMsg(e.name === 'NotAllowedError' || e.name === 'AbortError' ? 'Sidik jari dibatalin. Ketuk tombol 👆 atau pakai kata sandi.'
+      : e.name === 'OperationError' ? 'Sidik jari nggak cocok sama kunci di HP ini. Pakai kata sandi, lalu nyalain sidik jari lagi.'
+      : e.message, e.name !== 'NotAllowedError' && e.name !== 'AbortError');
+  }
+}
 function renderAccount() {
   $('tokset').innerHTML = `<div class="setl">🔐 Akun & keamanan</div>
     <div class="seth">✅ Masuk sebagai <b>@${esc(lkUser())}</b>. Token GitHub disimpan terkunci pakai kata sandi, cuma di HP/browser ini.
       App minta kata sandi tiap dibuka lagi atau ditinggal 5 menit.</div>
+    <div class="seth">👆 <b>Sidik jari:</b> ${bioOn() ? '✅ Nyala. Masuk cukup tempel jari; kata sandi tetap bisa dipakai.'
+      : bioCan() ? 'Mati. Nyalain biar masuk cukup tempel jari, nggak usah ngetik kata sandi.' : 'Nggak bisa di browser/app ini (APK). Pakai app yang dipasang dari Chrome.'}</div>
     <div class="acts"><button class="act sec" id="aclock">🔒 Kunci sekarang</button><button class="act sec" id="acpass">✏️ Ganti kata sandi</button>
+      ${bioOn() ? '<button class="act sec" id="acbio">👆 Matikan sidik jari</button>' : bioCan() ? '<button class="act" id="acbio">👆 Nyalain sidik jari</button>' : ''}
       <button class="act sec" id="actok">🔑 Ganti token</button><button class="act bad" id="acout">🚪 Keluar dari HP ini</button></div>`;
   $('aclock').onclick = lockNow;
+  if ($('acbio')) $('acbio').onclick = async () => {
+    if (bioOn()) { localStorage.removeItem('gp_bio'); toast('Sidik jari dimatikan'); renderAccount(); return; }
+    try { await bioEnable(); toast('👆 Sidik jari nyala. Lain kali masuk cukup tempel jari.', 5000); }
+    catch (e) { toast(e.name === 'NotAllowedError' ? 'Dibatalin' : e.message, 6000); }
+    renderAccount();
+  };
   $('acpass').onclick = () => lkShow('repass');
   $('actok').onclick = () => lkShow('retoken');
   $('acout').onclick = () => {
     if (!confirm('Keluar dari HP ini? Token GitHub dihapus dari HP ini, lain kali masuk lagi pakai token. Upload dan akun aman.')) return;
-    ['gp_vault', 'ghTok', 'gp_lkf', 'gp_lku'].forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); location.reload();
+    ['gp_vault', 'gp_bio', 'ghTok', 'gp_lkf', 'gp_lku'].forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); location.reload();
   };
 }
 if (LOCKED) lkShow(localStorage.getItem('gp_vault') ? 'login' : 'setup');
@@ -1799,6 +1859,7 @@ const EN_PHRASES = [
   ['dilewati', 'skipped'],
   ['jalan', 'running'],
   ['Salin', 'Copy'],
+  ['Masuk pakai sidik jari', 'Log in with fingerprint'], ['Tempel jari lu…', 'Touch the sensor…'], ['Nyalain sidik jari', 'Turn on fingerprint'], ['Matikan sidik jari', 'Turn off fingerprint'], ['Sidik jari', 'Fingerprint'],
   ['Masuk ke Pantau GP', 'Log in to Pantau GP'], ['Masuk sebagai', 'Logged in as'], ['Token GitHub disimpan terkunci pakai kata sandi, cuma di HP/browser ini.', 'The GitHub token is kept locked with your password, on this phone/browser only.'], ['App minta kata sandi tiap dibuka lagi atau ditinggal 5 menit.', 'The app asks for the password when reopened or after 5 minutes away.'], ['Masuk', 'Log in'], ['Akun', 'Account'], ['Kata sandi sekarang', 'Current password'],
   ['Bikin kata sandi (min. 8 karakter)', 'Create a password (min. 8 characters)'], ['Ulangi kata sandi baru', 'Repeat the new password'], ['Ulangi kata sandi', 'Repeat the password'],
   ['Kata sandi baru (min. 8 karakter)', 'New password (min. 8 characters)'], ['Kata sandi', 'Password'], ['Token GitHub', 'GitHub token'],
