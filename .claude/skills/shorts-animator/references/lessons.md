@@ -670,3 +670,13 @@ under the right heading, and commit it.
 - Benda besar (toilet) skala .8 di y 620, kalau lebih besar nabrak tanggal. Tangan Raka 2027 yang terangkat menabrak teks lebar di y ~1070: pendekkan teksnya.
 - Render 1.763 frame, 4 worker, 70 dtk; 10 MB (engraving statis, tidak boil). Musik pizz ×0.6 = 11–15 dB di bawah suara, −14,0 LUFS.
 - Topik selesai: umur benda (sikat gigi/toilet/kacamata/garpu).
+
+## Batch 5 video 22 Des 2026 (Canvas2D, 30 fps, dibuat 21 Des): gedung / tidur / tempe / astronot / duit
+- Gaya baru, 1 gaya per video: **Bauhaus** (gedung, Jost), **Wayang kulit berwarna / shadow puppet** (tidur, Fredoka: layar disinari dari belakang, potongan kulit tembus warna + bayangan offset + titik tatahan + tongkat), **Kaca patri / stained glass** (tempe, Alegreya: isi warna + cahaya radial + tekstur multiply, timah 9 px, jendela lengkung), **Hologram HUD** (astronot, Orbitron + Rajdhani), **Art Deco** (duit, Limelight + Josefin Sans: hitam-emas, sunburst, bingkai bersudut tangga). Sumber: `series/batch-22des/<v>/` + `kit.js` bersama.
+- Format: Gimana X dibangun? (gedung) → Tebak-tebakan (tidur) → Proses pembuatan (tempe) → Countdown "3 hal" (astronot, dialog Raka + Raka 2027) → Dialog Raka vs Raka 2027 (duit). Jadwal 22 Des WIB 12.07 / 16.13 / 17.21 / 19.04 / 20.16 (`post_at` ISO UTC).
+- `work/kit.js` (txt autofit, sceneOf, firstChunk, icon like/komen/share/bell, endTimes) dipakai 5 film: bikin film baru cukup bg + scene per baris. Baris "Jangan lupa like, komen, share, dan subscribe!" (Puck) dipakai ulang dari video sebelumnya → hemat request.
+- TTS: 6 request `gemini-2.5-flash-preview-tts` (batch per video + 1 Orus untuk 2 video). Tambah kalimat buangan "Selesai." di akhir tiap batch: kalimat terakhir tidak pernah hilang lagi. Pemotong DP tetap salah di chunk dialog (kalimat pendek "Kaki ayam? Hahaha!"): pakai silencedetect d=0.5 + STT per segmen, potong manual, pendekkan jeda dalam ke 0,32 dtk.
+- mix.py: chord yang ada cuma C Am F G Em D Dm E (Bb / A → KeyError). Musik ×0,6 kadang 17 dB di bawah suara (uke/lofi) → ×0,85; target 12–15 dB.
+- Layout: animasi masuk dari luar layar harus di-clip ke area panggung (kelelawar wayang nongol di atas bingkai). Hook wajib ada isi di t=0..1 (tidur awalnya kosong 2 dtk sampai hewan disebut → munculkan semua di 0,15–1,2 dtk). Chip teks 40 px terlalu kecil di HP → ≥ 54 px.
+- "Mana paling tua" ternyata sudah terupload (cek `post-log` sebelum lapor jadwal).
+- Topik selesai: gedung pencakar langit nggak roboh, hewan paling lama tidur, proses tempe, 3 hal badan astronot, duit Rp10.000 + inflasi.
