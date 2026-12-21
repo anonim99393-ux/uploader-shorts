@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<!-- 🛡️ The app may only talk to GitHub and load pictures from the platforms' own image servers: even if some injected
+     text ever ran as code, it could not send the token anywhere else (owner, 21 Dec 2026). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://uploads.github.com; img-src 'self' data: blob: https://*.ytimg.com https://*.ggpht.com https://*.googleusercontent.com https://*.cdninstagram.com https://*.fbcdn.net https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <title>Pantau GP</title>
 <link rel="manifest" href="monitor.webmanifest">
 <meta name="theme-color" content="#ff7a00">
@@ -299,7 +303,6 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
     <div class="card small mute">
       Angka diambil dari YouTube &amp; Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.
       Tombol ⚡, atur jadwal, ulangi upload, kotak ide dan hapus balasan butuh token GitHub sekali aja (izin Actions + Contents: Read and write), disimpan di HP ini saja.
-            <a class="btn" href="dashboard.html">⬆️ Dashboard Upload</a>
     </div>
   </details>
 </section>

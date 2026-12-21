@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Pantau Akun — Gabut Produktif</title>
-<script>   // phone and web now share one app (app.html), so every update shows on both; ?lama=1 = this old page
-if (!/[?&]lama=1/.test(location.search)) location.replace('app.html' + location.hash);
+<script>   // phone and web share one app (app.html). The old page kept the token unencrypted, so it always goes to the app now.
+location.replace('app.html' + location.hash);
 </script>
 <link rel="manifest" href="monitor.webmanifest">
 <meta name="theme-color" content="#ff7a00">
