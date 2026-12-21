@@ -844,8 +844,39 @@ async function loadExtras(force) {
     }
   } catch { QUEUE = QUEUE || null; }
   try { const [sha, list] = await branchFile('ideas', 'ideas.json'); IDEASHA = sha; IDEAS = Array.isArray(list) ? list : []; } catch {}
+  try { await stateLoad(); } catch {}
   renderQueue(); renderIdeas(); renderComments(); renderToday(); renderPins();
 }
+
+// ---- 🔄 Shared between the APK, the phone app and the web (owner, 21 Dec 2026): captions copied / removed and the daily
+// target live in state.json on the "app-state" branch (written by app-state.yml, read here with the other data).
+// Theme, language, text size, notifications and the login stay per phone/browser on purpose.
+function stateApply(st) {
+  if (!st) return;
+  const cp = store('pinCopied') || {}, hd = store('pinHidden') || {};
+  for (const [v, c] of Object.entries(st.captions || {})) {
+    if (c.copied > (+cp[v + 'tiktok-cap'] || 0)) cp[v + 'tiktok-cap'] = c.copied;
+    if (c.hidden > (+hd[v] || 0)) hd[v] = c.hidden;
+  }
+  store('pinCopied', cp); store('pinHidden', hd);
+  const t = st.target;
+  if (t && t.v && t.at > (+localStorage.getItem('gp_target_at') || 0)) {
+    TARGET = t.v; localStorage.setItem('gp_target', t.v); localStorage.setItem('gp_target_at', t.at); }
+}
+async function stateLoad() { const [, st] = await branchFile('app-state', 'state.json'); stateApply(st); }
+let STATE_PATCH = null, STATE_T = 0;
+function stateSave(patch) {   // quick taps within 2 seconds go to GitHub as one run
+  const m = STATE_PATCH || {};
+  for (const [v, c] of Object.entries(patch.captions || {})) m.captions = {...(m.captions || {}), [v]: {...((m.captions || {})[v] || {}), ...c}};
+  if (patch.target) m.target = patch.target;
+  STATE_PATCH = m; clearTimeout(STATE_T); STATE_T = setTimeout(stateFlush, 2000);
+}
+async function stateFlush() {
+  const p = STATE_PATCH; STATE_PATCH = null; clearTimeout(STATE_T); if (!p || !TOKEN) return;
+  try { await dispatch('app-state.yml', {patch: JSON.stringify(p)}); }
+  catch (e) { toast('Belum kesimpan buat HP/web lain: ' + e.message, 5000); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stateFlush(); });   // app closed right after a tap
 
 // ---- Upload > Pin comment & TikTok caption to paste by hand (no platform has an API for pinning) ----
 function renderPins() {
@@ -870,14 +901,15 @@ function renderPins() {
     try { await navigator.clipboard.writeText(t); } catch {
       const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
     }
-    store('pinCopied', {...(store('pinCopied') || {}), [x.video + k]: Date.now()});
+    const now = Date.now(); store('pinCopied', {...(store('pinCopied') || {}), [x.video + k]: now});
+    stateSave({captions: {[x.video]: {copied: now}}});
     toast('Disalin 👍 Tempel di caption TikTok, lalu posting.'); renderPins();
   });
   $('pins').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => {
     const x = list[+b.dataset.del];
     const h = store('pinHidden') || {}; h[x.video] = Date.now();
     for (const k in h) if (Date.now() - h[k] > 7 * 864e5) delete h[k];   // older than the 3-day list: no need to keep
-    store('pinHidden', h); toast('Caption dihapus 🗑️'); renderPins();
+    store('pinHidden', h); stateSave({captions: {[x.video]: {hidden: h[x.video]}}}); toast('Caption dihapus 🗑️'); renderPins();
   });
 }
 setInterval(() => { if (document.visibilityState === 'visible') renderPins(); }, 6e4);   // copied captions leave by themselves
@@ -1440,7 +1472,8 @@ function renderSettings() {
   setPick('o-theme', setGet('theme') || 'auto', v => { localStorage.setItem('gp_theme', v); if (v === 'auto') delete h.dataset.theme; else h.dataset.theme = v; });
   setPick('o-lang', setGet('lang') || 'id', v => { localStorage.setItem('gp_lang', v); location.reload(); });
   setPick('o-size', setGet('size') || 'normal', v => { localStorage.setItem('gp_size', v); if (v === 'big') h.dataset.size = 'big'; else delete h.dataset.size; fitTop(); });
-  setPick('o-target', TARGET, v => { TARGET = +v; localStorage.setItem('gp_target', v); if (DATA) renderToday(); });
+  setPick('o-target', TARGET, v => { TARGET = +v; const at = Date.now(); localStorage.setItem('gp_target', v); localStorage.setItem('gp_target_at', at);
+    stateSave({target: {v: +v, at}}); if (DATA) renderToday(); });
   renderAccount();
   $('appinfo').innerHTML = `Pengaturan ini cuma disimpan di HP/browser ini.`;
 }
