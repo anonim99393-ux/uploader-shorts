@@ -1,8 +1,10 @@
 name: Upload terjadwal
-# Every 15 minutes: a video waiting on the "post-queue" branch whose post.json has "post_at" at or before now is
-# marked "started" and handed to post-all.yml (YouTube + TikTok + Instagram + Telegram report). One video per run,
-# so two videos never post in the same minute. The owner sets, moves or cancels post_at in the app (app.html, Upload).
-# GitHub can start a scheduled run some minutes late; a video is never posted before its time.
+# A video waiting on the "post-queue" branch whose post.json has "post_at" at or before now is marked "started" and
+# handed to post-all.yml (YouTube + TikTok + Instagram + report). One video at a time. The owner sets, moves or
+# cancels post_at in the app (app.html, Upload).
+# GitHub starts cron runs very late (every 40-90 min instead of 15, Dec 2026), so videos went up an hour after their
+# time. Now one run stays awake ~5h50m and checks the queue every minute, then starts the next run itself; the cron
+# below is only the backup that restarts the chain if it ever breaks. A video is never posted before its time.
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'
@@ -10,7 +12,7 @@ on:
 permissions:
   contents: write
   actions: write
-concurrency: post-scheduled
+concurrency: post-scheduled   # one watcher at a time; a newer trigger waits for it
 defaults:
   run:
     shell: bash
@@ -19,31 +21,46 @@ env:
 jobs:
   due:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - name: Hand the first due video to post-all
+      - name: Hand each due video to post-all, on time
         run: |
-          git fetch -q --depth 1 origin post-queue 2>/dev/null || { echo "antrean kosong"; exit 0; }
-          SHA=$(git rev-parse FETCH_HEAD)
-          VIDEO=$(for f in $(git ls-tree --name-only "$SHA" queue/ | grep '\.post\.json$'); do
-              git show "$SHA:$f" | python3 -c '
+          # The python snippets below start at column 0 of the script on purpose.
+          due() {   # returns 0 = nothing due or handed over (HANDED=1), 1 = try again next minute
+            HANDED=
+            git fetch -q --depth 1 origin post-queue 2>/dev/null || return 0   # no queue
+            SHA=$(git rev-parse FETCH_HEAD)
+            VIDEO=$(for f in $(git ls-tree --name-only "$SHA" queue/ | grep '\.post\.json$'); do
+                git show "$SHA:$f" | python3 -c '
           import json, sys, datetime as dt
           d = json.load(sys.stdin); t = d.get("post_at")
           if not t or d.get("started"): sys.exit()
           when = dt.datetime.fromisoformat(t.replace("Z", "+00:00"))
           if when <= dt.datetime.now(dt.timezone.utc): print(when.isoformat(), sys.argv[1])' "$(basename "$f" .post.json)"
-            done | sort | head -1 | cut -d' ' -f2)
-          [ -n "$VIDEO" ] || { echo "belum ada video yang waktunya tiba"; exit 0; }
-          case "$VIDEO" in *[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
-          git cat-file -e "$SHA:queue/$VIDEO" || { echo "queue/$VIDEO hilang"; exit 1; }
-          # mark it started first, so a slow post-all run is never started twice
-          git show "$SHA:queue/$VIDEO.post.json" | python3 -c '
+              done | sort | head -1 | cut -d' ' -f2)
+            [ -n "$VIDEO" ] || return 0
+            case "$VIDEO" in *[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; return 1;; esac
+            git cat-file -e "$SHA:queue/$VIDEO" || { echo "queue/$VIDEO hilang"; return 1; }
+            # mark it started first, so a slow post-all run is never started twice
+            git show "$SHA:queue/$VIDEO.post.json" | python3 -c '
           import json, sys, datetime as dt
           d = json.load(sys.stdin); d["started"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-          json.dump(d, open("post.json", "w"), ensure_ascii=False, indent=1)'
-          export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
-          git read-tree "$SHA" && git update-index --add --cacheinfo "100644,$(git hash-object -w post.json),queue/$VIDEO.post.json"
-          C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$(git write-tree)" -p "$SHA" -m "Start $VIDEO")
-          git push -q origin "$C:refs/heads/post-queue"
-          gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=all
-          echo "diserahkan ke post-all: $VIDEO" | tee -a "$GITHUB_STEP_SUMMARY"
+          json.dump(d, open("post.json", "w"), ensure_ascii=False, indent=1)' || return 1
+            T=$(GIT_INDEX_FILE="$RUNNER_TEMP/idx" sh -c 'git read-tree "$1" && git update-index --add --cacheinfo "100644,$(git hash-object -w post.json),queue/$2.post.json" && git write-tree' _ "$SHA" "$VIDEO") || return 1
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p "$SHA" -m "Start $VIDEO") || return 1
+            git push -q origin "$C:refs/heads/post-queue" || return 1   # the app changed the queue meanwhile: next minute
+            gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=all \
+              || gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=all
+            echo "$(date -u +%H:%M) UTC diserahkan ke post-all: $VIDEO" | tee -a "$GITHUB_STEP_SUMMARY"
+            HANDED=1
+          }
+
+          # Stay awake ~5h50m and look every minute, then hand over to a fresh run (a job stops at 6h).
+          # After a video is handed over, wait 5 minutes so two videos never go up in the same minute.
+          END=$(( $(date +%s) + 350 * 60 ))
+          while [ "$(date +%s)" -lt "$END" ]; do
+            due || echo "$(date -u +%H:%M) gagal, dicoba lagi semenit lagi"
+            if [ -n "$HANDED" ]; then sleep 300; else sleep 60; fi
+          done
+          gh workflow run post-scheduled.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}"
