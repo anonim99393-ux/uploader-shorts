@@ -206,6 +206,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .rw .grow{flex:1;min-width:0} .rw .t{font-weight:700;font-size:.95rem;word-break:break-word} .rw .w{color:var(--mute);font-size:.8rem}
   .lgs{display:flex;gap:8px;flex:none}
   .cp{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .pinhd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .pindel{flex:none;width:42px;height:42px;border:0;border-radius:12px;background:color-mix(in srgb,var(--bad) 16%,transparent);font-size:1.15rem;line-height:1;cursor:pointer}
   .cp button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:6px 12px 6px 8px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:.85rem;font-weight:700}
   .cp button.done{background:#2a2a30;color:var(--mute)}
   .calm{color:#7ee09a;background:#16301f;border-radius:16px;padding:12px 14px;font-weight:700;font-size:.92rem}
@@ -831,13 +833,18 @@ async function loadExtras(force) {
 // ---- Upload > Pin comment & TikTok caption to paste by hand (no platform has an API for pinning) ----
 function renderPins() {
   const copied = store('pinCopied') || {};
-  const list = (LOG?.pins || []).filter(x => x.tiktok_caption && Date.now() - new Date(x.at) < 3 * 864e5).reverse().slice(0, 8);
+  // 🗑️ owner (21 Dec 2026): a caption can be thrown away by hand, and a copied one goes by itself 30 minutes after
+  // copying (time to paste it). Only hidden on this phone/browser; nothing in the repo is deleted.
+  const hidden = store('pinHidden') || {};
+  const gone = x => hidden[x.video] || (copied[x.video + 'tiktok-cap'] && Date.now() - (+copied[x.video + 'tiktok-cap'] || 0) > 30 * 6e4);
+  const list = (LOG?.pins || []).filter(x => x.tiktok_caption && Date.now() - new Date(x.at) < 3 * 864e5 && !gone(x)).reverse().slice(0, 8);
   // owner (20 Dec 2026): pin comments are not used any more, only the TikTok caption of each new video
   const itemsOf = x => x.tiktok_caption ? [['tiktok-cap', 'tiktok', 'Caption', x.tiktok_caption]] : [];
   const left = list.reduce((n, x) => n + itemsOf(x).filter(([k]) => !copied[x.video + k]).length, 0);
   $('pinwrap').style.display = list.length ? '' : 'none'; $('n-pin').textContent = left;
   $('pins').innerHTML = list.length ? `<div class="rowl">${list.map((x, i) => `<div class="rw" style="display:block">
-      <div class="t">${esc(nice(x.video))}</div><div class="w">${esc(ago(x.at))}</div>
+      <div class="pinhd"><div><div class="t">${esc(nice(x.video))}</div><div class="w">${esc(ago(x.at))}${copied[x.video + 'tiktok-cap'] ? ' · hilang sendiri 30 menit setelah disalin' : ''}</div></div>
+      <button class="pindel" data-del="${i}" title="Hapus" aria-label="Hapus">🗑️</button></div>
       <div class="cp">${itemsOf(x).map(([k, p, label], j) => `<button class="${copied[x.video + k] ? 'done' : ''}" data-i="${i}" data-j="${j}">${LOGO(p, 24)}${copied[x.video + k] ? '✓ Udah disalin' : 'Salin caption TikTok'}</button>`).join('')}</div>
       <div class="pintx">${esc(x.tiktok_caption)}</div>
     </div>`).join('')}</div>` : '';
@@ -846,10 +853,17 @@ function renderPins() {
     try { await navigator.clipboard.writeText(t); } catch {
       const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
     }
-    store('pinCopied', {...(store('pinCopied') || {}), [x.video + k]: 1});
+    store('pinCopied', {...(store('pinCopied') || {}), [x.video + k]: Date.now()});
     toast('Disalin 👍 Tempel di caption TikTok, lalu posting.'); renderPins();
   });
+  $('pins').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => {
+    const x = list[+b.dataset.del];
+    const h = store('pinHidden') || {}; h[x.video] = Date.now();
+    for (const k in h) if (Date.now() - h[k] > 7 * 864e5) delete h[k];   // older than the 3-day list: no need to keep
+    store('pinHidden', h); toast('Caption dihapus 🗑️'); renderPins();
+  });
 }
+setInterval(() => { if (document.visibilityState === 'visible') renderPins(); }, 6e4);   // copied captions leave by themselves
 
 // ---- App notifications (Web Push): the phone subscribes, push-subscribe.yml stores it; workflows then notify here
 // instead of Telegram (tools/push.py) ----
@@ -1718,7 +1732,7 @@ const EN_PHRASES = [
   ['gagal', 'failed'],
   ['dilewati', 'skipped'],
   ['jalan', 'running'],
-  ['Salin', 'Copy'],
+  ['Salin', 'Copy'], ['hilang sendiri 30 menit setelah disalin', 'goes away 30 minutes after copying'], ['Caption dihapus 🗑️', 'Caption removed 🗑️'], ['Hapus', 'Delete'],
   ['Diupload', 'Uploads'],
   ['Kurang', 'Need'],
   ['lagi buat target', 'more for the target'],
