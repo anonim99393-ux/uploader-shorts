@@ -125,6 +125,15 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
   .seg button{height:48px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;padding:0 2px}
   .seg button.on{background:var(--ink);color:var(--card)}
+  .vsearch{position:relative;margin:-4px 0 12px}
+  .vsearch input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 46px 10px 42px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;-webkit-appearance:none;appearance:none}
+  .vsearch input::-webkit-search-cancel-button{display:none}
+  .vsearch input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .vsearch .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;opacity:.6}
+  .vsearch button{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:1.1rem}
+  .vhit{color:var(--mute);font-size:.85rem;margin:0 2px 10px}
+  mark.q{background:rgba(255,122,0,.3);color:inherit;border-radius:3px;padding:0 1px}
+  .plb{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;color:var(--mute);margin-right:6px;vertical-align:middle}
   /* video list */
   .vid{display:flex;gap:12px;align-items:flex-start;text-decoration:none}
   .vid img,.vid .ph{width:78px;height:138px;border-radius:12px;object-fit:cover;background:var(--line);flex:none}
@@ -270,6 +279,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 
 <section id="s-video">
   <div class="seg" id="seg"></div>
+  <div class="vsearch"><span class="ic">🔍</span><input type="search" id="vq" placeholder="Cari judul, caption, format…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Cari video">
+    <button id="vqx" type="button" aria-label="Hapus pencarian" style="display:none">✕</button></div>
   <div id="vids"></div>
 </section>
 
@@ -708,26 +719,56 @@ function renderDaily(d) {
 }
 
 // ---- Video ----
+// 🔍 search (owner asked 21 Dec 2026: more videos = hard to find one). Every word must appear in the title / caption
+// or format; accents, case and "#shorts" are ignored. On 🏆 Terbaik a search looks through every platform at once.
+let VQ = '';
+const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const vqWords = () => fold(VQ).split(/\s+/).filter(Boolean);
+const vqMatch = r => { const w = vqWords(), hay = fold(`${(r.title || '').replace(/#shorts\b/i, '')} ${r.format || ''}`); return w.every(x => hay.includes(x)); };
+const vqMark = t => { t = String(t); const w = vqWords(), low = fold(t);
+  if (!w.length || low.length !== t.length) return esc(t);   // accented letters change the length: no highlight rather than a wrong one
+  const on = new Array(t.length).fill(false);
+  for (const x of w) for (let k = low.indexOf(x); k >= 0; k = low.indexOf(x, k + 1)) on.fill(true, k, k + x.length);
+  let h = '', k = 0; while (k < t.length) { let e = k; while (e < t.length && on[e] === on[k]) e++;
+    h += on[k] ? `<mark class="q">${esc(t.slice(k, e))}</mark>` : esc(t.slice(k, e)); k = e; }
+  return h; };
+function vidRows(k) {
+  const p = DATA?.platforms?.[k] || {};
+  let rows = p.recent || [];
+  if (k === 'tiktok' && !rows.length) rows = (DATA?.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
+  return rows.map(r => ({...r, pl: k}));
+}
+function vidCard(r, i, withPl) {
+  return `<div class="card"><a class="vid" ${ext(r.url)}>
+      ${r.thumb ? `<img src="${esc(safeUrl(r.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph></div>'">` : '<div class="ph"></div>'}
+      <div style="min-width:0;flex:1"><div class="t">${vqMark(r.title || '(tanpa judul)')}</div>
+        <div class="w">${withPl ? `<span class="plb">${LOGO(r.pl, 16)}${esc(PL[r.pl]?.label || r.pl)}</span>` : ''}${esc(ago(r.at))}${r.privacy && r.privacy !== 'public' ? ' · ' + esc(r.privacy) : ''}${r.format ? ' · ' + vqMark(r.format) : ''}</div>
+        <div class="stats">${r.views != null ? `<span>👁 ${fmt(r.views)}</span>` : ''}${r.likes != null ? `<span>❤️ ${fmt(r.likes)}</span>` : ''}${r.comments != null ? `<span>💬 ${fmt(r.comments)}</span>` : ''}${r.shares != null ? `<span>↗ ${fmt(r.shares)}</span>` : ''}${r.watch_hours != null ? `<span>⏱ ${fmtH(r.watch_hours)}</span>` : ''}${r.retention != null ? `<span title="rata-rata bagian video yang ditonton">📈 ${String(r.retention).replace('.', ',')}% ditonton</span>` : ''}${r.subs != null ? `<span>➕ ${fmt(r.subs)} subs</span>` : ''}
+          ${r.views == null && r.likes == null ? '<span class="mute small">Buka ↗</span>' : ''}</div></div></a>
+      ${r.pl === 'youtube' && r.views != null ? `<button class="vana" data-i="${i}">🔍 ${DATA.platforms.youtube.curves?.[ytId(r)] ? 'Titik kabur & analisa' : 'Analisa video'}</button><div class="vpanel" id="vp-${i}"></div>` : ''}</div>`;
+}
 function renderVideo() {
   $('seg').innerHTML = [['best', '🏆 Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
     .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}">${t}</button>`).join('');
   $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; renderVideo(); });
+  $('vqx').style.display = VQ ? '' : 'none';
   if (!DATA) return;
-  if (VTAB === 'best') return renderBest();
+  const q = vqWords().length > 0;
+  if (VTAB === 'best' && !q) return renderBest();
+  const all = VTAB === 'best' ? PLATS.flatMap(vidRows).sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))) : vidRows(VTAB);
   const p = DATA.platforms?.[VTAB] || {};
-  let rows = p.recent || [];
-  if (VTAB === 'tiktok' && !rows.length) rows = (DATA.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
-  if (!rows.length) { $('vids').innerHTML = `<div class="empty">Belum ada video${p.error ? '<br>' + esc(p.error) : ''}.</div>`; return; }
-  $('vids').innerHTML = rows.map((r, i) => `<div class="card"><a class="vid" ${ext(r.url)}>
-      ${r.thumb ? `<img src="${esc(safeUrl(r.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph></div>'">` : '<div class="ph"></div>'}
-      <div style="min-width:0;flex:1"><div class="t">${esc(r.title || '(tanpa judul)')}</div>
-        <div class="w">${esc(ago(r.at))}${r.privacy && r.privacy !== 'public' ? ' · ' + esc(r.privacy) : ''}</div>
-        <div class="stats">${r.views != null ? `<span>👁 ${fmt(r.views)}</span>` : ''}${r.likes != null ? `<span>❤️ ${fmt(r.likes)}</span>` : ''}${r.comments != null ? `<span>💬 ${fmt(r.comments)}</span>` : ''}${r.shares != null ? `<span>↗ ${fmt(r.shares)}</span>` : ''}${r.watch_hours != null ? `<span>⏱ ${fmtH(r.watch_hours)}</span>` : ''}${r.retention != null ? `<span title="rata-rata bagian video yang ditonton">📈 ${String(r.retention).replace('.', ',')}% ditonton</span>` : ''}${r.subs != null ? `<span>➕ ${fmt(r.subs)} subs</span>` : ''}
-          ${r.views == null && r.likes == null ? '<span class="mute small">Buka ↗</span>' : ''}</div></div></a>
-      ${VTAB === 'youtube' && r.views != null ? `<button class="vana" data-i="${i}">🔍 ${DATA.platforms.youtube.curves?.[ytId(r)] ? 'Titik kabur & analisa' : 'Analisa video'}</button><div class="vpanel" id="vp-${i}"></div>` : ''}</div>`).join('');
+  if (!all.length) { $('vids').innerHTML = `<div class="empty">Belum ada video${p.error ? '<br>' + esc(p.error) : ''}.</div>`; return; }
+  const rows = q ? all.filter(vqMatch) : all, withPl = VTAB === 'best';
+  const hit = q ? `<div class="vhit">${rows.length ? `${fmt(rows.length)} / ${fmt(all.length)} video cocok` : ''}${withPl ? ' · semua platform' : ' · ' + esc(PL[VTAB].label)}</div>` : '';
+  if (!rows.length) { $('vids').innerHTML = `<div class="empty">Nggak ada video yang cocok sama "${esc(VQ.trim())}".<br><span class="small">Coba kata lain${withPl ? '' : ', atau cari di 🏆 Terbaik buat semua platform'}.</span></div>`; return; }
+  $('vids').innerHTML = hit + rows.map((r, i) => vidCard(r, i, withPl)).join('');
   $('vids').querySelectorAll('.vana').forEach(b => b.onclick = () => { const el = $('vp-' + b.dataset.i), on = !el.innerHTML;
     el.innerHTML = on ? videoPanel(rows[+b.dataset.i]) : ''; b.classList.toggle('on', on); if (on) trTree(el); });
 }
+{ let t; const go = () => { clearTimeout(t); t = setTimeout(renderVideo, 150); };
+  $('vq').addEventListener('input', e => { VQ = e.target.value; go(); });
+  $('vq').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = VQ = ''; renderVideo(); } });
+  $('vqx').onclick = () => { $('vq').value = VQ = ''; renderVideo(); $('vq').focus(); }; }
 
 // ---- 🏁 Target YPP (owner asked 21 Dec 2026): progress to YouTube's Partner Program, from stats.json ypp + history.
 // Step 1 (fan funding, Shopping): 500 subs + 3 public uploads in 90 days + 3 M Shorts views in 90 days (or 3,000 hours).
@@ -2084,6 +2125,9 @@ const EN_PHRASES = [
   ['Kurang', 'Need'],
   ['lagi buat target', 'more for the target'],
   ['Buka ↗', 'Open ↗'],
+  ['Cari judul, caption, format…', 'Search title, caption, format…'], ['Hapus pencarian', 'Clear search'], ['Cari video', 'Search videos'],
+  ['video cocok', 'videos match'], ['semua platform', 'all platforms'], ['Nggak ada video yang cocok sama', 'No video matches'],
+  ['Coba kata lain', 'Try other words'], ['atau cari di 🏆 Terbaik buat semua platform', 'or search in 🏆 Best for every platform'],
   ['Mantap.', 'Nice.'],
 ];
 const EN_EXACT = {'Ide': 'Ideas', 'Udah': 'Done', 'Balikin': 'Restore', 'Tahan': 'Hold', 'Udah dibikin': 'Made', 'batal': 'cancelled',

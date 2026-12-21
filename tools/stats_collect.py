@@ -26,7 +26,7 @@ YTA = 'https://youtubeanalytics.googleapis.com/v2/reports'
 YT_DAYS = 28     # daily views / watch hours / shares for the app's bar chart
 IG_VER = 'v21.0'
 RECENT = 12      # Instagram posts listed
-YT_RECENT = 50   # YouTube videos listed: enough for the app's "best of the week" and per-format averages
+YT_RECENT = 300  # YouTube videos listed (newest first): the app's Video tab searches all of them, best-of-week and per-format averages use them
 MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
 VIEW_MILESTONES = [1000, 5000, 10000, 50000, 100000, 500000, 1000000]   # per video: "video X tembus 1.000 views"
 DASHBOARD = 'https://anonim99393-ux.github.io/uploader-shorts/app.html'
@@ -73,10 +73,19 @@ def youtube(token_file):
            'followers': None if s.get('hiddenSubscriberCount') else num(s.get('subscriberCount')),
            'views': num(s.get('viewCount')), 'posts': num(s.get('videoCount')), 'recent': []}
     uploads = ch['contentDetails']['relatedPlaylists']['uploads']
-    items = get('playlistItems', part='contentDetails', playlistId=uploads, maxResults=YT_RECENT).get('items', [])
-    ids = [i['contentDetails']['videoId'] for i in items]
-    if ids:
-        for v in get('videos', part='snippet,statistics,status', id=','.join(ids)).get('items', []):
+    ids, page = [], None
+    while len(ids) < YT_RECENT:   # 50 a page; each page costs 1 quota unit
+        q = {'pageToken': page} if page else {}
+        j = get('playlistItems', part='contentDetails', playlistId=uploads, maxResults=50, **q)
+        ids += [i['contentDetails']['videoId'] for i in j.get('items', [])]
+        page = j.get('nextPageToken')
+        if not page: break
+    ids = ids[:YT_RECENT]
+    vids = []
+    for k in range(0, len(ids), 50):   # videos.list takes at most 50 ids
+        vids += get('videos', part='snippet,statistics,status', id=','.join(ids[k:k + 50])).get('items', [])
+    if vids:
+        for v in vids:
             st = v.get('statistics', {})
             out['recent'].append({'title': v['snippet'].get('title'), 'url': f'https://www.youtube.com/shorts/{v["id"]}',
                                   'thumb': ((v['snippet'].get('thumbnails') or {}).get('medium') or {}).get('url'),
