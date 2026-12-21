@@ -2,7 +2,7 @@ name: Pengingat
 # App notifications (no Telegram: the owner reads these in the Pantau GP app):
 #  - every evening 20.07 WIB: today's uploads + videos still scheduled today under the daily target, or the queue is empty
 #  - every Monday 07.37 WIB: last week's report (views, new followers per account, uploads, best video, best format)
-# Repo variables: DAILY_TARGET (default 10), REMINDERS = off to stop both.
+# Repo variables: DAILY_TARGET (default 7), REMINDERS = off to stop both.
 on:
   schedule:
     - cron: '7 13 * * *'
