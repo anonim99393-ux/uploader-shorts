@@ -56,9 +56,16 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   html,body{overflow-x:hidden;overflow-x:clip}
   body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
        padding:calc(var(--toph, 110px) + 12px) 14px calc(var(--nav) + var(--bot) + 24px);overscroll-behavior-y:contain}
+  /* 🌌 Aurora background (owner picked option C, 21 Dec 2026): blurred glows in the three platform colours (YouTube red,
+     Instagram purple, TikTok teal) behind everything. Bars and cards are slightly see-through so it shows; the cards get
+     no backdrop blur (a list of hundreds of videos would make cheap phones lag), only the bars do. */
+  body::before{content:'';position:fixed;inset:-40px;z-index:-1;pointer-events:none;filter:blur(10px);
+    background:radial-gradient(45% 30% at 10% 15%,color-mix(in srgb,var(--yt) 55%,transparent),transparent 70%),
+               radial-gradient(45% 30% at 95% 45%,color-mix(in srgb,var(--ig) 55%,transparent),transparent 70%),
+               radial-gradient(50% 30% at 20% 90%,color-mix(in srgb,var(--tt) 55%,transparent),transparent 70%)}
   a{color:inherit}
   /* top bar */
-  .top{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--bg);padding:calc(var(--top) + 12px) 16px 10px;
+  .top{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:calc(var(--top) + 12px) 16px 10px;
        display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
   .top h1{font-size:1.45rem;margin:0;line-height:1.1}
   .top .sub{color:var(--mute);font-size:.85rem;margin-top:2px}
@@ -74,7 +81,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .refresh{width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:1.5rem;display:grid;place-items:center;flex:none}
   .refresh:disabled{opacity:.6} .refresh.spin span{display:inline-block;animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
   /* bottom nav */
-  nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);
       display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:var(--bot)}
   nav button{height:var(--nav);border:0;background:none;color:var(--mute);font:inherit;font-size:.72rem;padding:0;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
   nav button .i{font-size:1.55rem;line-height:1;filter:grayscale(1);opacity:.7}
@@ -91,7 +98,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   html.web section{max-width:1000px;margin:0 auto}
   html.web .hs{margin:0;padding:0 0 4px;flex-wrap:wrap;overflow:visible} html.web .sc{width:300px}
   h2{font-size:1.2rem;margin:20px 4px 10px}
-  .card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
+  .card{background:var(--card);background:color-mix(in srgb,var(--card) 82%,transparent);border-radius:20px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
   .hero{background:linear-gradient(135deg,#ff8a1f,#e8502f);color:#fff;border:0}
   .hero .l{font-size:.95rem;opacity:.9} .hero .big{font-size:3rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
   .hero .s{font-size:.85rem;opacity:.9}
@@ -122,11 +129,11 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .spark .cap{color:var(--mute);font-size:.8rem}
   .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:.85rem;padding:4px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%);display:none}
   /* segmented control */
-  .seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);background:color-mix(in srgb,var(--card) 85%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
   .seg button{height:48px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;padding:0 2px}
   .seg button.on{background:var(--ink);color:var(--card)}
   .vsearch{position:relative;margin:-4px 0 12px}
-  .vsearch input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 46px 10px 42px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;-webkit-appearance:none;appearance:none}
+  .vsearch input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 46px 10px 42px;border-radius:14px;border:1px solid var(--line);background:var(--card);background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--ink);font:inherit;-webkit-appearance:none;appearance:none}
   .vsearch input::-webkit-search-cancel-button{display:none}
   .vsearch input:focus{outline:2px solid var(--accent);outline-offset:-1px}
   .vsearch .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;opacity:.6}
