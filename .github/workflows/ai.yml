@@ -1,0 +1,85 @@
+name: AI Gemini
+# ✨ AI in the Pantau GP app (owner asked 21 Dec 2026), answered by Gemini (tools/ai_ask.py):
+#  ask = 💬 a question about the channel, caption = ✍️ upload texts from a topic, idea = 💡 plan for one idea,
+#  weekly = 🩺 report card (every Monday 07.47 WIB, or from the app) + an app notification.
+# Answers go to ai.json on the "ai" branch; the app waits for its id there. The repo is public: so are the answers.
+# Turn off: repo variable AI = off.
+on:
+  schedule:
+    - cron: '47 0 * * 1'
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'ask, caption, idea atau weekly'
+        required: true
+        default: ask
+      text:
+        description: 'Pertanyaan / topik / ide'
+        required: false
+      id:
+        description: 'Id permintaan (dari app)'
+        required: false
+      format:
+        description: 'Format video (caption)'
+        required: false
+      ref:
+        description: 'Id ide (idea)'
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: ai
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  ai:
+    if: vars.AI != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      KIND: ${{ inputs.kind || 'weekly' }}
+      AI_TEXT: ${{ inputs.text }}
+      AI_ID: ${{ inputs.id }}
+      AI_FORMAT: ${{ inputs.format }}
+      AI_REF: ${{ inputs.ref }}
+      PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Gemini
+        run: |
+          case "$KIND" in ask|caption|idea|weekly) ;; *) echo "kind: ask, caption, idea atau weekly"; exit 1;; esac
+          { git fetch -q --depth 1 origin stats && git show FETCH_HEAD:stats.json; } > "$RUNNER_TEMP/stats.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/stats.json"
+          { git fetch -q --depth 1 origin ai && git show FETCH_HEAD:ai.json; } > "$RUNNER_TEMP/old.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/old.json"
+          set +e
+          python3 tools/ai_ask.py "$KIND" --stats "$RUNNER_TEMP/stats.json" --ai "$RUNNER_TEMP/old.json" --out "$RUNNER_TEMP/ai.json" \
+            --id "$AI_ID" --text "$AI_TEXT" --format "$AI_FORMAT" --ref "$AI_REF" > "$RUNNER_TEMP/item.json"
+          echo "code=$?" >> "$GITHUB_ENV"
+          set -e
+          { echo '```json'; cat "$RUNNER_TEMP/item.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save ai.json on the ai branch
+        run: |
+          [ -s "$RUNNER_TEMP/ai.json" ] || exit 1
+          for i in 1 2 3; do
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"; rm -f "$GIT_INDEX_FILE"
+            if git fetch -q --depth 1 origin ai 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+            git update-index --add --cacheinfo 100644 "$(git hash-object -w "$RUNNER_TEMP/ai.json")" ai.json
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$(git write-tree)" ${P:+-p "$P"} -m "AI: $KIND")
+            git push -q origin "$C:refs/heads/ai" && break
+            sleep $((i * 5))
+          done
+      - name: Notify (weekly report card)
+        if: env.KIND == 'weekly' && env.code == '0'
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, 'tools')
+          import push
+          o = json.load(open(os.path.join(os.environ['RUNNER_TEMP'], 'item.json')))['out']
+          body = (o.get('headline') or '') + ('\n💡 ' + o['tips'][0] if o.get('tips') else '')
+          push.notify(f"🩺 Rapor minggu ini: {o.get('score') or '?'}/10", body, 'app.html#ai', 'ai-weekly')
+          PY
