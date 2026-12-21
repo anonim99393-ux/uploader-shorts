@@ -658,3 +658,15 @@ under the right heading, and commit it.
 - mix.py dapat kind baru `chip` (pulse 25%, triangle 4-bit, noise) dan `jazz` (vibrafon, walking bass, brush, snap) + SFX `blip/coin/err/fanfare/creak/trombone`. Chip ×0,38, jazz ×0,5 → 10–15 dB di bawah suara, −14,0 LUFS.
 - Upload hari ini sudah 3 video YouTube (merinding, petir, roket) sebelum dua ini: cek `post-log` dulu sebelum posting, aturan maks 2–3 video/hari.
 - Topik selesai: internet mati seminggu, makin dilarang makin pengen.
+
+## Mana Paling Tua? (Copperplate Engraving + hand wash, Canvas2D, 58.8 s, 30 fps, 21 Des 2026)
+- Format: **Tebak-tebakan** (4 benda, urut dari paling muda → paling tua, jawaban ditahan sampai akhir). Dialog Raka (Puck, tanya/kaget) vs Raka 2027 (Orus, "pemandu museum" yang jawab). Gaya baru: Copperplate Engraving. Sumber kode: `series/engraving-quiz/` (engrave.js = STYLE untuk lib.js: isi kertas opak → wash multiply → 3 keluarga arsir yang membengkak (scanline polygon, lebar per titik dari medan nada cahaya kiri-atas) → kontur membengkak; benda di-cache 2 versi (mono / berwarna) lalu dibuka dengan sapuan diagonal + mekar warna radial).
+- Fakta: sikat gigi berbulu Cina 1498 (Library of Congress); toilet siram Harington 1596, baru populer akhir 1700-an; kacamata Italia ±1286 (bukti tipis, tulis "sekitar 1280-an"); garpu makan Bizantium ~abad ke-4. Tulis "tahun = perkiraan sejarawan" di layar + deskripsi.
+- TTS: 4 request `gemini-2.5-flash-preview-tts` (Raka 1, Orus 2 karena request pertama rusak: 1 kalimat lalu **655 dtk hening** — cek durasi chunk sebelum dipotong; Raka 1 lagi karena kalimat terakhir **tidak dibacakan** sama sekali). Hitung jumlah kalimat di STT chunk sebelum potong.
+- Pemotong DP `gemini_tts_batch.py` gagal di chunk Raka (kalimat pendek "Hah?" bikin jeda ekstra). Potong manual dari silencedetect + STT per segmen. **Jangan pakai `silenceremove start` untuk merapikan potongan**: memakan suku pertama ("Ber-arti" → "arti", "Te-bak" hilang). Potong mentah dengan margin saja.
+- Durasi 61,5 dtk → atempo 1.06 di baris Raka 2027 + jeda 0.3 → 58,8 dtk.
+- **Bodoni Moda variabel tanpa `font-weight: 400 700` di @font-face**: angka 4 jadi garis tipis kayak "1", tanda "-" "+" "±" hilang. Ganti Libre Bodoni + deskriptor rentang berat. Jangan pakai "±" di teks layar (tulis "sekitar").
+- Layout yang jalan: judul plat y 100–318, panggung y 330–1040, tanggal besar y 935 + catatan y 1018 (maxW 680, di atas kepala busts), busts Raka x 180 / Raka 2027 x 900 skala .6 kaki y 1410 di-clip y < 1292, subtitle slip bawah y 1438, garis waktu engraving di margin bawah (y 1770) dengan penanda benda yang muncul tiap jawaban (isi zona UI bawah biar tidak kosong). Penanda yang tahunnya berdekatan (1498/1596) ditaruh beda tinggi.
+- Benda besar (toilet) skala .8 di y 620, kalau lebih besar nabrak tanggal. Tangan Raka 2027 yang terangkat menabrak teks lebar di y ~1070: pendekkan teksnya.
+- Render 1.763 frame, 4 worker, 70 dtk; 10 MB (engraving statis, tidak boil). Musik pizz ×0.6 = 11–15 dB di bawah suara, −14,0 LUFS.
+- Topik selesai: umur benda (sikat gigi/toilet/kacamata/garpu).
