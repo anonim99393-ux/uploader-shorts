@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <!-- 🛡️ The app may only talk to GitHub and load pictures from the platforms' own image servers: even if some injected
      text ever ran as code, it could not send the token anywhere else (owner, 21 Dec 2026). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://uploads.github.com; img-src 'self' data: blob: https://*.ytimg.com https://*.ggpht.com https://*.googleusercontent.com https://*.cdninstagram.com https://*.fbcdn.net https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://uploads.github.com; img-src 'self' data: blob: https://*.ytimg.com https://*.ggpht.com https://*.googleusercontent.com https://*.cdninstagram.com https://*.fbcdn.net https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <title>Pantau GP</title>
 <link rel="manifest" href="monitor.webmanifest">
@@ -132,6 +132,13 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .vid .w{color:var(--mute);font-size:.85rem;margin:4px 0 8px}
   .stats{display:flex;gap:14px;flex-wrap:wrap;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
   .stats span{white-space:nowrap}
+  .vana{display:block;width:100%;margin-top:12px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.9rem}
+  .vana.on{background:var(--ink);color:var(--card)}
+  .curve{width:100%;height:150px;display:block;margin-top:6px}
+  .fd{margin-top:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--mute) 10%,transparent);font-size:.9rem;line-height:1.4}
+  .fd.bad{background:color-mix(in srgb,var(--bad) 12%,transparent)} .fd.ok{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+  details.ypp{margin-top:10px;border-top:1px solid var(--line);padding-top:8px} details.ypp summary{padding:4px 0}
+  .tr{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)} .trq{font-weight:800} .trf{font-weight:700;color:var(--accent);font-size:.88rem;margin:4px 0 2px}
   /* uploads */
   .up-v{font-weight:700;font-size:1.05rem;word-break:break-word}
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -250,6 +257,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 <section id="s-home">
   <div class="card hero"><div class="l">Pengikut per akun</div><div class="hgrid" id="hfol"></div></div>
   <div id="tokwarn"></div>
+  <div class="card" id="ypp" style="display:none"></div>
   <div class="card" id="week"></div>
   <div class="card" id="sum"></div>
   <div class="card" id="daily"></div>
@@ -308,6 +316,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 </section>
 
 <section id="s-ide">
+  <div id="trends" style="margin-top:12px"></div>
   <h2>💡 Kotak ide video</h2>
   <div class="card">
     <textarea id="ideatx" maxlength="500" placeholder="Ketik ide video yang kepikiran… (misal: kenapa kucing suka kardus?)"></textarea>
@@ -495,7 +504,7 @@ function renderHome(d) {
   const P = d.platforms || {}, posted = d.posted || [];
   $('hfol').innerHTML = Object.keys(PL).map(k => { const f = P[k]?.followers, g = gainDays(d.history?.[k], 'f', 7);
     return `<div><b>${fmt(f)}</b><span>${PL[k].label}</span><i>${f == null ? 'belum terbaca' : g == null ? '&nbsp;' : (g >= 0 ? '▲ +' : '▼ −') + fmt(Math.abs(g)) + ' / 7 hari'}</i></div>`; }).join('');
-  renderTokWarn(d); renderWeek(d);
+  renderTokWarn(d); renderYpp(d); renderWeek(d);
   $('cards').innerHTML = Object.keys(PL).map(k => {
     const p = P[k] || {}, c = PL[k], h = d.history?.[k], mine = posted.filter(x => x.platform === k);
     const head = `<div class="plat">${p.avatar ? `<img src="${esc(safeUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=badge style=background:${c.color}>${c.short}</span>'">`
@@ -709,12 +718,170 @@ function renderVideo() {
   let rows = p.recent || [];
   if (VTAB === 'tiktok' && !rows.length) rows = (DATA.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
   if (!rows.length) { $('vids').innerHTML = `<div class="empty">Belum ada video${p.error ? '<br>' + esc(p.error) : ''}.</div>`; return; }
-  $('vids').innerHTML = rows.map(r => `<a class="card vid" ${ext(r.url)}>
+  $('vids').innerHTML = rows.map((r, i) => `<div class="card"><a class="vid" ${ext(r.url)}>
       ${r.thumb ? `<img src="${esc(safeUrl(r.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph></div>'">` : '<div class="ph"></div>'}
       <div style="min-width:0;flex:1"><div class="t">${esc(r.title || '(tanpa judul)')}</div>
         <div class="w">${esc(ago(r.at))}${r.privacy && r.privacy !== 'public' ? ' · ' + esc(r.privacy) : ''}</div>
         <div class="stats">${r.views != null ? `<span>👁 ${fmt(r.views)}</span>` : ''}${r.likes != null ? `<span>❤️ ${fmt(r.likes)}</span>` : ''}${r.comments != null ? `<span>💬 ${fmt(r.comments)}</span>` : ''}${r.shares != null ? `<span>↗ ${fmt(r.shares)}</span>` : ''}${r.watch_hours != null ? `<span>⏱ ${fmtH(r.watch_hours)}</span>` : ''}${r.retention != null ? `<span title="rata-rata bagian video yang ditonton">📈 ${String(r.retention).replace('.', ',')}% ditonton</span>` : ''}${r.subs != null ? `<span>➕ ${fmt(r.subs)} subs</span>` : ''}
-          ${r.views == null && r.likes == null ? '<span class="mute small">Buka ↗</span>' : ''}</div></div></a>`).join('');
+          ${r.views == null && r.likes == null ? '<span class="mute small">Buka ↗</span>' : ''}</div></div></a>
+      ${VTAB === 'youtube' && r.views != null ? `<button class="vana" data-i="${i}">🔍 ${DATA.platforms.youtube.curves?.[ytId(r)] ? 'Titik kabur & analisa' : 'Analisa video'}</button><div class="vpanel" id="vp-${i}"></div>` : ''}</div>`).join('');
+  $('vids').querySelectorAll('.vana').forEach(b => b.onclick = () => { const el = $('vp-' + b.dataset.i), on = !el.innerHTML;
+    el.innerHTML = on ? videoPanel(rows[+b.dataset.i]) : ''; b.classList.toggle('on', on); if (on) trTree(el); });
+}
+
+// ---- 🏁 Target YPP (owner asked 21 Dec 2026): progress to YouTube's Partner Program, from stats.json ypp + history.
+// Step 1 (fan funding, Shopping): 500 subs + 3 public uploads in 90 days + 3 M Shorts views in 90 days (or 3,000 hours).
+// Step 2 (ad revenue sharing): 1,000 subs + 10 M Shorts views in 90 days (or 4,000 hours of long videos in 12 months).
+// YouTube counts only "qualified" views, so the numbers here are estimates; YouTube Studio > Earn has the real ones.
+const YPP_STEPS = [{n: 'Tahap 1', what: 'Super Thanks, membership, Shopping', subs: 500, views: 3e6, hours: 3000, ups: 3},
+                   {n: 'Tahap 2', what: 'bagi hasil iklan (monetisasi)', subs: 1000, views: 10e6, hours: 4000, ups: 0}];
+function renderYpp(d) {
+  const y = d.platforms?.youtube || {}, q = y.ypp, el = $('ypp');
+  if (y.followers == null) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const subs = y.followers, sv = q?.shorts_views_90, lh = q?.long_hours_365, ups = q?.uploads_90;
+  const subsDay = (() => { for (const n of [14, 7, 3]) { const g = gainDays(d.history?.youtube, 'f', n); if (g != null) return g / n; }
+    const h = (d.history?.youtube || []).filter(x => x.f != null), days = h.length > 1 ? (new Date(h[h.length - 1].d) - new Date(h[0].d)) / 864e5 : 0;
+    return days >= 1 ? (h[h.length - 1].f - h[0].f) / days : null; })();
+  const daily = (y.daily || []).slice(-14), viewsDay = daily.length >= 7 ? daily.reduce((a, x) => a + (x.v || 0), 0) / daily.length : null;
+  const eta = (left, perDay) => left <= 0 ? '✅' : !perDay || perDay <= 0 ? 'belum bisa dihitung' : (() => {
+    const days = Math.ceil(left / perDay), t = new Date(Date.now() + days * 864e5);
+    return days > 730 ? 'lebih dari 2 tahun lagi' : `±${fmt(days)} hari lagi (${t.toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'})})`; })();
+  const bar = (v, max, color) => `<div class="bar"><i style="width:${Math.max(2, Math.min(100, (v || 0) / max * 100)).toFixed(1)}%;background:${color}"></i></div>`;
+  const row = (label, v, max, txt, sub) => `<div class="barrow"><div class="lb"><span>${label}</span><b>${txt}</b></div>
+    ${bar(v, max, v >= max ? 'var(--ok)' : 'var(--accent)')}${sub ? `<div class="mute small">${sub}</div>` : ''}</div>`;
+  const step = YPP_STEPS.find(s => !(subs >= s.subs && (sv ?? 0) >= s.views && (!s.ups || (ups ?? 0) >= s.ups))) || null;
+  el.innerHTML = `<h2 style="margin:0 0 6px">🏁 Target YPP</h2>
+    ${step ? `<div class="mute small">Lagi ngejar <b>${step.n}</b>: ${step.what}.</div>` : '<div class="goodl">🎉 Semua syarat kelihatan udah lewat. Cek YouTube Studio > Hasilkan uang buat daftar.</div>'}
+    ${YPP_STEPS.map(s => `<details class="ypp" ${s === step ? 'open' : ''}><summary><b>${s.n}</b> <span class="mute small">· ${s.what}</span></summary>
+      ${row('👥 Subscriber', subs, s.subs, `${fmt(subs)} / ${fmt(s.subs)}`, subs >= s.subs ? '' : 'Perkiraan tembus: ' + eta(s.subs - subs, subsDay)
+          + (subsDay != null ? ` · rata-rata +${String(Math.round(subsDay * 10) / 10).replace('.', ',')}/hari` : ''))}
+      ${sv != null ? row('👁 Views Shorts 90 hari', sv, s.views, `${fmt(sv)} / ${fmt(s.views)}`, sv >= s.views ? ''
+          : `Butuh ±${fmt(Math.ceil(s.views / 90))} views/hari. Sekarang ±${viewsDay == null ? '—' : fmt(Math.round(viewsDay))}/hari.`) : ''}
+      ${s.ups && ups != null ? row('🎬 Upload publik 90 hari', ups, s.ups, `${fmt(ups)}${q.uploads_capped ? '+' : ''} / ${s.ups}`, '') : ''}
+      ${lh != null ? `<div class="mute small" style="margin-top:6px">Atau jalur video panjang: ${fmt(lh)} / ${fmt(s.hours)} jam tonton (12 bulan).</div>` : ''}
+    </details>`).join('')}
+    ${q ? '' : '<div class="msg note">ℹ️ Views Shorts 90 hari muncul setelah statistik berikutnya jalan (butuh izin YouTube Analytics).</div>'}
+    <div class="mute small" style="margin-top:8px">Angka perkiraan: YouTube cuma ngitung views yang "memenuhi syarat". Angka resmi ada di YouTube Studio > Hasilkan uang.</div>`;
+}
+
+// ---- Video > YouTube: 🔍 per video: where viewers drop off (audience curve) and why a video got few views,
+// by comparing it with the channel's best videos (top quarter by views): retention, length, upload hour, format, title.
+const ytId = r => (String(r.url || '').match(/shorts\/([\w-]+)/) || [])[1];
+const median = xs => { const s = xs.filter(x => x != null).sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
+const durOf = r => r.avg_sec && r.retention ? r.avg_sec / (r.retention / 100) : null;
+const hourWib = iso => +new Date(iso).toLocaleString('en-GB', {hour: '2-digit', hour12: false, timeZone: 'Asia/Jakarta'}) % 24;
+const nf = (x, d = 0) => String(Math.round(x * 10 ** d) / 10 ** d).replace('.', ',');
+function curveSvg(c, dur) {
+  const p = (c?.p || []).filter(x => x[1] != null); if (p.length < 4) return '';
+  const W = 320, H = 130, top = Math.max(1, ...p.map(x => x[1])) * 1.05;
+  const X = x => 8 + x * (W - 16), Y = y => 10 + (1 - y / top) * (H - 30);
+  const pts = p.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ');
+  let drop = null; for (let i = 1; i < p.length; i++) { const dd = p[i - 1][1] - p[i][1]; if (!drop || dd > drop.dd) drop = {i, dd}; }
+  const dx = drop ? X(p[drop.i][0]) : 0, sec = x => dur ? Math.round(x * dur) + ' dtk' : Math.round(x * 100) + '%';
+  return `<svg class="curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Kurva penonton">
+    <line x1="8" x2="${W - 8}" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--grid)" stroke-dasharray="4 4"/>
+    <text x="10" y="${Y(1) - 3}" font-size="10" fill="var(--mute)">100%</text>
+    <polygon points="${X(p[0][0])},${H - 20} ${pts} ${X(p[p.length - 1][0])},${H - 20}" fill="var(--yt)" opacity=".15"/>
+    <polyline points="${pts}" fill="none" stroke="var(--yt)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${drop && drop.dd > 0.05 ? `<line x1="${dx}" x2="${dx}" y1="10" y2="${H - 20}" stroke="var(--bad)" stroke-dasharray="3 3"/><text x="${Math.min(dx + 4, W - 90)}" y="22" font-size="10" fill="var(--bad)">paling banyak kabur</text>` : ''}
+    <text x="8" y="${H - 5}" font-size="10" fill="var(--mute)">0</text><text x="${W / 2}" y="${H - 5}" font-size="10" fill="var(--mute)" text-anchor="middle">${sec(0.5)}</text>
+    <text x="${W - 8}" y="${H - 5}" font-size="10" fill="var(--mute)" text-anchor="end">${sec(1)}</text></svg>`;
+}
+function analyzeVideo(r) {
+  const all = (DATA.platforms?.youtube?.recent || []).filter(x => x.views != null && x.at && Date.now() - new Date(x.at) > 2 * 864e5 && x.privacy !== 'private');
+  const c = DATA.platforms?.youtube?.curves?.[ytId(r)], dur = durOf(r), out = [];
+  const young = Date.now() - new Date(r.at) < 2 * 864e5;
+  if (all.length < 4) return {head: 'Analisa muncul setelah ada minimal 4 video YouTube yang umurnya lewat 2 hari.', items: [], c, dur};
+  const top = all.slice().sort((a, b) => b.views - a.views).slice(0, Math.max(2, Math.ceil(all.length / 4)));
+  const med = median(all.map(x => x.views)), ratio = med ? r.views / med : 1;
+  const head = young ? `Video masih baru (${esc(ago(r.at))}), angkanya belum stabil.`
+    : ratio < 0.6 ? `Views ${fmt(r.views)}: di bawah rata-rata channel (tengah-tengahnya ${fmt(Math.round(med))}). Ini yang beda dari video laris:`
+    : ratio > 1.5 ? `Views ${fmt(r.views)}: di atas rata-rata channel (${fmt(Math.round(med))}) 🔥 Ini yang bikin jalan:` : `Views ${fmt(r.views)}: sekitar rata-rata channel (${fmt(Math.round(med))}).`;
+  const add = (bad, icon, text) => out.push({bad, icon, text});
+  // 1. how much of the video people watch
+  const tRet = median(top.map(x => x.retention));
+  if (r.retention != null && tRet != null) {
+    if (r.retention < tRet - 8) add(true, '📉', `Rata-rata cuma ${nf(r.retention, 1)}% video yang ditonton, video laris ${nf(tRet, 1)}%. Penonton cepat geser.`);
+    else if (r.retention >= tRet) add(false, '📈', `${nf(r.retention, 1)}% video ditonton, setara/lebih bagus dari video laris (${nf(tRet, 1)}%).`);
+  }
+  // 2. the curve: the start (hook) and the steepest drop
+  const p = (c?.p || []).filter(x => x[1] != null);
+  if (p.length >= 4) {
+    const at10 = p.find(x => x[0] >= 0.1) || p[1], rel = (p.find(x => x[0] >= 0.05) || p[1])[2];
+    if (rel != null && rel < 0.35) add(true, '🪝', `Awal video di bawah rata-rata Shorts sejenis (skor ${nf(rel * 100)}/100). Hook di detik pertama kurang nahan.`);
+    else if (rel != null && rel > 0.65) add(false, '🪝', `Awal video lebih nahan dari Shorts sejenis (skor ${nf(rel * 100)}/100): hook-nya kerja.`);
+    let drop = null; for (let i = 1; i < p.length; i++) { const dd = p[i - 1][1] - p[i][1]; if (!drop || dd > drop.dd) drop = {i, dd}; }
+    if (drop && drop.dd > 0.08) { const x = p[drop.i][0];
+      add(true, '🏃', `Penonton paling banyak kabur di ${dur ? 'detik ±' + Math.round(x * dur) : '±' + Math.round(x * 100) + '% video'} (${nf(drop.dd * 100)}% penonton pergi). Cek adegan di situ: kepanjangan, jeda, atau kurang jelas?`); }
+    if (at10[1] != null && at10[1] < 0.6) add(true, '⏩', `Di ${dur ? 'detik ±' + Math.round(at10[0] * dur) : '10% video'} tinggal ${nf(at10[1] * 100)}% penonton.`);
+    if (p[p.length - 1][1] > 0.9) add(false, '🔁', 'Banyak yang nonton sampai habis / nonton ulang: endingnya kuat.');
+  }
+  // 3. length
+  const tDur = median(top.map(durOf));
+  if (dur && tDur && dur > tDur * 1.3 && dur - tDur > 8) add(true, '⏱️', `Durasi ±${Math.round(dur)} dtk, video laris rata-rata ±${Math.round(tDur)} dtk. Coba lebih padat.`);
+  // 4. upload hour
+  const h = hourWib(r.at), ph = peakHours().hours;
+  if (!ph.includes(h) && !ph.includes((h + 23) % 24)) add(true, '🕒', `Diupload jam ${String(h).padStart(2, '0')}.00 WIB, di luar jam rame (${ph.map(x => String(x).padStart(2, '0') + '.00').join(', ')}).`);
+  else add(false, '🕒', `Diupload jam ${String(h).padStart(2, '0')}.00 WIB, pas jam rame.`);
+  // 5. format
+  if (r.format) {
+    const by = {}; all.forEach(x => x.format && (by[x.format] ||= []).push(x.views));
+    const avg = f => by[f] && by[f].length >= 2 ? by[f].reduce((a, b) => a + b, 0) / by[f].length : null;
+    const mine = avg(r.format), best = Object.keys(by).filter(f => avg(f) != null).sort((a, b) => avg(b) - avg(a))[0];
+    if (mine != null && best && best !== r.format && avg(best) > mine * 1.5)
+      add(true, '🎭', `Format "${esc(r.format)}" rata-rata ${fmt(Math.round(mine))} views; "${esc(best)}" rata-rata ${fmt(Math.round(avg(best)))}.`);
+    else if (best === r.format) add(false, '🎭', `"${esc(r.format)}" lagi jadi format paling laris di channel.`);
+  }
+  // 6. title
+  const len = s => (s || '').replace(/\s*#shorts\b/i, '').length, tLen = median(top.map(x => len(x.title)));
+  if (tLen && len(r.title) > Math.max(60, tLen * 1.4)) add(true, '✏️', `Judul ${len(r.title)} huruf, video laris rata-rata ${Math.round(tLen)} huruf. Judul pendek lebih kebaca di feed.`);
+  // 7. likes per view
+  const lr = x => x.likes != null && x.views ? x.likes / x.views : null, tLr = median(top.map(lr));
+  if (lr(r) != null && tLr && lr(r) < tLr * 0.5) add(true, '❤️', `Like per penonton ${nf(lr(r) * 100, 1)}%, video laris ${nf(tLr * 100, 1)}%. Ajakan like/komen di video ini kurang kena?`);
+  return {head, items: out, c, dur};
+}
+function videoPanel(r) {
+  const a = analyzeVideo(r), bad = a.items.filter(x => x.bad), good = a.items.filter(x => !x.bad);
+  return `${a.c?.p?.length ? `<div class="mul" style="margin-top:4px">⏱️ Titik penonton kabur</div>${curveSvg(a.c, a.dur)}
+      <div class="mute small">Garis = berapa persen penonton yang masih nonton di tiap bagian video (bisa lewat 100% kalau ditonton ulang).</div>`
+    : `<div class="mute small">⏱️ Kurva penonton muncul ±1 hari setelah upload (dari YouTube Analytics).</div>`}
+    <div class="mul">🔍 ${esc(a.head)}</div>
+    ${bad.map(x => `<div class="fd bad">${x.icon} ${x.text}</div>`).join('')}${good.map(x => `<div class="fd ok">${x.icon} ${x.text}</div>`).join('')}
+    ${a.items.length && !bad.length ? '<div class="fd">Nggak ada yang jelek mencolok. Shorts kadang sepi karena algoritma: coba topik serupa dengan hook yang beda.</div>' : ''}`;
+}
+
+// ---- Ide > 📈 Lagi rame: Google Trends Indonesia with Gemini's format + angle (trends.json on the stats branch) ----
+let TRENDS = null;
+function renderTrends() {
+  const t = TRENDS, el = $('trends'); if (!el) return;
+  if (!t || !t.items) { el.innerHTML = `<div class="card"><div class="setl">📈 Lagi rame di Indonesia</div><div class="mute small" style="margin-top:6px">Belum ada data. Diambil tiap 3 jam${TOKEN ? ', atau tekan 🔄.' : '.'}</div>
+    ${TOKEN ? '<div class="acts"><button class="act sec" id="trgo">🔄 Ambil sekarang</button></div>' : ''}</div>`; bindTrends(); return; }
+  const fit = t.items.filter(x => x.fit), rest = t.items.filter(x => !x.fit);
+  const card = (x, i) => `<div class="tr"><div class="trq">${esc(x.q)} ${x.traffic ? `<span class="mute small">· ${esc(x.traffic)} pencarian</span>` : ''}</div>
+    ${x.fit ? `<div class="trf">🎭 ${esc(x.format || '')}</div><div>${esc(x.angle || '')}</div>${x.hook ? `<div class="mute small">🪝 “${esc(x.hook)}”</div>` : ''}` : x.why ? `<div class="mute small">${esc(x.why)}</div>` : ''}
+    ${x.news?.[0] ? `<a class="mute small" style="display:block;margin-top:4px" ${ext(x.news[0].url)}>📰 ${esc(x.news[0].title)}${x.news[0].source ? ' — ' + esc(x.news[0].source) : ''}</a>` : ''}
+    ${x.fit ? `<button class="act sec" data-tr="${i}" style="margin-top:8px">➕ Jadikan ide</button>` : ''}</div>`;
+  el.innerHTML = `<div class="card"><div class="pinhd"><div><div class="setl">📈 Lagi rame di Indonesia</div>
+      <div class="mute small">Google Trends · ${esc(ago(t.at))}${fit.length ? ` · ${fit.length} cocok buat channel` : ''}</div></div>
+      ${TOKEN ? '<button class="act sec" id="trgo" aria-label="Ambil sekarang">🔄</button>' : ''}</div>
+    ${t.note ? `<div class="msg note">ℹ️ ${esc(t.note)}</div>` : ''}
+    ${fit.map(x => card(x, t.items.indexOf(x))).join('') || (t.items.some(x => 'fit' in x) ? '<div class="mute small" style="margin-top:8px">Nggak ada topik yang cocok buat channel saat ini.</div>' : '')}
+    ${rest.length ? `<details style="margin-top:8px"><summary>${t.items.some(x => 'fit' in x) ? 'Topik lain (nggak cocok)' : 'Semua topik'} (${rest.length})</summary>${rest.map(x => card(x, t.items.indexOf(x))).join('')}</details>` : ''}</div>`;
+  bindTrends();
+}
+function bindTrends() {
+  const go = $('trgo'); if (go) go.onclick = async () => { go.disabled = true;
+    try { await dispatch('trends.yml'); toast('Lagi ngambil topik terbaru… ±1 menit', 5000); setTimeout(() => { SHA = null; load(); }, 70e3); }
+    catch (e) { toast(e.message, 6000); go.disabled = false; } };
+  $('trends').querySelectorAll('button[data-tr]').forEach(b => b.onclick = async () => {
+    const x = TRENDS.items[+b.dataset.tr], text = `[${x.format}] ${x.angle} (lagi rame: ${x.q})`.slice(0, 480);
+    if (!TOKEN && !askToken('Kotak ide')) return;
+    b.disabled = true;
+    try { await dispatch('idea.yml', {action: 'add', text}); store('ideaPending', [...(store('ideaPending') || []), {text, t: Date.now()}]);
+      renderIdeas(); pollIdeas(); b.textContent = '✅ Masuk kotak ide'; }
+    catch (e) { toast(e.message, 6000); b.disabled = false; }
+  });
 }
 
 // ---- Upload: one card per video, a chip per platform ----
@@ -1431,6 +1598,8 @@ async function load() {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       DATA = await res.json(); SHA = sha;
       renderHome(DATA); renderVideo(); renderUploads(DATA);
+      fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/trends.json`).then(r => r.ok ? r.json() : null)
+        .then(t => { TRENDS = t; renderTrends(); }).catch(() => renderTrends());
     }
     stamp(); loadExtras();
   } catch (e) {
@@ -1676,6 +1845,10 @@ $('gear').onclick = () => { location.hash = location.hash === '#set' ? 'home' : 
 // Video titles, comments, ideas and captions (the owner's own content) are left alone.
 const LANG = setGet('lang') === 'en' ? 'en' : 'id';
 const EN_PHRASES = [
+  ['Target YPP', 'YPP goal'], ['Lagi ngejar', 'Working towards'], ['Perkiraan tembus:', 'Expected to reach:'], ['Views Shorts 90 hari', 'Shorts views, 90 days'],
+  ['Upload publik 90 hari', 'Public uploads, 90 days'], ['belum bisa dihitung', 'cannot be estimated yet'], ['bagi hasil iklan (monetisasi)', 'ad revenue sharing (monetization)'],
+  ['Titik penonton kabur', 'Where viewers drop off'], ['Titik kabur & analisa', 'Drop-off & analysis'], ['Analisa video', 'Analyze video'],
+  ['Lagi rame di Indonesia', 'Trending in Indonesia'], ['Jadikan ide', 'Save as idea'], ['Topik lain (nggak cocok)', 'Other topics (not a fit)'], ['Masuk kotak ide', 'Saved to ideas'],
   ['Upload manual', 'Manual upload'], ['video dari HP / laptop', 'a video from your phone / laptop'], ['File video (.mp4, maks 95 MB)', 'Video file (.mp4, max 95 MB)'],
   ['Kirim ke antrean', 'Send to the queue'], ['Kapan diupload', 'When to upload'], ['Pilih jam', 'Pick a time'], ['Sekarang', 'Now'], ['Jam rame', 'Busy hour'],
   ['Kirim ke', 'Send to'], ['Judul YouTube', 'YouTube title'], ['Deskripsi YouTube', 'YouTube description'], ['(pisah koma)', '(comma separated)'],
