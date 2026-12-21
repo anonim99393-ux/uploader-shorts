@@ -1,0 +1,40 @@
+name: Topik lagi rame
+# Every 3 hours (and on demand from the app's Ide tab): topics trending on Google in Indonesia, with a format and an
+# angle from Gemini for the ones that fit the channel (tools/trends.py). Saved as trends.json on the "stats" branch,
+# next to stats.json, so the app reads it the same way. Read-only: it posts nothing. Turn off: repo variable TRENDS = off.
+on:
+  schedule:
+    - cron: '41 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stats   # the stats workflow writes the same branch
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  trends:
+    if: vars.TRENDS != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the trends
+        run: |
+          { git fetch -q --depth 1 origin stats && git show FETCH_HEAD:trends.json; } > "$RUNNER_TEMP/old.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/old.json"
+          python3 tools/trends.py --old "$RUNNER_TEMP/old.json" --out "$RUNNER_TEMP/trends.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save trends.json on the stats branch
+        run: |
+          for i in 1 2 3; do
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"; rm -f "$GIT_INDEX_FILE"
+            if git fetch -q --depth 1 origin stats 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+            git update-index --add --cacheinfo 100644 "$(git hash-object -w "$RUNNER_TEMP/trends.json")" trends.json
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$(git write-tree)" ${P:+-p "$P"} -m "Trends")
+            git push -q origin "$C:refs/heads/stats" && break
+            sleep $((i * 5))
+          done

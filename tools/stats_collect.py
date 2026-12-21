@@ -30,6 +30,10 @@ YT_RECENT = 50   # YouTube videos listed: enough for the app's "best of the week
 MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
 VIEW_MILESTONES = [1000, 5000, 10000, 50000, 100000, 500000, 1000000]   # per video: "video X tembus 1.000 views"
 DASHBOARD = 'https://anonim99393-ux.github.io/uploader-shorts/app.html'
+CURVE_REFRESH = 6 * 3600   # a video's audience curve (where viewers drop off) is read again after 6 hours
+CURVE_MAX_NEW = 4          # at most this many curves read per run (runs are every 10 minutes)
+CURVE_VIDEOS = 15          # the newest videos that get a curve
+OLD = {}                   # the previous stats.json (set by main): curves are kept from it
 
 
 def num(x):
@@ -127,6 +131,60 @@ def yt_analytics(access, out):
         out['traffic'] = [{'k': r['insightTrafficSourceType'], 'v': num(r.get('views'))} for r in src if r.get('views')]
     except Fail as e:
         out['note'] = str(e)
+        return
+    try:
+        yt_ypp(rep, today, out)
+    except Fail as e:
+        print('YPP:', e)
+    try:
+        yt_curves(rep, out)
+    except Fail as e:
+        print('curves:', e)
+
+
+def yt_ypp(rep, today, out):
+    """Progress to the YouTube Partner Program (app: 🏁 Target YPP): Shorts views in the last 90 days and long-video
+    watch hours in the last 12 months, split by content type, plus public uploads in the last 90 days.
+    YouTube counts only "qualified" views, so these are estimates."""
+    from datetime import timedelta
+    by = {}
+    for days in (90, 365):
+        rows = rep(startDate=(today - timedelta(days=days)).isoformat(), dimensions='creatorContentType',
+                   metrics='views,estimatedMinutesWatched')
+        by[days] = {r['creatorContentType']: r for r in rows}
+    cut = (datetime.now(timezone.utc).timestamp() - 90 * 86400)
+    ups = sum(1 for r in out['recent'] if r.get('privacy') == 'public' and r.get('at')
+              and datetime.fromisoformat(r['at'].replace('Z', '+00:00')).timestamp() >= cut)
+    out['ypp'] = {'shorts_views_90': num((by[90].get('SHORTS') or {}).get('views')) or 0,
+                  'long_hours_365': round(sum((r.get('estimatedMinutesWatched') or 0) for k, r in by[365].items() if k != 'SHORTS') / 60, 1),
+                  'uploads_90': ups, 'uploads_capped': len(out['recent']) >= YT_RECENT}
+
+
+def yt_curves(rep, out):
+    """Where viewers stop watching (app: Video > ⏱️ Titik penonton kabur): YouTube Analytics' audience retention
+    per video, as 21 points [part of the video, share of viewers still watching (can be over 1 with replays),
+    compared with similar Shorts (0..1, 0.5 = average)]. Kept from the last run for 6 hours; a few new ones per run."""
+    old = {c_id: c for c_id, c in ((((OLD.get('platforms') or {}).get('youtube') or {}).get('curves')) or {}).items()}
+    now, curves, fresh = time.time(), {}, 0
+    for r in out['recent'][:CURVE_VIDEOS]:
+        m = re.search(r'shorts/([\w-]+)', r.get('url') or '')
+        if not m or not r.get('at'): continue
+        vid, c = m.group(1), old.get(m.group(1))
+        age = now - datetime.fromisoformat(r['at'].replace('Z', '+00:00')).timestamp()
+        if age < 86400:   # YouTube Analytics has no numbers for the first day
+            continue
+        if c and (now - c.get('t', 0) < CURVE_REFRESH or fresh >= CURVE_MAX_NEW or (age > 14 * 86400 and c.get('p'))):
+            curves[vid] = c; continue
+        if fresh >= CURVE_MAX_NEW: continue
+        fresh += 1
+        rows = rep(startDate=r['at'][:10], dimensions='elapsedVideoTimeRatio', filters=f'video=={vid}',
+                   metrics='audienceWatchRatio,relativeRetentionPerformance', sort='elapsedVideoTimeRatio')
+        pts = [(float(x['elapsedVideoTimeRatio']), x.get('audienceWatchRatio'), x.get('relativeRetentionPerformance')) for x in rows]
+        if len(pts) > 21:   # keep the start, then every 5% of the video
+            pts = [pts[0]] + [pt for pt in pts if round(pt[0] * 100) % 5 == 0]
+        curves[vid] = {'t': int(now), 'p': [[round(x, 2), None if y is None else round(y, 3), None if z is None else round(z, 2)]
+                                            for x, y, z in pts]}
+    out['curves'] = curves
 
 
 # ---------- Instagram ----------
@@ -356,6 +414,7 @@ def main():
 
     now = datetime.now(timezone.utc).replace(microsecond=0)
     old = load(a.old, {})
+    OLD.update(old)
     data = {'updated_at': now.isoformat(), 'platforms': {}}
     for name, fn, tok in (('youtube', youtube, a.yt_token), ('instagram', instagram, a.ig_token), ('tiktok', tiktok, a.tt_token)):
         try:
@@ -368,7 +427,7 @@ def main():
         if p.get('error'):   # keep the last good numbers so the page still shows something
             prev = (old.get('platforms') or {}).get(name) or {}
             for k in ('name', 'handle', 'url', 'avatar', 'followers', 'views', 'posts', 'likes', 'shares', 'watch_hours',
-                      'views_scope', 'daily', 'traffic', 'recent'):
+                      'views_scope', 'daily', 'traffic', 'recent', 'ypp', 'curves'):
                 if k in prev and k not in p: p[k] = prev[k]
             p['stale_since'] = prev.get('stale_since') or old.get('updated_at')
         print(f'{name}: ' + (p['error'] if p.get('error') else f'followers {p.get("followers")}, posts {p.get("posts")}'))
