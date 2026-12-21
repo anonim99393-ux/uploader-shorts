@@ -19,6 +19,9 @@ function fitPhone() {
   const w = document.documentElement.clientWidth || innerWidth;
   const phone = matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth * 1.2 && w > 520;
   document.documentElement.style.zoom = phone ? Math.min(3, w / 412).toFixed(3) : '';
+  // Web layout (menu on the left) only on a real wide screen. Not a media query: zoom does not change what
+  // @media sees, so a phone in "desktop site" mode got the web layout (owner, 21 Dec 2026).
+  document.documentElement.classList.toggle('web', !phone && w >= 900);
 }
 fitPhone(); addEventListener('resize', () => { document.documentElement.style.zoom = ''; fitPhone(); });
 // Pengaturan saved on this phone: theme (auto/light/dark), language (id/en), text size — applied before the first paint
@@ -68,15 +71,13 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   section{display:none} section.on{display:block}
   /* 💻 web (laptop / PC): the same app, menu on the left and the content in a readable column.
      monitor.html opens this page too, so every change to the app shows on the web as well. */
-  @media (min-width:900px){
-    nav{top:0;right:auto;width:210px;display:flex;flex-direction:column;gap:4px;padding:calc(var(--toph, 110px) + 12px) 12px 12px;border-top:0;border-right:1px solid var(--line)}
-    nav button{height:52px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;border-radius:12px;font-size:.95rem}
-    nav button.on{background:color-mix(in srgb,var(--accent) 14%,transparent)}
-    body{padding:calc(var(--toph, 110px) + 16px) 28px 40px 238px}
-    .top{z-index:6;padding-left:24px;padding-right:24px}
-    section{max-width:1000px;margin:0 auto}
-    .hs{margin:0;padding:0 0 4px;flex-wrap:wrap;overflow:visible} .sc{width:300px}
-  }
+  html.web nav{top:0;right:auto;width:210px;display:flex;flex-direction:column;gap:4px;padding:calc(var(--toph, 110px) + 12px) 12px 12px;border-top:0;border-right:1px solid var(--line)}
+  html.web nav button{height:52px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;border-radius:12px;font-size:.95rem}
+  html.web nav button.on{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  html.web body{padding:calc(var(--toph, 110px) + 16px) 28px 40px 238px}
+  html.web .top{z-index:6;padding-left:24px;padding-right:24px}
+  html.web section{max-width:1000px;margin:0 auto}
+  html.web .hs{margin:0;padding:0 0 4px;flex-wrap:wrap;overflow:visible} html.web .sc{width:300px}
   h2{font-size:1.2rem;margin:20px 4px 10px}
   .card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
   .hero{background:linear-gradient(135deg,#ff8a1f,#e8502f);color:#fff;border:0}
