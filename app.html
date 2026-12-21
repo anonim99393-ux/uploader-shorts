@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Pantau GP</title>
 <link rel="manifest" href="monitor.webmanifest">
@@ -23,6 +23,10 @@ function fitPhone() {
   // @media sees, so a phone in "desktop site" mode got the web layout (owner, 21 Dec 2026).
   document.documentElement.classList.toggle('web', !phone && w >= 900);
 }
+// iPhone Safari ignores user-scalable=no: stop its pinch and double-tap zoom here too
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
+{ let last = 0; document.addEventListener('touchend', e => { const now = Date.now();
+  if (now - last < 300 && !e.target.closest('input,textarea,select,button,a,label,summary')) e.preventDefault(); last = now; }, {passive: false}); }
 fitPhone(); addEventListener('resize', () => { document.documentElement.style.zoom = ''; fitPhone(); });
 // Pengaturan saved on this phone: theme (auto/light/dark), language (id/en), text size — applied before the first paint
 (() => { const h = document.documentElement, g = k => localStorage.getItem('gp_' + k);
@@ -41,7 +45,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   :root[data-theme=dark]{--bg:#0e0e10;--card:#1b1b1f;--ink:#f4f4f6;--mute:#b0b0b8;--line:#2d2d33;--grid:#2b2b30;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c;--yt:#eb6263;--ig:#9887ef;--tt:#14b3b3;color-scheme:dark} :root[data-theme=light]{color-scheme:light}
   html[data-size=big]{font-size:21px !important}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html{font-size:18px}
+  /* no zoom on the phone (owner, 21 Dec 2026): no double-tap zoom, no pinch zoom; scrolling still works */
+  html{font-size:18px;touch-action:pan-x pan-y}
   body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
        padding:calc(var(--toph, 110px) + 12px) 14px calc(var(--nav) + var(--bot) + 24px);overscroll-behavior-y:contain}
   a{color:inherit}
