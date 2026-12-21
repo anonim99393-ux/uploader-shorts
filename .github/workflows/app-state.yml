@@ -1,0 +1,62 @@
+name: App GP - simpan status
+# The app's own choices that every phone/browser must share (owner, 21 Dec 2026: a TikTok caption copied or removed in
+# the APK must be gone on the web too): state.json on the "app-state" branch.
+#   {"captions": {"x.mp4": {"copied": ms, "hidden": ms}}, "target": {"v": 10, "at": ms}}
+# patch = the same shape with only what changed; newer times win, so two phones never undo each other.
+# Captions older than 10 days are dropped. No concurrency group: a waiting run would replace another one's patch;
+# each run retries its push instead.
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: 'JSON: {"captions": {"x.mp4": {"copied": 1766300000000}}}'
+        required: true
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Merge the patch into state.json
+        env:
+          PATCH: ${{ inputs.patch }}
+        run: |
+          cat > "$RUNNER_TEMP/merge.py" <<'EOF'
+          import json, os, re, sys, time
+          cur = json.load(open(sys.argv[1])) if os.path.getsize(sys.argv[1]) else {}
+          p = json.loads(os.environ['PATCH'])
+          if not isinstance(p, dict): sys.exit('patch must be an object')
+          caps = cur.get('captions') if isinstance(cur.get('captions'), dict) else {}
+          for v, c in (p.get('captions') or {}).items():
+              if not re.fullmatch(r'[A-Za-z0-9._-]{1,120}', v) or not isinstance(c, dict): sys.exit(f'bad caption entry: {v!r}')
+              o = caps.setdefault(v, {})
+              for k in ('copied', 'hidden'):
+                  if isinstance(c.get(k), (int, float)) and c[k] > o.get(k, 0): o[k] = int(c[k])
+          now = time.time() * 1000
+          caps = {v: c for v, c in caps.items() if c and now - max(c.values()) < 10 * 864e5}
+          t, ot = p.get('target'), cur.get('target') or {}
+          if isinstance(t, dict) and isinstance(t.get('v'), int) and 1 <= t['v'] <= 50 and isinstance(t.get('at'), (int, float)) and t['at'] > ot.get('at', 0):
+              cur['target'] = {'v': t['v'], 'at': int(t['at'])}
+          cur['captions'] = caps
+          json.dump(cur, open(sys.argv[1], 'w'), ensure_ascii=False, indent=1, sort_keys=True)
+          EOF
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          for i in 1 2 3 4 5; do
+            if git fetch -q --depth 1 origin app-state 2>/dev/null; then
+              git checkout -q -B app-state FETCH_HEAD
+            else
+              git checkout -q --orphan app-state && git rm -rq --cached . && git clean -fdq && : > state.json
+            fi
+            [ -f state.json ] || : > state.json
+            python3 "$RUNNER_TEMP/merge.py" state.json
+            git add state.json
+            git diff --cached --quiet && { echo "nggak ada yang berubah"; exit 0; }
+            git commit -qm "App status" && git push -q origin app-state && { echo "tersimpan"; exit 0; }
+            echo "bentrok, coba lagi"; sleep $((RANDOM % 5 + 2))
+          done
+          exit 1

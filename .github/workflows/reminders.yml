@@ -44,6 +44,10 @@ jobs:
               git -C "$W" show "$Q:$f" | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps({'video': sys.argv[1], 'post_at': d.get('post_at') if d.get('post_at') != 'auto' else None}))" "$f"
             done | python3 -c "import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))" > queue.json
           fi
+          # the daily target the owner set in the app (state.json on "app-state") wins over the repo variable
+          T=$({ git -C "$W" fetch -q --depth 1 origin app-state && git -C "$W" show FETCH_HEAD:state.json; } 2>/dev/null \
+            | python3 -c "import json,sys; print((json.load(sys.stdin).get('target') or {}).get('v') or '')" 2>/dev/null)
+          [ -n "$T" ] && export DAILY_TARGET="$T"
           python3 "$W/tools/reminders.py" "$MODE" --stats stats.json --posted posted.json --queue queue.json --out msg.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Send
         run: |
