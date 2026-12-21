@@ -1287,8 +1287,8 @@ const b64 = t => btoa(unescape(encodeURIComponent(t)));
 const toLocalInput = iso => { const d = new Date(iso || Date.now() + 36e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 let QBUSY = false, QLOADED = 0, QEDIT = 0, QITEMS = [], QTAKEN = [];   // QEDIT: owner is picking a time, don't redraw
 // 🔥 Busy hours (WIB): the best upload hours from this channel's own YouTube views (at least 2 videos in that hour),
-// filled up with the usual busy hours of Indonesian viewers (lunch, after school/work, evening).
-const PEAK_DEF = [12, 16, 17, 19, 20, 21];
+// filled up with the usual busy hours of Indonesian viewers (morning commute, lunch, after school/work, evening).
+const PEAK_DEF = [7, 12, 16, 17, 19, 20, 21];
 function peakHours() {
   const by = {};
   for (const r of (DATA?.platforms?.youtube?.recent || [])) {
@@ -1298,7 +1298,7 @@ function peakHours() {
   }
   const top = Object.entries(by).filter(([, v]) => v.length >= 2)
     .map(([h, v]) => [+h, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
-  return {hours: [...new Set([...top, ...PEAK_DEF])].slice(0, 8).sort((a, b) => a - b), data: top.length > 0};
+  return {hours: [...new Set([...top, ...PEAK_DEF])].slice(0, 9).sort((a, b) => a - b), data: top.length > 0};
 }
 // the first time at WIB hour h, from 10 minutes from now, at least 60 minutes away from every time in taken (ms)
 function peakAt(h, taken) {
