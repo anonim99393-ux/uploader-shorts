@@ -80,7 +80,8 @@ Akun Instagram harus **Professional** (Creator atau Bisnis).
 ## 9. Pasang app di HP
 1. Bikin token GitHub di **github.com → Settings → Developer settings → Fine-grained tokens**. Pilih **hanya repo
    lu**, lalu kasih izin **Actions: Read and write** dan **Contents: Read and write**.
-2. Buka `https://<username>.github.io/<nama-repo>/app.html` di HP. Ketuk ⚙️, tempel token, lalu Simpan.
+2. Buka `https://<username>.github.io/<nama-repo>/app.html` di HP. Muncul halaman **Masuk**: tempel token, bikin kata sandi
+   (min. 8 karakter), lalu Masuk. Token cuma bisa dipakai kalau punya pemilik repo, dan disimpan terkunci pakai kata sandi itu.
 3. Di Chrome: titik tiga → **Tambahkan ke layar utama**. Ketuk 🔔 di app biar laporan upload masuk sebagai notifikasi.
 4. Token cuma disimpan di HP itu. **Jangan kasih token ke siapa pun**: token itu bisa dipakai buat upload dan
    menghapus komentar di channel lu.
