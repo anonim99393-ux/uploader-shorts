@@ -5,7 +5,7 @@
   python3 tools/reminders.py weekly  --stats stats.json --out msg.json
 
 evening (20.00 WIB): when today's uploads plus the videos still scheduled for today stay under the daily target
-(repo variable DAILY_TARGET, default 10), or the upload queue is empty -> one notification.
+(repo variable DAILY_TARGET, default 7), or the upload queue is empty -> one notification.
 weekly (Monday morning WIB): last week's views, new followers per account, uploads, the best video and the best format.
 --posted: the full upload log (post-log/posted.json; stats.json keeps only the last 60 entries).
 --queue: a JSON list of {"video", "post_at"} for the videos waiting on the post-queue branch.
@@ -56,7 +56,7 @@ def gain(hist, key, days, back=0):
 
 def evening(a):
     st, queue = load(a.stats, {}), load(a.queue, [])
-    target = int(os.environ.get('DAILY_TARGET') or 10)
+    target = int(os.environ.get('DAILY_TARGET') or 7)
     today = datetime.now(WIB).date()
     done = uploads_on(load(a.posted, []) or st.get('posted') or [], today)
     later = sum(1 for q in queue if q.get('post_at') and wib_day(q['post_at']) == today)

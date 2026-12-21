@@ -340,7 +340,7 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   <div class="card"><div class="setl">🔠 Ukuran tulisan</div>
     <div class="opt" id="o-size"><button data-v="normal">Normal</button><button data-v="big">Besar</button></div></div>
   <div class="card"><div class="setl">🎯 Target video per hari</div><div class="seth">Dipakai kartu "Hari ini".</div>
-    <div class="opt" id="o-target"><button data-v="5">5</button><button data-v="8">8</button><button data-v="10">10</button><button data-v="15">15</button></div></div>
+    <div class="opt" id="o-target"><button data-v="5">5</button><button data-v="7">7</button><button data-v="8">8</button><button data-v="10">10</button><button data-v="15">15</button></div></div>
   <div class="card" id="pushset"></div>
   <div class="card" id="tokset"></div>
   <div class="card small mute" id="appinfo"></div>
@@ -398,7 +398,7 @@ const PL = {
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard'],
                    ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot'],['push-subscribe.yml','Notifikasi app'],
                    ['comment-ideas.yml','Ide dari komentar'],['comment-manual.yml','Balas komentar manual'],['reminders.yml','Pengingat']];
-let TARGET = +localStorage.getItem('gp_target') || 10;   // owner's daily target (20 Dec 2026); changeable in Pengaturan
+let TARGET = +localStorage.getItem('gp_target') || 7;   // owner's daily target (7 since 21 Dec 2026, was 10); changeable in Pengaturan
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n == null ? '—' : n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + ' jt' : n >= 1e4 ? (n/1e3).toFixed(1).replace('.0','') + ' rb' : n.toLocaleString('id-ID');
@@ -1299,7 +1299,7 @@ function peakHours() {
   }
   const top = Object.entries(by).filter(([, v]) => v.length >= 2)
     .map(([h, v]) => [+h, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
-  // at least as many hours as the daily target (owner 21 Dec 2026: 8 busy hours < 10 videos/day), filled from the next-busiest hours
+  // at least as many hours as the daily target (owner 21 Dec 2026: 8 busy hours were fewer than 10 videos/day), filled from the next-busiest hours
   const hrs = [...new Set([...top, ...PEAK_DEF, ...PEAK_MORE])].slice(0, Math.max(10, Math.min(17, TARGET)));
   return {hours: hrs.sort((a, b) => a - b), data: top.length > 0};
 }
