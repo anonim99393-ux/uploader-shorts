@@ -47,6 +47,8 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   /* no zoom on the phone (owner, 21 Dec 2026): no double-tap zoom, no pinch zoom; scrolling still works */
   html{font-size:18px;touch-action:pan-x pan-y}
+  /* nothing may make the page wider than the screen: the phone would zoom the whole app out */
+  html,body{overflow-x:hidden;overflow-x:clip}
   body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
        padding:calc(var(--toph, 110px) + 12px) 14px calc(var(--nav) + var(--bot) + 24px);overscroll-behavior-y:contain}
   a{color:inherit}
@@ -411,6 +413,12 @@ function updAct() {   // PERLU AKSI counter + the calm line when nothing needs d
 let DATA = null, SHA = null, busy = false, VTAB = 'best';
 let LOG = null, LOGSHA = null, QUEUE = null, IDEAS = null, IDEASHA = null, RUNNING = [], extrasAt = 0;
 const RANGE = {youtube: 30, instagram: 30};
+// A chart tooltip is centred on x but kept inside its card: one that stuck out past the screen edge made the phone
+// zoom the whole app out (owner, 21 Dec 2026).
+function placeTip(tip, x) {
+  const half = tip.offsetWidth / 2, max = tip.offsetParent ? tip.offsetParent.clientWidth : innerWidth;
+  tip.style.left = Math.max(half, Math.min(max - half, x)) + 'px';
+}
 const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 'null') : localStorage.setItem(k, JSON.stringify(v));
 const wibDay = iso => new Date(iso).toLocaleDateString('en-CA', {timeZone: 'Asia/Jakarta'});   // the owner's calendar day
 const vidId = u => ((u || '').match(/(?:shorts\/|watch\?v=|youtu\.be\/|\/reel\/|\/p\/)([\w-]+)/) || [])[1];
@@ -465,8 +473,8 @@ function spark(el, hist, key, color, label, days) {
     const i = Math.max(0, Math.min(pts.length - 1, Math.round((x - P) / ((W - 2*P) / (pts.length - 1)))));
     cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.style.display = '';
     pt.setAttribute('cx', X(i)); pt.setAttribute('cy', Y(pts[i][key])); pt.style.display = '';
-    tip.style.display = 'block'; tip.style.left = (X(i) / W * r.width) + 'px'; tip.style.top = (svg.offsetTop + Y(pts[i][key]) / H * r.height) + 'px';
     tip.textContent = `${new Date(pts[i].d).toLocaleDateString('id-ID', {day:'numeric', month:'short'})}: ${fmt(pts[i][key])}`;
+    tip.style.display = 'block'; placeTip(tip, X(i) / W * r.width); tip.style.top = (svg.offsetTop + Y(pts[i][key]) / H * r.height) + 'px';
   };
   const off = () => { tip.style.display = cross.style.display = pt.style.display = 'none'; };
   svg.addEventListener('touchstart', on, {passive:true}); svg.addEventListener('touchmove', on, {passive:true});
@@ -674,8 +682,8 @@ function renderDaily(d) {
   const on = e => { const r = svg.getBoundingClientRect(), t = e.touches ? e.touches[0] : e;
     const i = Math.max(0, Math.min(n - 1, Math.floor((t.clientX - r.left) / r.width * n))), x = i * (bw + gap), y = Y(val(rows[i]));
     sel.setAttribute('x', x - 1); sel.setAttribute('y', Math.min(y, H - B - 4) - 1); sel.setAttribute('width', bw + 2); sel.setAttribute('height', Math.max(4, H - B - y) + 2); sel.style.display = '';
-    tip.style.display = 'block'; tip.style.left = ((x + bw / 2) / W * r.width) + 'px'; tip.style.top = (svg.offsetTop + Math.min(y, H - B - 4) / H * r.height) + 'px';
-    tip.textContent = `${tg(rows[i].d)}: ${fv(val(rows[i]))}`; };
+    tip.textContent = `${tg(rows[i].d)}: ${fv(val(rows[i]))}`;
+    tip.style.display = 'block'; placeTip(tip, (x + bw / 2) / W * r.width); tip.style.top = (svg.offsetTop + Math.min(y, H - B - 4) / H * r.height) + 'px'; };
   const off = () => { tip.style.display = sel.style.display = 'none'; };
   svg.addEventListener('touchstart', on, {passive: true}); svg.addEventListener('touchmove', on, {passive: true});
   svg.addEventListener('mousemove', on); svg.addEventListener('touchend', () => setTimeout(off, 1500)); svg.addEventListener('mouseleave', off);
