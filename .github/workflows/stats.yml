@@ -1,6 +1,6 @@
 name: Statistik dashboard
 # Every 10 minutes (and on demand from the page's "Update sekarang" button): read the channel numbers (YouTube + Instagram + TikTok), the upload log and the reply log, and save them as
-# stats.json on the "stats" branch. monitor.html (GitHub Pages) reads that file, so the owner sees every account on
+# stats.json on the "stats" branch. app.html (GitHub Pages) reads that file, so the owner sees every account on
 # one page. Read-only: it posts nothing and saves no token, except TikTok's: when its 24-hour access token ran out (no
 # upload for a day) it is refreshed here and stored again, unless an upload stored a newer one in the meantime.
 # TikTok numbers need the scopes user.info.stats + video.list (reconnect TikTok once via tiktok-callback.html).

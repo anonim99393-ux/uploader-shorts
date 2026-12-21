@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect the channel's numbers for the monitoring dashboard (monitor.html). Stdlib only.
+"""Collect the channel's numbers for the monitoring app (app.html). Stdlib only.
 
   python3 tools/stats_collect.py --yt-token yt.json --ig-token ig.json --posted posted.json \
       --replied replied.json --old stats.json --out stats.json

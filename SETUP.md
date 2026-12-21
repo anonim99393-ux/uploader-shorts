@@ -18,7 +18,7 @@ sama untuk **channel sendiri**.
 Di repo hasil fork, ganti semua tulisan `anonim99393-ux` jadi username GitHub lu. Kalau nama repo-nya lu ganti,
 ganti juga `uploader-shorts`. Tulisan itu ada di file-file ini:
 
-`app.html`, `monitor.html`, `dashboard.html`, `privacy.html`, `youtube-callback.html`, `tiktok-callback.html`,
+`app.html`, `privacy.html`, `youtube-callback.html`, `tiktok-callback.html`,
 `instagram-callback.html`, `tools/post_all.sh`, `tools/push.py`, `tools/stats_collect.py`, `tools/telegram_queue.sh`,
 `tools/tiktok_queue.sh`, `.github/workflows/stats.yml`, `.github/workflows/youtube-connect.yml`,
 `.github/workflows/tiktok-connect.yml`, `.github/workflows/instagram-connect.yml`.
