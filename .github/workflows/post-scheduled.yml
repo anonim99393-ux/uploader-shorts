@@ -41,7 +41,9 @@ jobs:
               done | sort | head -1 | cut -d' ' -f2)
             [ -n "$VIDEO" ] || return 0
             case "$VIDEO" in *[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; return 1;; esac
-            git cat-file -e "$SHA:queue/$VIDEO" || { echo "queue/$VIDEO hilang"; return 1; }
+            # the .mp4 is in R2 ("r2" in post.json) or, for older videos, on this branch
+            git cat-file -e "$SHA:queue/$VIDEO" 2>/dev/null || git show "$SHA:queue/$VIDEO.post.json" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("r2") else 1)' \
+              || { echo "queue/$VIDEO hilang"; return 1; }
             # mark it started first, so a slow post-all run is never started twice
             git show "$SHA:queue/$VIDEO.post.json" | python3 -c '
           import json, sys, datetime as dt

@@ -42,7 +42,7 @@ def cmd_result(a):
     ok = a.outcome == 'success' and bool(hits)
     err = '' if ok else (errs[-1] if errs else (lines[-1] if lines else 'langkah upload tidak jalan'))
     json.dump({'platform': a.platform, 'ok': ok, 'link': hits[-1][0] if hits else '',
-               'note': hits[-1][1].strip() if hits else '', 'error': err[:400]}, sys.stdout)
+               'note': hits[-1][1].strip() if hits else '', 'error': re.sub(r'\?X-Amz\S+', '', err)[:400]}, sys.stdout)
 
 
 def chat_id(chat_file):

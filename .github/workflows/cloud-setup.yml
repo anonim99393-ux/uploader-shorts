@@ -23,6 +23,7 @@ jobs:
           set -o pipefail
           python3 cloud/setup.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Test the bucket key (small file in test/)
+        if: always()
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

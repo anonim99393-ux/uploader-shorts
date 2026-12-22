@@ -1166,10 +1166,11 @@ async function loadExtras(force) {
     const b = await gh('/branches/post-queue');
     if (b.ok) {
       const c = (await b.json()).commit, tree = (await (await gh(`/git/trees/${c.commit.tree.sha}?recursive=1`)).json()).tree || [];
-      for (const t of tree.filter(t => /^queue\/[^/]+\.mp4$/i.test(t.path))) {
-        const video = t.path.slice(6), post = await fetch(`https://raw.githubusercontent.com/${REPO}/${c.sha}/queue/${video}.post.json`).then(x => x.ok ? x.json() : {}).catch(() => ({}));
+      for (const t of tree.filter(t => /^queue\/[^/]+\.mp4\.post\.json$/i.test(t.path))) {   // the .mp4 itself is in R2, or next to it (older videos)
+        const video = t.path.slice(6, -10), post = await fetch(`https://raw.githubusercontent.com/${REPO}/${c.sha}/queue/${video}.post.json`).then(x => x.ok ? x.json() : {}).catch(() => ({}));
         const want = ['youtube', 'tiktok', 'instagram'].filter(k => post[k]);
-        const done = new Set((LOG?.posted || DATA?.posted || []).filter(x => x.blob === t.sha || x.video === video).map(x => x.platform));
+        const blob = post.r2?.blob || tree.find(x => x.path === 'queue/' + video)?.sha;
+        const done = new Set((LOG?.posted || DATA?.posted || []).filter(x => (blob && x.blob === blob) || x.video === video).map(x => x.platform));
         const waiting = (post.post_at && !post.started) || (post.started && Date.now() - new Date(post.started) < 30 * 6e4);   // scheduled, or upload just started
         if (!waiting) QUEUE.push({video, missing: want.filter(k => !done.has(k)), done: [...done]});
       }
