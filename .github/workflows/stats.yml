@@ -110,3 +110,12 @@ jobs:
             git push -q origin "$C:refs/heads/stats" && break
             sleep $((i * 5))
           done
+      - name: Copy everything to the database (stats, queue, log, ideas, app state; Git stays the reference)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: |
+          unset GIT_INDEX_FILE
+          python3 tools/gp_db.py sync

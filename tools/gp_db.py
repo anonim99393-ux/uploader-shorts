@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""The gp-db database (Cloudflare D1, through the gp-api Worker), next to the Git branches. Stdlib only.
+Stage 3 of the storage migration: Git is still the reference, the database gets a copy of everything. When the
+database cannot be reached, uploads simply go on with Git's own anti-double check.
+Turn off: "db_mode": "git" in cloud/config.json on main. Env: GP_API_KEY (or injected by the environment's proxy).
+
+  claim PLATFORM --blob SHA --video NAME --state claim.json [--force]
+        right before an upload. exit 0: go ahead; 10: already posted (prints "uploaded: <link>" like the uploaders do);
+        11: another run holds it, or one died half-way: look on the platform first
+  result --state claim.json --res res/x.json --outcome success|failure|cancelled --post post.json
+  sync  copy the Git branches into the database         check  compare both, exit 1 when they differ
+  selftest  the anti-double rules, with a made-up video ("tes-db.mp4")
+"""
+import argparse, datetime as dt, json, os, subprocess, sys, threading, time, urllib.error, urllib.request
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+with open(os.path.join(ROOT, 'cloud', 'config.json')) as f: CFG = json.load(f)
+PLATFORMS = ('youtube', 'tiktok', 'instagram')
+
+
+class Down(Exception): pass
+
+
+def api(method, path, body=None, tries=3):
+    key = os.environ.get('GP_API_KEY', '').strip()
+    heads = {'Content-Type': 'application/json', 'User-Agent': 'gp-db', **({'Authorization': 'Bearer ' + key} if key else {})}
+    why = ''
+    for i in range(tries):
+        if i: time.sleep(3 * i)
+        try:
+            r = urllib.request.Request((os.environ.get('GP_API_URL') or CFG['api_url']) + path, method=method, headers=heads, data=None if body is None else json.dumps(body, ensure_ascii=False).encode())
+            with urllib.request.urlopen(r, timeout=40) as x: return json.load(x)
+        except urllib.error.HTTPError as e:
+            why = f'HTTP {e.code} {e.read()[:200].decode(errors="replace")}'
+            if e.code == 400: break
+        except (urllib.error.URLError, OSError, ValueError) as e: why = str(e)
+    raise Down(why)
+
+
+def on(): return CFG.get('db_mode', 'git') != 'git'
+
+
+# ---- anti-double claims ----
+def cmd_claim(a):
+    if os.path.exists(a.state): os.remove(a.state)
+    if not on(): return
+    run = f"{os.environ.get('GITHUB_RUN_ID', 'lokal')}-{os.environ.get('GITHUB_RUN_ATTEMPT', '1')}"
+    me = {'content_id': a.blob, 'platform': a.platform, 'video': a.video, 'run_id': run, 'force': a.force}
+    try: r = api('POST', '/claim', me)
+    except Down as e: print(f'database tidak bisa dihubungi, lanjut dengan catatan Git ({e})'); return
+    # an answer lost on the way: the second try finds this run's own claim
+    if r.get('ok') or (r.get('status') == 'claimed' and r.get('run_id') == run):
+        with open(a.state, 'w') as f: json.dump({**me, 'repost_no': r.get('repost_no', 0)}, f)
+        print('database: klaim upload dicatat'); return
+    if r.get('status') == 'posted':
+        print(f"uploaded: {r.get('link') or 'tanpa-link'} (sudah pernah, {r.get('at')}, tidak diulang)"); sys.exit(10)
+    print(f"ERROR: upload video ini ke {a.platform} pernah dimulai ({r.get('at')}) dan belum tercatat selesai. Cek dulu di {a.platform}: "
+          'kalau belum tayang, jalankan lagi dengan force'); sys.exit(11)
+
+
+def cmd_result(a):
+    if not on() or not os.path.exists(a.state): return
+    if a.outcome not in ('success', 'failure'): print('upload dihentikan di tengah: klaim dibiarkan, cek dulu sebelum diulang'); return
+    with open(a.state) as f: me = json.load(f)
+    with open(a.res) as f: r = json.load(f)
+    post = {}
+    if a.post and os.path.exists(a.post):
+        with open(a.post) as f: post = json.load(f)
+    pub = (post.get('youtube') or {}).get('publish_at') if me['platform'] == 'youtube' else None
+    try: print('database: hasil dicatat' if api('POST', '/result', {**me, 'ok': bool(r.get('ok')), 'link': r.get('link'), 'error': r.get('error'),
+                                                                   'format': post.get('format'), 'publish_at': pub}, tries=5)['ok'] else 'database: klaim sudah tidak ada')
+    except Down as e: print(f'database: hasil belum tercatat ({e}); disalin dari Git nanti')
+
+
+# ---- copy of the Git branches ----
+def git(*args):
+    r = subprocess.run(['git', '-C', ROOT, *args], capture_output=True, text=True)
+    if r.returncode: raise RuntimeError(f'git {args[0]}: {r.stderr.strip()[:200]}')
+    return r.stdout
+
+
+def branch(name):   # its commit, or None when the branch really does not exist; no video is downloaded
+    if not git('ls-remote', 'origin', 'refs/heads/' + name).strip(): return None
+    git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', name)
+    return git('rev-parse', 'FETCH_HEAD').strip()
+
+
+def utc(v):
+    if not v: return None
+    return dt.datetime.fromisoformat(str(v).replace('Z', '+00:00')).astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def read(commit, path, default):
+    if not commit or path not in git('ls-tree', '--name-only', commit).split('\n'): return default
+    return json.loads(git('show', f'{commit}:{path}'))
+
+
+def from_git():
+    out, c = {}, branch('post-queue'); rows = []
+    ids = {l.split('\t')[1]: l.split()[2] for l in git('ls-tree', '-r', c).splitlines()} if c else {}
+    for p in ids:
+        if not p.startswith('queue/') or not p.endswith('.mp4.post.json'): continue
+        v = p[6:-10]; d = json.loads(git('show', f'{c}:{p}')); r2 = d.get('r2') or {}
+        blob = r2.get('blob') or ids.get('queue/' + v)
+        if not blob: print(f'{v}: tidak ada videonya, dilewati'); continue
+        at = d.get('post_at')
+        rows.append({'video': v, 'content_id': blob, 'storage': 'r2' if r2 else 'git', 'r2_key': r2.get('key'), 'size_bytes': r2.get('size'),
+                     'post_json': json.dumps(d, ensure_ascii=False), 'post_at': utc(at) if at != 'auto' else None,
+                     'started_at': utc(d.get('started')), 'status': 'started' if d.get('started') else 'queued'})
+    out['post_queue'] = rows
+    c = branch('post-log')
+    if c:
+        n, rows = {}, []
+        for e in read(c, 'posted.json', []):
+            k = (e['blob'], e['platform']); n[k] = n.get(k, -1) + 1
+            rows.append({'content_id': e['blob'], 'platform': e['platform'], 'repost_no': n[k], 'video': e['video'], 'status': 'posted',
+                         'link': e.get('link') or None, 'format': e.get('format'), 'publish_at': utc(e.get('publish_at')), 'at': utc(e['at'])})
+        out['post_log'] = rows
+        out['captions'] = list({x['video']: {'video': x['video'], 'tiktok_caption': x['tiktok_caption'], 'at': utc(x['at'])}
+                                for x in read(c, 'pins.json', []) if x.get('tiktok_caption')}.values())
+        rep = read(c, 'replied.json', {}); hist = {(h.get('p'), str(h.get('cid'))): h for h in rep.get('history', []) if h.get('cid')}
+        out['comments_seen'] = [{'purpose': 'reply', 'platform': p, 'comment_id': str(i), 'json': json.dumps(hist[p, str(i)], ensure_ascii=False) if (p, str(i)) in hist else None}
+                                for p, i in dict.fromkeys([(p, str(i)) for p in ('youtube', 'instagram') for i in rep.get(p, [])] + list(hist))]
+    c = branch('ideas')
+    if c:
+        out['ideas'] = [{'id': str(i['id']), 'text': i['text'], 'src': i.get('src'), 'from_text': i['from'] if isinstance(i.get('from'), str) else json.dumps(i['from'], ensure_ascii=False) if i.get('from') else None,
+                         'done': int(bool(i.get('done'))), 'at': utc(i['at'])} for i in read(c, 'ideas.json', [])]
+        out.setdefault('comments_seen', []).extend({'purpose': 'idea', 'platform': s.split(':', 1)[0], 'comment_id': s.split(':', 1)[1], 'json': None}
+                                                   for s in read(c, 'comment_seen.json', []) if ':' in s)
+    c = branch('app-state')
+    if c:
+        s = read(c, 'state.json', {}); t = s.get('target')
+        out['app_state'] = [{'key': f'caption:{v}:{k}', 'value': 1, 'at': int(x)} for v, o in (s.get('captions') or {}).items() for k, x in o.items() if k in ('copied', 'hidden')]
+        if t: out['app_state'].append({'key': 'target', 'value': int(t['v']), 'at': int(t['at'])})
+    docs = []
+    for b, names in (('stats', ('stats', 'trends')), ('ai', ('ai',))):
+        c = branch(b)
+        for name in names:
+            d = read(c, name + '.json', None)
+            if d is not None: docs.append({'name': name, 'json': json.dumps(d, ensure_ascii=False), 'updated_at': utc(d.get('updated_at')) or '1970-01-01T00:00:00Z'})
+    if docs: out['stats'] = docs
+    return out
+
+
+def cmd_sync(a):
+    if not on(): print('db_mode git: database tidak dipakai'); return
+    r = api('POST', '/sync', from_git())
+    print('database disamakan dengan Git; baris berubah:', ', '.join(f'{k} {v}' for k, v in r['changed'].items() if v) or 'tidak ada')
+
+
+KEYS = {'post_queue': ('video',), 'post_log': ('content_id', 'platform', 'repost_no'), 'captions': ('video',), 'ideas': ('id',),
+        'app_state': ('key',), 'stats': ('name',), 'comments_seen': ('purpose', 'platform', 'comment_id')}
+
+
+def cmd_check(a):
+    want, have, bad = from_git(), api('GET', '/dump'), []
+    have['post_queue'] = [r for r in have['post_queue'] if r['status'] != 'done']
+    have['post_log'] = [r for r in have['post_log'] if r['status'] == 'posted']   # claims and failures are not in Git
+    for t, rows in want.items():
+        key = lambda r: tuple(r[k] for k in KEYS[t])
+        g, d = {key(r): r for r in rows}, {key(r): r for r in have[t]}
+        miss = [k for k in g if k not in d]; extra = [k for k in d if k not in g] if t != 'comments_seen' else []
+        diff = [k for k in g if k in d and any(g[k][c] != d[k].get(c) for c in g[k] if not (t == 'comments_seen' and g[k][c] is None))]
+        ok = not (miss or extra or diff); print(('SAMA  ' if ok else 'BEDA  ') + f'{t}: Git {len(g)}, database {len(d)}')
+        if not ok: bad.append(t); print('      kurang', miss[:5], 'lebih', extra[:5], 'isi beda', diff[:5])
+    sys.exit('BEDA: ' + ', '.join(bad) if bad else print('BERES: database sama dengan Git'))
+
+
+def cmd_selftest(a):
+    bad = []; me = {'content_id': os.urandom(20).hex(), 'platform': 'youtube', 'video': 'tes-db.mp4'}
+    def check(name, ok, got):
+        print(('LOLOS ' if ok else 'GAGAL ') + name + ('' if ok else f' ({got})')); ok or bad.append(name)
+    got = []; ts = [threading.Thread(target=lambda i=i: got.append(api('POST', '/claim', {**me, 'run_id': f'tes-{i}'}))) for i in range(6)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    wins = [g for g in got if g['ok']]; check('6 klaim barengan: cuma 1 yang menang', len(got) == 6 and len(wins) == 1, got)
+    run = next(g for g in got if not g['ok'])['run_id']
+    r = api('POST', '/result', {**me, 'repost_no': 0, 'run_id': run, 'ok': False, 'error': 'tes'}); check('hasil gagal dicatat', r['ok'], r)
+    r = api('POST', '/claim', {**me, 'run_id': 'tes-ulang'}); check('yang gagal boleh diulang', r['ok'], r)
+    r = api('POST', '/result', {**me, 'repost_no': 0, 'run_id': 'orang-lain', 'ok': True}); check('hasil dari run lain ditolak', not r['ok'], r)
+    r = api('POST', '/result', {**me, 'repost_no': 0, 'run_id': 'tes-ulang', 'ok': True, 'link': 'https://contoh/1'}); check('hasil sukses dicatat', r['ok'], r)
+    r = api('POST', '/claim', {**me, 'run_id': 'tes-3'}); check('yang sudah tayang ditolak, link lama dikasih', not r['ok'] and r['status'] == 'posted' and r['link'] == 'https://contoh/1', r)
+    r = api('POST', '/claim', {**me, 'platform': 'tiktok', 'run_id': 'tes-4'}); check('platform lain tetap boleh', r['ok'], r)
+    r = api('POST', '/claim', {**me, 'run_id': 'tes-5', 'force': True}); check('force dari owner jadi upload ke-2', r['ok'] and r['repost_no'] == 1, r)
+    sys.exit('GAGAL: ' + ', '.join(bad) if bad else print('BERES'))
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser(); s = p.add_subparsers(dest='cmd', required=True)
+    c = s.add_parser('claim'); c.add_argument('platform', choices=PLATFORMS); c.add_argument('--force', action='store_true')
+    for o in ('--blob', '--video', '--state'): c.add_argument(o, required=True)
+    c = s.add_parser('result'); c.add_argument('--post')
+    for o in ('--state', '--res', '--outcome'): c.add_argument(o, required=True)
+    for n in ('sync', 'check', 'selftest'): s.add_parser(n)
+    a = p.parse_args()
+    try: globals()['cmd_' + a.cmd](a)
+    except (Down, RuntimeError) as e: sys.exit(f'GAGAL: {e}')

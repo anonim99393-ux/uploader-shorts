@@ -113,6 +113,9 @@ jobs:
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      GP_API_KEY: ${{ secrets.GP_API_KEY }}
+      BLOB: ${{ needs.prep.outputs.blob }}
+      FORCED: ${{ inputs.force && '--force' || '' }}
       VIDEO: ${{ needs.prep.outputs.video }}
       SHA: ${{ needs.prep.outputs.sha }}
     steps:
@@ -128,6 +131,8 @@ jobs:
             git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; json.dump(json.load(sys.stdin)['youtube'], sys.stdout)" > meta.json
             gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in token.enc -out tok.json
+            # one winner per video + platform (database); 10 = already posted there: its old link becomes the result
+            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim youtube --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { [ $? = 10 ] && exit 0; exit 1; }
             python3 "$GITHUB_WORKSPACE/tools/youtube_upload.py" post "$VIDEO" --meta meta.json --token-file tok.json
           } 2>&1 | tee log.txt
       - name: Note the result
@@ -135,6 +140,8 @@ jobs:
         run: |
           rm -f "$RUNNER_TEMP/tok.json"; mkdir -p res
           python3 tools/post_report.py result youtube "${{ steps.up.outcome }}" "$RUNNER_TEMP/log.txt" > res/youtube.json
+          git show "$SHA:queue/$VIDEO.post.json" > "$RUNNER_TEMP/texts.json" 2>/dev/null || true
+          python3 tools/gp_db.py result --state "$RUNNER_TEMP/claim.json" --res res/youtube.json --outcome "${{ steps.up.outcome }}" --post "$RUNNER_TEMP/texts.json" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: res-youtube, path: res/, retention-days: 3 }
@@ -149,6 +156,9 @@ jobs:
       TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      GP_API_KEY: ${{ secrets.GP_API_KEY }}
+      BLOB: ${{ needs.prep.outputs.blob }}
+      FORCED: ${{ inputs.force && '--force' || '' }}
       TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY || 'SELF_ONLY' }}
       VIDEO: ${{ needs.prep.outputs.video }}
       SHA: ${{ needs.prep.outputs.sha }}
@@ -165,6 +175,8 @@ jobs:
             git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['tiktok'].get('caption', ''))" > caption.txt
             gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in token.enc -out tok.json
+            # one winner per video + platform (database); 10 = already posted there: its old link becomes the result
+            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim tiktok --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { [ $? = 10 ] && exit 0; exit 1; }
             python3 "$GITHUB_WORKSPACE/tools/tiktok_upload.py" post "$VIDEO" --caption-file caption.txt \
               --privacy "$TIKTOK_PRIVACY" --token-file tok.json --draft-fallback
           } 2>&1 | tee log.txt
@@ -181,6 +193,8 @@ jobs:
         run: |
           mkdir -p res
           python3 tools/post_report.py result tiktok "${{ steps.up.outcome }}" "$RUNNER_TEMP/log.txt" > res/tiktok.json
+          git show "$SHA:queue/$VIDEO.post.json" > "$RUNNER_TEMP/texts.json" 2>/dev/null || true
+          python3 tools/gp_db.py result --state "$RUNNER_TEMP/claim.json" --res res/tiktok.json --outcome "${{ steps.up.outcome }}" --post "$RUNNER_TEMP/texts.json" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: res-tiktok, path: res/, retention-days: 3 }
@@ -194,6 +208,9 @@ jobs:
       IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      GP_API_KEY: ${{ secrets.GP_API_KEY }}
+      BLOB: ${{ needs.prep.outputs.blob }}
+      FORCED: ${{ inputs.force && '--force' || '' }}
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       IG_USER_ID: ${{ vars.IG_USER_ID || '17841411028957601' }}   # @gabutproduktifofficial
       VIDEO: ${{ needs.prep.outputs.video }}
@@ -223,6 +240,8 @@ jobs:
               openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_KEY -in token.enc -out tok.json 2>/dev/null || : > tok.json
             fi
             cp tok.json tok.orig
+            # one winner per video + platform (database); 10 = already posted there: its old link becomes the result
+            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim instagram --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { [ $? = 10 ] && exit 0; exit 1; }
             python3 "$GITHUB_WORKSPACE/tools/instagram_upload.py" post --video-url "$URL" --caption-file caption.txt --token-file tok.json
           } 2>&1 | tee log.txt
       - name: Save the refreshed token
@@ -241,6 +260,8 @@ jobs:
         run: |
           mkdir -p res
           python3 tools/post_report.py result instagram "${{ steps.up.outcome }}" "$RUNNER_TEMP/log.txt" > res/instagram.json
+          git show "$SHA:queue/$VIDEO.post.json" > "$RUNNER_TEMP/texts.json" 2>/dev/null || true
+          python3 tools/gp_db.py result --state "$RUNNER_TEMP/claim.json" --res res/instagram.json --outcome "${{ steps.up.outcome }}" --post "$RUNNER_TEMP/texts.json" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: res-instagram, path: res/, retention-days: 3 }
@@ -255,6 +276,7 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      GP_API_KEY: ${{ secrets.GP_API_KEY }}
       TG_REPORT: ${{ vars.TG_REPORT }}   # 'on' = send video, pins, TikTok caption and report to Telegram (default off: all in the app)
       PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
       VIDEO: ${{ needs.prep.outputs.video }}
@@ -327,3 +349,8 @@ jobs:
         run: |
           [ "$(cat "$RUNNER_TEMP/status.txt" 2>/dev/null)" = ok ] || exit 0
           python3 tools/r2.py done --post "$RUNNER_TEMP/post.json" || [ $? = 3 ]
+      - name: Copy the queue and the log to the database (Git stays the reference)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 tools/gp_db.py sync

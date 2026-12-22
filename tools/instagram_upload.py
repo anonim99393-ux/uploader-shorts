@@ -158,7 +158,8 @@ def post(a):
     else:
         die('Instagram is still processing the video after 10 minutes; nothing was published')
     m = call('POST', f'{GRAPH}/{VER}/{uid}/media_publish', {'creation_id': cid, 'access_token': acc})
-    link = call('GET', f'{GRAPH}/{VER}/{m["id"]}', {'fields': 'permalink', 'access_token': acc}).get('permalink', '')
+    try: link = call('GET', f'{GRAPH}/{VER}/{m["id"]}', {'fields': 'permalink', 'access_token': acc}).get('permalink', '')
+    except SystemExit: link = ''   # it IS published: failing here would make a retry post it twice
     print(f'uploaded: {link or "https://www.instagram.com/" + str(tok.get("username") or "")} (@{tok.get("username")})')
 
 

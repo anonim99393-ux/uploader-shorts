@@ -100,7 +100,10 @@ di `replied.json` → `history`). Semua tombol menjalankan workflow di `main`, p
 cuma berisi teksnya (`<video>.post.json`, ada kunci `"r2"`). `post_all.sh` mengirim lewat Worker `gp-api` (kunci disuntik environment, jangan cari tokennya);
 R2 gagal = otomatis balik ke branch Git. `post-all.yml` ambil video lewat `tools/get_video.sh` (R2, lalu Git); setelah semua platform sukses, video pindah ke `done/` (terhapus 3 hari).
 Video yang ditahan lebih dari 30 hari di `queue/` terhapus otomatis. **Rollback:** `"store_mode": "git"` di `cloud/config.json` pada `main`. Tes tanpa upload: `post-all.yml` dengan `dry_run`.
-Isi `cloud/` dipasang oleh `cloud-setup.yml`. ➕ Upload manual di app masih lewat Git (R2 di Tahap 4). Tabel D1 `gp-db` sudah ada tapi belum dipakai (Tahap 3).
+Isi `cloud/` dipasang oleh `cloud-setup.yml`. ➕ Upload manual di app masih lewat Git (R2 di Tahap 4). 
+**Database (Tahap 3, dual-write):** D1 `gp-db` lewat Worker yang sama (`tools/gp_db.py`). Git masih acuan utama; `post-all.yml` dan `stats.yml` menyalin semua data ke database (`sync`),
+cek sama/tidak: `gp_db.py check`. Anti-dobel dobel lapis: sebelum upload tiap platform "klaim" baris UNIQUE di `post_log`; klaim yang macet tidak diulang otomatis (cek platformnya, lalu `force`).
+Database mati = upload tetap jalan pakai catatan Git. Matikan: `"db_mode": "git"` di `cloud/config.json` pada `main`.
 (Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
 
 ## D. Git & keamanan

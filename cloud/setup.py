@@ -59,6 +59,8 @@ print(f'database {DB}:', 'sudah ada' if db else 'dibuat')
 db = db or call('POST', d1, {'name': DB, 'primary_location_hint': 'apac'})
 q = f"{d1}/{mask(db['uuid'])}/query"
 call('POST', q, {'sql': load('schema.sql')})
+call('POST', q, {'sql': "DELETE FROM post_log WHERE video = 'tes-db.mp4'"})   # left by gp_db.py selftest
+if sys.argv[1:] == ['cleanup']: sys.exit()
 rows = call('POST', q, {'sql': "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf%' ESCAPE '\\' ORDER BY name"})[0]['results']
 print('tabel:', ', '.join(r['name'] for r in rows))
 
@@ -66,7 +68,7 @@ print('tabel:', ', '.join(r['name'] for r in rows))
 w = f'/accounts/{acc}/workers'; key = os.environ.get('GP_API_KEY', '').strip()
 if key and len(key) < 32: sys.exit('GAGAL: GP_API_KEY terlalu pendek (minimal 32 karakter)')
 meta = {'main_module': 'worker.js', 'compatibility_date': '2026-12-01',
-        'bindings': [{'type': 'r2_bucket', 'name': 'VIDEOS', 'bucket_name': BUCKET}]
+        'bindings': [{'type': 'r2_bucket', 'name': 'VIDEOS', 'bucket_name': BUCKET}, {'type': 'd1', 'name': 'DB', 'id': db['uuid']}]
         + ([{'type': 'secret_text', 'name': 'GP_API_KEY', 'text': key}] if key else [])}
 sep = 'gp' + os.urandom(12).hex()
 form = (f'--{sep}\r\nContent-Disposition: form-data; name="metadata"\r\nContent-Type: application/json\r\n\r\n{json.dumps(meta)}\r\n'
