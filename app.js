@@ -1298,7 +1298,7 @@ $('sched').onclick = $('actq').onclick = async e => {
 // Writing files needs the token's Contents permission (Read and write): a file cannot go through a workflow input.
 const MU_FORMATS = ['Skit Raka', 'Mitos vs fakta', 'Tebak-tebakan', 'Dialog Raka vs Raka 2027', 'Eksperimen "kalau X…"', 'Countdown "N hal…"',
   'Gimana X dibangun?', 'Kenapa…? (penjelasan)', 'Proses pembuatan', 'Tips & trik', 'Lainnya'];
-let MU_WHEN = 'peak';
+let MU_WHEN = 'peak', MU_LONG = false;
 $('mu-format').innerHTML = MU_FORMATS.map(f => `<option>${esc(f)}</option>`).join('');
 const muPeak = () => { const t = peakHours().hours.map(h => peakAt(h, [...QTAKEN, ...QITEMS.filter(x => x.at).map(x => +new Date(x.at))])).filter(Boolean).sort((a, b) => a - b)[0];
   return t ? new Date(t).toISOString().replace(/\.\d+Z$/, 'Z') : null; };
@@ -1308,9 +1308,16 @@ function muHint() {
   $('mu-whenhint').textContent = MU_WHEN === 'peak' ? (p ? 'Jam rame berikutnya yang kosong: ' + when(p) + ' WIB' : '')
     : MU_WHEN === 'now' ? 'Langsung diupload begitu file selesai terkirim.' : 'Jam bisa diubah lagi nanti di kartu antrean.';
   ['yt', 'tt', 'ig'].forEach(k => $('mu-' + k + 'box').style.display = $('mu-' + k).checked ? '' : 'none');
+  $('mu-go').textContent = MU_WHEN === 'now' ? '🚀 Upload sekarang' : '⬆️ Kirim ke antrean'; $('mu-long').style.display = MU_LONG ? '' : 'none';
 }
-$('mu-when').onclick = e => { const b = e.target.closest('button'); if (!b) return; MU_WHEN = b.dataset.w;
-  $('mu-when').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+const muWhen = w => { MU_WHEN = w; $('mu-when').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.w === w)); };
+// Over 3 minutes = a normal YouTube video, not a Short (owner 22 Dec 2026): it goes out at once, to YouTube only, and
+// takes no busy hour. Only the starting choice: everything can still be changed. A short file puts the usual choice back.
+function muLong(on) {
+  if (on !== MU_LONG) { MU_LONG = on; muWhen(on ? 'now' : 'peak'); $('mu-yt').checked = true; $('mu-tt').checked = $('mu-ig').checked = !on; }
+  muHint();
+}
+$('mu-when').onclick = e => { const b = e.target.closest('button'); if (!b) return; muWhen(b.dataset.w);
   if (MU_WHEN === 'pick' && !$('mu-at').value) $('mu-at').value = toLocalInput(muPeak()); muHint(); };
 ['mu-yt', 'mu-tt', 'mu-ig'].forEach(id => $(id).onchange = muHint);
 $('manual').addEventListener('toggle', () => { if (!$('manual').open) return; muHint();
@@ -1318,10 +1325,10 @@ $('manual').addEventListener('toggle', () => { if (!$('manual').open) return; mu
 $('mu-file').onchange = () => { const f = $('mu-file').files[0]; $('mu-info').textContent = '';
   if (!f) return;
   const v = document.createElement('video'); v.preload = 'metadata'; v.src = URL.createObjectURL(f);
-  v.onloadedmetadata = () => { URL.revokeObjectURL(v.src);
+  v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); if ($('mu-file').files[0] !== f) return;
+    muLong(v.duration > 180);
     $('mu-info').textContent = `${(f.size / 1e6).toFixed(1)} MB · ${Math.round(v.duration)} detik · ${v.videoWidth}×${v.videoHeight}`
-      + (v.duration > 180 ? ' · lebih dari 3 menit: di YouTube jadi video biasa, bukan Shorts' : '')
-      + (v.videoWidth > v.videoHeight ? ' · ⚠️ video mendatar, Shorts/TikTok paling bagus vertikal' : ''); };
+      + (v.duration <= 180 && v.videoWidth > v.videoHeight ? ' · ⚠️ video mendatar, Shorts/TikTok paling bagus vertikal' : ''); };
   if (!$('mu-title').value) $('mu-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 91);
 };
 const fileB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]);
@@ -1405,7 +1412,7 @@ $('mu-go').onclick = () => working(async () => {
     prog.value = 100;
     toast(MU_WHEN === 'now' ? 'Upload dimulai 🚀 hasilnya muncul di tab Upload' : 'Masuk antrean ✅ diupload ' + when(at) + ' WIB', 6000);
     msg('✅ ' + (MU_WHEN === 'now' ? 'Lagi diupload ke ' : 'Dijadwal ' + when(at) + ' WIB ke ') + PLATS.filter(k => on[k]).map(k => QPL[k]).join(', ') + '.');
-    ['mu-file', 'mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap'].forEach(id => $(id).value = ''); $('mu-info').textContent = '';
+    ['mu-file', 'mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap'].forEach(id => $(id).value = ''); $('mu-info').textContent = ''; muLong(false);
     setTimeout(() => loadQueue(true), 2500);
   } catch (e) {
     if (e.message === 'batal') msg('');
@@ -1769,6 +1776,8 @@ const EN_PHRASES = [
   ['Titik penonton kabur', 'Where viewers drop off'], ['Titik kabur & analisa', 'Drop-off & analysis'], ['Analisa video', 'Analyze video'],
   ['Lagi rame di Indonesia', 'Trending in Indonesia'], ['Jadikan ide', 'Save as idea'], ['Topik lain (nggak cocok)', 'Other topics (not a fit)'], ['Masuk kotak ide', 'Saved to ideas'],
   ['Upload manual', 'Manual upload'], ['video dari HP / laptop', 'a video from your phone / laptop'], ['File video (.mp4, maks 95 MB)', 'Video file (.mp4, max 95 MB)'],
+  ['Video panjang (lebih dari 3 menit): langsung diupload ke YouTube sebagai video biasa, bukan Shorts, dan nggak nunggu jadwal. Mau TikTok/Instagram atau jam lain? Tinggal ubah di bawah.',
+   'Long video (over 3 minutes): uploaded to YouTube right away as a normal video, not a Short, without waiting for a slot. Want TikTok/Instagram or another time? Just change it below.'],
   ['Kirim ke antrean', 'Send to the queue'], ['Kapan diupload', 'When to upload'], ['Pilih jam', 'Pick a time'], ['Sekarang', 'Now'], ['Jam rame', 'Busy hour'],
   ['Kirim ke', 'Send to'], ['Judul YouTube', 'YouTube title'], ['Deskripsi YouTube', 'YouTube description'], ['(pisah koma)', '(comma separated)'],
   ['(kosong = sama dengan TikTok)', '(empty = same as TikTok)'], ['(#shorts ditambah otomatis kalau ≤ 3 menit)', '(#shorts added automatically if ≤ 3 minutes)'],
