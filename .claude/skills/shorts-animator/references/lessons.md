@@ -658,3 +658,17 @@ under the right heading, and commit it.
 - mix.py dapat kind baru `chip` (pulse 25%, triangle 4-bit, noise) dan `jazz` (vibrafon, walking bass, brush, snap) + SFX `blip/coin/err/fanfare/creak/trombone`. Chip ×0,38, jazz ×0,5 → 10–15 dB di bawah suara, −14,0 LUFS.
 - Upload hari ini sudah 3 video YouTube (merinding, petir, roket) sebelum dua ini: cek `post-log` dulu sebelum posting, aturan maks 2–3 video/hari.
 - Topik selesai: internet mati seminggu, makin dilarang makin pengen.
+
+## Batch 3 video 22 Des 2026: Supermoon (Paper-cut Lightbox, 55,6 s) / Lapangan NBA kayu (60s Spy Title Sequence, 57,7 s) / Macet hantu (Ukiyo-e, 59,9 s)
+- Format: Mitos vs fakta (dialog Raka + Raka 2027), Kenapa…? (Raka detektif), Eksperimen "kalau X…" (dialog). Tiga gaya baru, Canvas2D 30 fps. Kode: `series/batch-22des-b/` (font OFL dari google/fonts: Fredoka, League Gothic + Spartan, Shippori Mincho; `lib.js` dari `assets/canvas-engine/`).
+- TTS: 7 request. `gemini-2.5-flash-preview-tts` cuma jalan 1x lalu 429; sisanya `gemini-3.1-flash-tts-preview`. `cut.py` (STT baris bernomor + jeda silencedetect + kalimat buangan "Selesai.") memotong 5 file tanpa koreksi manual: pakai ini, bukan pemotong DP.
+- Kata yang salah dengar di STT: "segede rumah" jadi "segera rumah", "dibanding purnama terjauh" jadi "Pluto". Ganti kata, jangan cuma diulang. Cek STT sekali lagi di MP4 akhir (sudah ada musik).
+- `check.py` dulu mencetak teks baris SEBELUMNYA kalau STT gagal 4x (kelihatan seperti salah potong). Sudah dibetulkan: sekarang tertulis "STT GAGAL, belum dicek".
+- Jangan kasih nama skrip `re.py` / `json.py` (bentrok modul Python). `pgrep -f pola` di dalam `sh -c` menemukan dirinya sendiri, jadi loop-nya nggak pernah selesai. ffmpeg `xstack` crash di sini: bikin kolase pakai PIL (`sheet.sh`).
+- Tangan satu jari: jarinya harus di TEPI kepalan, dengan 3 jari terlipat + jempol kelihatan. Kalau di tengah, bisa disangka jari tengah.
+- Ikat kepala Raka 2027 dulu nutupin mata: sudah dinaikkan di `lib.js`.
+- Tokoh/jersey sewarna latar jadi hilang (merah di merah, topi hitam di latar hitam): kasih warna lain per adegan.
+- Macet hantu = simulasi asli (optimal velocity, 22 mobil, 230 m, dipercepat 3,2x): macetnya muncul dan merambat mundur sendiri. Tulis "simulasi" di deskripsi.
+- `mix.py`: kind baru `spy` dan `koto`, SFX `stab/bounce/squeak/brake/honk/taiko`. Spy ×0,42, koto ×0,62, lofi ×0,62 = 12–14 dB di bawah suara.
+- Sumber: NASA, Katadata, SI, Liputan6 diblokir jaringan (cuma kebaca lewat ringkasan WebSearch); Wikipedia `index.php?action=raw` bisa dibuka. Kecepatan rambat macet 20 km/jam nggak ketemu di sumber asli: jangan dipakai.
+- Topik selesai: ilusi Bulan/supermoon Natal, lapangan NBA kayu, macet hantu.

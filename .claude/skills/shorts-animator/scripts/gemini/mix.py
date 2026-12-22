@@ -30,6 +30,9 @@ def snare(): t=tt(.25); return (lp(rng.standard_normal(len(t)),4000)*.7+np.sin(2
 def hat(): t=tt(.06); return (rng.standard_normal(len(t))-lp(rng.standard_normal(len(t)),6000))*np.exp(-t*60)*.5
 def shaker(): t=tt(.09); return (rng.standard_normal(len(t))-lp(rng.standard_normal(len(t)),3000))*np.sin(np.pi*np.linspace(0,1,len(t)))*.35
 def clap(): t=tt(.18); n=rng.standard_normal(len(t)); e=np.exp(-t*25)+.6*np.exp(-np.maximum(0,t-.012)*30)*(t>.012); return (n-lp(n,1200))*e*.6
+def brass(m,d=.25):
+    t=tt(d); fr=f(m); x=sum(np.sin(2*np.pi*fr*k*t)/k**.8 for k in range(1,9)); return np.tanh(x*.7)*adsr(len(t),.012,.08)
+def wood(): t=tt(.1); return np.sin(2*np.pi*1150*t)*np.exp(-t*55)+np.sin(2*np.pi*1730*t)*np.exp(-t*80)*.5
 def add(buf,x,t0,g=1.):
     i=int(t0*SR)
     if i>=len(buf) or i+len(x)<0: return
@@ -65,6 +68,18 @@ def music():
             for k in [0,2.5]: add(m,kick(),t0+k*beat,.5)
             for k in [1,3]: add(m,snare(),t0+k*beat+.02,.22)
             for k in range(8): add(m,hat(),t0+k*beat/2+(0.03 if k%2 else 0),.12)
+        elif kind=='spy':   # 60s spy jazz: walking bass, vibraphone, brushes, finger snaps, brass stab every 4 bars
+            for k,st in enumerate([0,3,7,6] if b%2==0 else [5,4,3,2]): add(m,bass(root-12+st,beat*.95),t0+k*beat,.42)
+            for p,n in [(0.5,ch[0]+12),(1.5,ch[1]+12),(2,ch[2]+12),(3.5,ch[1]+13)]: add(m,bell(n+12,.9),t0+p*beat,.05)
+            for k in [1,3]: add(m,clap(),t0+k*beat,.2)
+            for p in [0,1,1.67,2,3,3.67]: add(m,shaker(),t0+p*beat,.16)
+            if b%4==0:
+                for n in (ch[0],ch[1],ch[2]+12): add(m,brass(n+12,.22),t0,.13); add(m,brass(n+13,.16),t0+1.5*beat,.09)
+        elif kind=='koto':  # plucked in-scale pattern + soft taiko
+            sc=[0,1,5,7,8,12,13,17]; pat=[0,2,3,4,3,5,3,2] if b%2==0 else [5,4,3,2,1,2,0,2]
+            for k,q in enumerate(pat): add(m,pluck(root+12+sc[q],.9,.75),t0+k*beat/2,.26)
+            add(m,pluck(root,1.2,.6),t0,.3); add(m,kick(),t0,.55); add(m,kick(),t0+2.5*beat,.35)
+            for k in (1,3): add(m,wood(),t0+k*beat,.16)
     end=DUR-1.0; add(m,sum(bell(n+12,2.5) for n in CH[cfg['end']]),end-0.6,.25)
     if kind=='lofi': m+=lp(rng.standard_normal(N),2500)*.006+ (rng.random(N)>.9997)*rng.standard_normal(N)*.15
     return m
@@ -86,6 +101,12 @@ def sfx(kind):
     if kind=='sad': x=np.zeros(int(1.6*SR)); [add(x,pluck(n,.5,.4),i*.3,.7) for i,n in enumerate([67,66,65,64])]; return x
     if kind=='swell': t=tt(1.2); return np.sin(2*np.pi*220*t)*np.sin(np.pi*t/1.2)**2*.3+lp(rng.standard_normal(len(t)),2000)*np.sin(np.pi*t/1.2)**2*.3
     if kind=='zap': t=tt(.35); return np.sin(2*np.pi*(1500*np.exp(-t*8)+200)*t)*np.exp(-t*8)*.6
+    if kind=='stab': return sum(brass(n,.35) for n in (52,59,64,70))*.25
+    if kind=='bounce': t=tt(.3); return np.sin(2*np.pi*(95+70*np.exp(-t*40))*t)*np.exp(-t*16)+lp(rng.standard_normal(len(t)),2500)*np.exp(-t*70)*.5
+    if kind=='squeak': t=tt(.16); return np.sin(2*np.pi*(1900+500*np.sin(t*60))*t)*np.sin(np.pi*t/.16)*.25
+    if kind=='brake': t=tt(.7); fr=2100-900*t/.7; ph=np.cumsum(2*np.pi*fr/SR); return (np.sin(ph)*.18+(rng.standard_normal(len(t))-lp(rng.standard_normal(len(t)),2500))*.12)*np.sin(np.pi*t/.7)
+    if kind=='honk': t=tt(.45); return np.tanh((np.sin(2*np.pi*392*t)+np.sin(2*np.pi*494*t))*1.2)*.3*adsr(len(t),.01,.08)
+    if kind=='taiko': t=tt(.6); return (np.sin(2*np.pi*(62+50*np.exp(-t*25))*t)*1.3+lp(rng.standard_normal(len(t)),500)*.5)*np.exp(-t*7)
     raise SystemExit('sfx?'+kind)
 fx=np.zeros(N)
 L=TL['lines']

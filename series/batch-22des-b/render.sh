@@ -1,0 +1,1 @@
+v=$1; R=/home/user/uploader-shorts/work; cd ~/lemo-opuscar && node core/render/video.mjs $R/$v/film --size 1080x1920 --fps 30 --workers ${2:-3} --out $R/$v/silent.mp4 > $R/$v/render.log 2>&1; tail -2 $R/$v/render.log
