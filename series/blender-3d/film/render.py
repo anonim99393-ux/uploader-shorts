@@ -29,6 +29,7 @@ def linear():
                 for cb in st_.channelbags:
                     for fc in cb.fcurves:
                         for k in fc.keyframe_points: k.interpolation='LINEAR'
+EXTRA={int(x) for x in open(os.environ['EXTRA']).read().split()} if os.environ.get('EXTRA') else set()
 if mode=='anim':   # anim name[,name] width spp k/n
     setup(int(sys.argv[3]),int(sys.argv[4])); k,n=map(int,(sys.argv[5] if len(sys.argv)>5 else '0/1').split('/')); lim=float(sys.argv[6]) if len(sys.argv)>6 else 1e9; T0=time.time()
     for name in sys.argv[2].split(','):
@@ -36,7 +37,7 @@ if mode=='anim':   # anim name[,name] width spp k/n
         S.cycles.use_animated_seed=False; blur=name in('01a','01b','01c'); [o.animation_data_clear() for o in bpy.data.objects if o.animation_data and not blur]; S.render.use_motion_blur=blur; S.render.motion_blur_shutter=.9
         for f in range(a,b):
             if (f-a)*n//(b-a)!=k: continue
-            if (f-a)%STEP and f!=b-1 and not blur: continue
+            if (f-a)%STEP and f!=b-1 and not blur and f not in EXTRA: continue
             out=f'{od}/{f:05d}.jpg'
             if os.path.exists(out): continue
             if time.time()-T0>lim: sys.exit('LIMIT')
