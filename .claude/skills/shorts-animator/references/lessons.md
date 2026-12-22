@@ -658,3 +658,16 @@ under the right heading, and commit it.
 - mix.py dapat kind baru `chip` (pulse 25%, triangle 4-bit, noise) dan `jazz` (vibrafon, walking bass, brush, snap) + SFX `blip/coin/err/fanfare/creak/trombone`. Chip ×0,38, jazz ×0,5 → 10–15 dB di bawah suara, −14,0 LUFS.
 - Upload hari ini sudah 3 video YouTube (merinding, petir, roket) sebelum dua ini: cek `post-log` dulu sebelum posting, aturan maks 2–3 video/hari.
 - Topik selesai: internet mati seminggu, makin dilarang makin pengen.
+
+## Batch 3 video TANPA Raka, 22 Des 2026 (tayang 23 Des): Adu Kuat Hewan (Memphis 80-an, 58,5 s) / Kucing Oren Jam 3 Pagi (Manga Panels, 59,7 s) / Grup Chat Organ Tubuh (Mascot Screencast, 53,8 s)
+- **Owner: jangan Raka terus, penonton bosan.** Pakai tokoh lain (hewan, benda, organ) dan suara lain. Data YouTube 22 Des: video hewan/kucing paling tinggi (1.374–1.976 views), dialog Raka 2027 soal duit 282 di hari pertama. Belum terbukti Raka penyebabnya: dua video kucing juga ada Raka sedikit.
+- Format: Tebak-tebakan (komentator + analis), Kenapa…? (parodi dokumenter alam), Eksperimen "kalau X…" (6 tokoh ngobrol di chat). Kode: `series/batch-23des/`; `draw.js` = bentuk halus (crv, blob, limb, tube) buat hewan dan benda.
+- Suara baru: Charon (dokumenter), Fenrir (komentator tinju), Kore (analis), Leda (panik), Iapetus (serius), Zubenelgenubi, Algenib, Sulafat, Sadachbia. 9 request: 5 `gemini-2.5-flash-preview-tts`, lalu 429, sisanya `gemini-3.1-flash-tts-preview`.
+- Banyak suara = volume beda jauh (Lambung 12 dB lebih pelan). Selalu jalankan `level.py <video>` setelah `build.py`, sebelum `mix.py`.
+- `cut.py` salah potong saat jeda antar baris cuma 0,17 dtk: minta STT waktu per kata, cocokkan dengan silencedetect d=0.07, lalu isi `ov.json`.
+- Musik pizz/uke ×0,8 kekencangan (7–10 dB) sebelum suara disamakan. Yang pas: pizz ×0,48, edm ×0,4, uke ×0,75 (12–16 dB di bawah suara).
+- Manga: cuma SATU warna (oranye kucing), sisanya tinta + titik screentone. Panel yang belum kebuka = kotak putus-putus dengan "?", jangan dibiarkan kosong. Garis fokus harus di-clip ke panel.
+- Chat: bubble obrolan sekaligus jadi subtitle (muncul per potongan kalimat), jadi nggak perlu kotak subtitle lagi. Bubble pertama harus sudah ada di t=0.
+- Render 30 fps, 3 worker: sekitar 100–120 dtk per video. `verify_short.py` "could not read file" = mix belum selesai nulis file; tulis ke nama sementara lalu `mv`.
+- Fakta: qmul, PMC, PSU, OUP, Cleveland Clinic diblokir (WebFetch juga). Yang dibuka: Wikipedia. Angka semut beda-beda (8x vs 50x), jadi cuma ditulis "berkali-kali lipat". 1.141x itu NARIK, bukan ngangkat.
+- Topik selesai: hewan terkuat/kumbang kotoran, zoomies kucing, kenapa pedas/kapsaisin.

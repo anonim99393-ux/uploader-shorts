@@ -69,8 +69,8 @@ function person(x, y, s, o = {}) {
   shape(ell(0, hy, 84, 92), L.skin, { seed: sd + 30 });
   // hair
   shape([[-86, hy - 10], [-80, hy - 70], [-40, hy - 104], [20, hy - 108], [70, hy - 84], [88, hy - 20], [60, hy - 50], [10, hy - 60], [-40, hy - 46]], L.hair, { seed: sd + 31 });
-  if (L.headband) shape([[-88, hy - 34], [88, hy - 34], [88, hy - 8], [-88, hy - 8]].map(([a, b]) => [a, b + Math.abs(a) * .08]), L.headband, { seed: sd + 32 });
-  if (L.headband) { const f = Math.sin(T * 9) * 8; shape([[84, hy - 26], [128, hy - 40 + f], [124, hy - 18 + f], [84, hy - 12]], L.headband, { seed: sd + 33 }); }
+  if (L.headband) shape([[-84, hy - 60], [84, hy - 60], [88, hy - 34], [-88, hy - 34]].map(([a, b]) => [a, b + Math.abs(a) * .08]), L.headband, { seed: sd + 32 });
+  if (L.headband) { const f = Math.sin(T * 9) * 8; shape([[82, hy - 50], [128, hy - 62 + f], [124, hy - 40 + f], [84, hy - 34]], L.headband, { seed: sd + 33 }); }
   // face
   const eyes = o.eyes || 'open'; const blink = o.blink !== false && (hash(Math.floor(T * 3) + sd) > .93);
   for (const ex of [-30, 30]) {
