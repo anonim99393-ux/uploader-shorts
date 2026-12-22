@@ -11,7 +11,8 @@ on:
 permissions:
   contents: write
   actions: write
-concurrency: post-scheduled   # never at the same time as the scheduler, which edits the same files
+concurrency: queue-edit   # not the scheduler's group: that one runs for hours, so edits waited behind it. A push that
+# meets another one is refused by GitHub and tried again on top of it.
 defaults:
   run:
     shell: bash
@@ -63,7 +64,9 @@ jobs:
           T=$(git write-tree)
           if [ "$T" = "$(git rev-parse "$SHA^{tree}")" ]; then echo "tidak ada yang berubah"; exit 0; fi
           C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p "$SHA" -m "Ubah jadwal dari app")
-          git push -q origin "$C:refs/heads/post-queue"
+          git push -q origin "$C:refs/heads/post-queue" || {
+            [ "${TRY:-1}" -lt 4 ] || exit 1
+            unset GIT_INDEX_FILE; sleep 3; TRY=$((${TRY:-1} + 1)) exec bash -eo pipefail "$0"; }
           while read -r V; do [ -n "$V" ] || continue
             gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$V" -f platforms=all
             echo "upload dimulai: $V" | tee -a "$GITHUB_STEP_SUMMARY"
