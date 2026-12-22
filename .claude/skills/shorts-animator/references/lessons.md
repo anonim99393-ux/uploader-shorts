@@ -672,3 +672,15 @@ under the right heading, and commit it.
 - `timeout 60 python3 mix.py` mati diam-diam waktu CPU sibuk, jadi MP4 sempat memakai audio versi lama (214 dtk, video 216 dtk). → Selalu bandingkan durasi stream audio vs video, dan cek posisi tiap baris VO di MP4 jadi (korelasi) sebelum upload.
 - 1080p 3:36 dengan grain di CRF 20 = 147 MB (batas antrean ±95 MB) → CRF 21, maxrate 3,1 Mbps = 90 MB. Teks libass untuk Bungee tampil jauh lebih kecil dari angka fontsize: cek ukuran di frame dulu.
 - Topik selesai: kurir terakhir malam tahun baru. Format: Skit (drama pendek), post.json `Skit Raka` karena belum ada pilihan "film pendek".
+
+## Bimo Part 1, revisi total (kartun 3D tanpa narator, 16:9, 3:37) — 23 Des 2026
+- Owner: serial Bimo harus terasa **kartun hidup**: suara karakter sendiri, tanpa narator, tanpa outro CTA/promo (cuma untuk serial ini). Kode: `series/bimo-3d/`.
+- **Satu `story.py` untuk gambar dan suara.** Mulut + kilau LED digerakkan amplop suara; SFX (derit, "tok" roda, motor, paket mendarat) dibuat dari data gerak, jadi tidak bisa meleset.
+- Gerakan "loop" hilang kalau: goyangan pakai noise halus (bukan sinus), antena/syal/paket pakai simulasi pegas, roda mengikuti profil anak tangga (dilasi lingkaran, celah 0,000 m), tangan pakai IK dua ruas ke titik kontak.
+- Cek contact sheet khusus **muka**: di versi awal Bimo membelakangi kamera di hampir semua momen akting (lift, kucing, kembang api). Tambah shot balasan; taruh kamera di sisi yang dilihat tokoh.
+- Layar muka robot bisa bercerita tanpa kata: "5%", "LT 8", "?", "!", "1%", hati.
+- Suara cuitan sintetis: tanh + nada tinggi terdengar pecah/melengking. Turunkan nada 20%, low-pass, tanpa saturasi. Gemini (`gemini-3.5-flash-lite`) bisa dipakai "mendengar" potongan mix: tanya emosi, ucapan, dan detik yang kekerasan.
+- Suara Nenek: Gemini `gemini-3.1-flash-tts-preview`, voice `Gacrux`, 1 request; potong manual dari silencedetect.
+- **Render dibagi ke 12 mesin GitHub Actions** (izin owner, `bimo-render.yml`, picu dengan `render.json`): 5.052 frame selesai ±40 menit, dibanding ±3 jam di satu container. Artifact GitHub **tidak bisa diunduh dari sesi** (blob.core.windows.net diblokir) → `bimo-collect.yml` menaruh klip di branch sementara (minta izin dulu). Sesi tidak bisa menghapus branch: minta owner yang hapus.
+- `git ls-tree` dari subfolder cuma menampilkan isi subfolder itu: jalankan dari root repo.
+- Topik selesai: Bimo Part 1 (paket untuk dirinya sendiri dari Nenek Sari). Ide Part 2: Bimo tinggal di rumah Nenek Sari.
