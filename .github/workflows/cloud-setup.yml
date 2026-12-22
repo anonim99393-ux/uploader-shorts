@@ -19,6 +19,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
+          GP_DIAG: '1'
         run: |
           set -o pipefail
           python3 cloud/setup.py | tee -a "$GITHUB_STEP_SUMMARY"
