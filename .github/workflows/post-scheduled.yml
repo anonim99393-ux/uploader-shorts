@@ -18,6 +18,7 @@ defaults:
     shell: bash
 env:
   GH_TOKEN: ${{ github.token }}
+  GP_API_KEY: ${{ secrets.GP_API_KEY }}   # the database (tools/gp_db.py)
 jobs:
   due:
     runs-on: ubuntu-latest
@@ -31,7 +32,8 @@ jobs:
             HANDED=
             git fetch -q --depth 1 origin post-queue 2>/dev/null || return 0   # no queue
             SHA=$(git rev-parse FETCH_HEAD)
-            VIDEO=$(for f in $(git ls-tree --name-only "$SHA" queue/ | grep '\.post\.json$'); do
+            # the database knows a time changed in the app a moment ago; when it is down, Git's queue alone decides
+            VIDEO=$(timeout 60 python3 tools/gp_db.py due --commit "$SHA" 2>/dev/null) || VIDEO=$(for f in $(git ls-tree --name-only "$SHA" queue/ | grep '\.post\.json$'); do
                 git show "$SHA:$f" | python3 -c '
           import json, sys, datetime as dt
           d = json.load(sys.stdin); t = d.get("post_at")
@@ -56,6 +58,7 @@ jobs:
               || gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=all
             echo "$(date -u +%H:%M) UTC diserahkan ke post-all: $VIDEO" | tee -a "$GITHUB_STEP_SUMMARY"
             HANDED=1
+            timeout 90 python3 tools/gp_db.py sync || true   # the app sees "started" at once
           }
 
           # Stay awake ~5h50m and look every minute, then hand over to a fresh run (a job stops at 6h).

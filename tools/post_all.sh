@@ -119,6 +119,7 @@ T=$(git write-tree); rm -f "$IDX"; unset GIT_INDEX_FILE
 CM=$(git commit-tree "$T" ${P:+-p "$P"} -m "Queue $N for all platforms")
 git push -q origin "$CM:refs/heads/post-queue"
 echo "uploaded $N to post-queue"
+[ "$GP_DB" = off ] || python3 "$(dirname "$0")/gp_db.py" sync || echo "database belum disalin (nyusul sendiri)" >&2
 HOLD=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('post_at') else '')" "$J")
 [ -z "$HOLD" ] || [ -n "$NO_RUN" ] || { echo "menunggu di antrean: workflow post-scheduled.yml yang upload pada jamnya"; exit 0; }
 [ -z "$NO_RUN" ] || { echo "not started: run https://github.com/$R/actions/workflows/post-all.yml with video $N"; exit 0; }

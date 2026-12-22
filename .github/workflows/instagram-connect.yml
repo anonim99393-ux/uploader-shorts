@@ -25,10 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Exchange the code for a long-lived token
-        env:
-          IG_CODE: ${{ inputs.code }}
         run: |
-          echo "::add-mask::$IG_CODE"
+          # read from the event file, not "env:": GitHub prints a step's env in the public log before anything can mask it
+          IG_CODE=$(python3 -c "import json,os; print(json.load(open(os.environ['GITHUB_EVENT_PATH']))['inputs'].get('code') or '')")
+          [ -n "$IG_CODE" ] || { echo "kodenya kosong"; exit 1; }
+          echo "::add-mask::$IG_CODE"; export IG_CODE
           [ -n "$IG_APP_SECRET" ] || { echo "Isi dulu secret IG_APP_ID dan IG_APP_SECRET."; exit 1; }
           python3 tools/instagram_upload.py connect --token-file "$RUNNER_TEMP/tok.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Store the token encrypted

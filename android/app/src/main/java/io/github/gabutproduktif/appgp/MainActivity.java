@@ -22,11 +22,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);   // no picture of the app in the recent-apps list
         getWindow().setStatusBarColor(Color.parseColor("#ff7a00"));
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);          // token, PIN and settings are kept in localStorage
+        s.setDomStorageEnabled(true);          // the token (encrypted) and settings are kept in localStorage
         s.setDatabaseEnabled(true);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);

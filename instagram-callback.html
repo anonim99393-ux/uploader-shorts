@@ -1,7 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-platform="instagram">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="callback.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connect Instagram · Uploader Shorts</title>
 <link rel="stylesheet" href="assets/style.css">
@@ -42,26 +45,5 @@ input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 16px
 </section>
 </main>
 <footer><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="https://help.instagram.com/581066165581870">Instagram Terms of Use</a></footer>
-<script>
-const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const REDIRECT = location.origin + location.pathname;
-if (q.get('error')) {
-  $('fail').hidden = false; $('why').textContent = q.get('error') + (q.get('error_description') ? ': ' + q.get('error_description') : '');
-} else if (q.get('code')) {
-  $('done').hidden = false; $('code').textContent = q.get('code').split('#')[0];
-  history.replaceState(null, '', REDIRECT);   // keep the code out of the browser history
-  $('copy').onclick = () => navigator.clipboard.writeText($('code').textContent).then(() => { $('copy').textContent = 'Copied ✓ · Tersalin ✓'; });
-} else {
-  $('start').hidden = false; $('key').value = localStorage.getItem('igAppId') || '';
-  $('go').onclick = () => {
-    const key = $('key').value.trim(); if (!key) return;
-    localStorage.setItem('igAppId', key);
-    const st = crypto.getRandomValues(new Uint32Array(2)).join('');
-    location.href = 'https://www.instagram.com/oauth/authorize?' + new URLSearchParams({
-      enable_fb_login: '0', force_authentication: '1', client_id: key, redirect_uri: REDIRECT, response_type: 'code',
-      scope: 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_comments,instagram_business_manage_insights', state: st });
-  };
-}
-</script>
 </body>
 </html>

@@ -105,6 +105,8 @@ def workertest():   # the gp-api Worker: strangers refused; a video sent with th
         if s == (200 if key else 401): break
         time.sleep(5)
     if key: check('worker: kunci benar diterima', s == 200, s)
+    s, _ = fetch('POST', api + '/login', b'{"token":"github_pat_bukantokenbeneran1234567890"}'); check('worker: login app dengan token palsu ditolak', s == 401, s)
+    s, _ = fetch('GET', api + '/app', headers={'Authorization': 'Bearer 9999999999999.' + '0' * 64}); check('worker: izin app palsu ditolak', s == 401, s)
     s, _ = fetch('GET', api + '/health'); check('worker: tanpa kunci ditolak', s == 401, s)
     s, _ = fetch('GET', api + '/health', headers={'Authorization': 'Bearer salah'}); check('worker: kunci salah ditolak', s == 401, s)
     if key:

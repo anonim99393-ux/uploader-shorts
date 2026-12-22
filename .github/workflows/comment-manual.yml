@@ -65,3 +65,10 @@ jobs:
             git push -q origin "$C:refs/heads/post-log" && break
             sleep $((i * 5))
           done
+      - name: Copy to the database (Git stays the reference)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py sync

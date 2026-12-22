@@ -24,10 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Exchange the code for tokens
-        env:
-          YT_CODE: ${{ inputs.code }}
         run: |
-          echo "::add-mask::$YT_CODE"
+          # read from the event file, not "env:": GitHub prints a step's env in the public log before anything can mask it
+          YT_CODE=$(python3 -c "import json,os; print(json.load(open(os.environ['GITHUB_EVENT_PATH']))['inputs'].get('code') or '')")
+          [ -n "$YT_CODE" ] || { echo "kodenya kosong"; exit 1; }
+          echo "::add-mask::$YT_CODE"; export YT_CODE
           [ -n "$YT_CLIENT_SECRET" ] || { echo "Isi dulu secret YT_CLIENT_ID dan YT_CLIENT_SECRET."; exit 1; }
           python3 tools/youtube_upload.py connect --token-file "$RUNNER_TEMP/tok.json"
       - name: Store the token encrypted
