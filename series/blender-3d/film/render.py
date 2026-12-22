@@ -33,7 +33,7 @@ if mode=='anim':   # anim name[,name] width spp k/n
     setup(int(sys.argv[3]),int(sys.argv[4])); k,n=map(int,(sys.argv[5] if len(sys.argv)>5 else '0/1').split('/')); lim=float(sys.argv[6]) if len(sys.argv)>6 else 1e9; T0=time.time()
     for name in sys.argv[2].split(','):
         s=[x for x in SH if x[0]==name][0]; a,b=round(s[1]*FPS),round(s[2]*FPS); od=f'{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/frames'; os.makedirs(od,exist_ok=True); s[3].setup(); d=s[2]-s[1]
-        S.cycles.use_animated_seed=False; blur=name in('01a','01b','01c'); S.render.use_motion_blur=blur; S.render.motion_blur_shutter=.9
+        S.cycles.use_animated_seed=False; blur=name in('01a','01b','01c'); [o.animation_data_clear() for o in bpy.data.objects if o.animation_data and not blur]; S.render.use_motion_blur=blur; S.render.motion_blur_shutter=.9
         for f in range(a,b):
             if (f-a)*n//(b-a)!=k: continue
             if (f-a)%STEP and f!=b-1 and not blur: continue
