@@ -1,0 +1,36 @@
+name: Collect Bimo frames
+# Puts the frames of a finished "Render Bimo 3D" run on the temporary branch claude/bimo-frames as picture-only clips
+# (owner's OK, 23 Dec 2026), because the working session cannot reach the artifact storage. The branch is deleted after use.
+# Runs only when series/bimo-3d/collect.json changes: {"run": <run id>}.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['series/bimo-3d/collect.json']
+permissions:
+  contents: write
+  actions: read
+concurrency: bimo-collect
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: python3 -c "import json; print('run='+str(int(json.load(open('series/bimo-3d/collect.json'))['run'])))" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ steps.r.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/f
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+          mkdir -p "$RUNNER_TEMP/out"; cd "$RUNNER_TEMP/f"; ls
+          for d in frames-*; do
+            a=${d#frames-}; n=$(ls "$d" | wc -l)
+            ffmpeg -loglevel error -y -framerate 24 -start_number "$a" -i "$d/%05d.jpg" -c:v libx264 -preset fast -crf 9 -pix_fmt yuv444p "$RUNNER_TEMP/out/$a-$n.mp4" &
+            [ $(jobs -r | wc -l) -lt 3 ] || wait -n
+          done; wait; ls -la "$RUNNER_TEMP/out"
+      - run: |
+          cd "$RUNNER_TEMP/out"; git init -q -b frames; git add . && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Temporary: Bimo picture clips"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" frames:refs/heads/claude/bimo-frames
