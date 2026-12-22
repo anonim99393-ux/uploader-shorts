@@ -1,6 +1,30 @@
 {
  "items": [
   {
+   "id": "imxyboec82wjy",
+   "kind": "idea",
+   "q": "[Kenapa…? (penjelasan)] (lagi rame: timberwolves vs suns)",
+   "at": "2026-12-22T06:28:35Z",
+   "ref": "1797905969139",
+   "out": {
+    "format": "Kenapa…? (penjelasan)",
+    "hook": "Kenapa Wolves bisa bantai Suns segitunya di playoff?",
+    "outline": [
+     "Raka bahas dominasi Minnesota Timberwolves atas Phoenix Suns.",
+     "Jelaskan taktik pertahanan rapat yang bikin Devin Booker mati gaya.",
+     "Soroti peran Edwards dan strategi pelatih Chris Finch.",
+     "Bandingkan kedalaman skuad kedua tim yang jomplang.",
+     "Komen di bawah: Tim NBA jagoan kalian siapa nih?"
+    ],
+    "title": "Kenapa Timberwolves Bisa Bantai Suns di Playoff NBA?",
+    "why": "Format penjelasan sangat pas untuk mengupas taktik basket yang sedang ramai dibahas anak muda.",
+    "check": [
+     "Validasi data sweep seri playoff Timberwolves vs Suns",
+     "Pastikan istilah taktik basket mudah dipahami penonton awam"
+    ]
+   }
+  },
+  {
    "id": "atest1797908679",
    "kind": "ask",
    "q": "Tes: video YouTube mana yang paling banyak views minggu ini?",
@@ -8,5 +32,5 @@
    "a": "Gua langsung jawab pertanyaan lu ya. Video YouTube yang paling banyak views minggu ini jatuh ke video \"Ngantuk Berat Habis Makan Siang? Bukan Cuma Gara-gara Nasi\" yang rilis 20 Desember, dapet 1.502 views. Di posisi kedua ada \"Kenapa Mi Instan Selalu Keriting? 🍜 Bukan Buat Gaya!\" dengan 1.575 views tapi rilis 18 Desember. Secara umum, performa YouTube Shorts gua lagi kenceng banget dengan total views tembus 49.114 dari sumber SHORTS, meskipun jumlah subscriber masih di angka 65."
   }
  ],
- "updated_at": "2026-12-22T03:04:50Z"
+ "updated_at": "2026-12-22T06:28:35Z"
 }
