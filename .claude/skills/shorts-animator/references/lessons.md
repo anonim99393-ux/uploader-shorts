@@ -684,3 +684,4 @@ under the right heading, and commit it.
 - **Render dibagi ke 12 mesin GitHub Actions** (izin owner, `bimo-render.yml`, picu dengan `render.json`): 5.052 frame selesai ±40 menit, dibanding ±3 jam di satu container. Artifact GitHub **tidak bisa diunduh dari sesi** (blob.core.windows.net diblokir) → `bimo-collect.yml` menaruh klip di branch sementara (minta izin dulu). Sesi tidak bisa menghapus branch: minta owner yang hapus.
 - `git ls-tree` dari subfolder cuma menampilkan isi subfolder itu: jalankan dari root repo.
 - Topik selesai: Bimo Part 1 (paket untuk dirinya sendiri dari Nenek Sari). Ide Part 2: Bimo tinggal di rumah Nenek Sari.
+- **Ganti video yang masih di antrean:** upload lagi dengan nama file yang sama. Kalau jadwalnya pernah diubah/ditahan (ada `"edited"`), D1 menolak salinan Git yang baru (`gp_db.py check` → BEDA). Setelah `post_all.sh`, simpan jamnya lewat `queue-edit.yml` dengan `edited` = sekarang, lalu `check` lagi.
