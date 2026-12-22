@@ -1,6 +1,31 @@
 {
  "items": [
   {
+   "id": "imxyboos4kzlg",
+   "kind": "idea",
+   "q": "[Kenapa…? (penjelasan)] Raka jelasin alasan ekonomi kenapa nilai tukar rupiah bisa naik turun dan bahayanya kalau negara asal cetak uang. (lagi rame: rupiah indonesia)",
+   "at": "2026-12-22T06:31:06Z",
+   "ref": "1797920858312",
+   "out": {
+    "format": "Kenapa…? (penjelasan)",
+    "hook": "Kenapa uang kita nilainya bisa naik turun? Bahaya nggak sih kalau cetak duit sendiri?",
+    "outline": [
+     "Raka ngebahas kenapa rupiah bisa menguat atau melemah terhadap dolar setiap hari.",
+     "Jelaskan hukum pasar bebas antara permintaan dan penawaran mata uang.",
+     "Bongkar alasan kenapa negara nggak bisa sembarangan cetak uang buat atasi utang.",
+     "Kasih contoh nyata sejarah negara yang hancur karena hiperinflasi akibat cetak uang.",
+     "Raka 2027 muncul ingetin pentingnya melek finansial sejak muda.",
+     "Coba tulis di komen, kalian lebih sering pegang rupiah atau kripto sekarang"
+    ],
+    "title": "Kenapa Rupiah Naik Turun? Bahaya Banget Kalau Negara Asal Cetak Uang!",
+    "why": "Format ini terbukti stabil dan efektif menjelaskan topik ekonomi yang rumit jadi santai.",
+    "check": [
+     "Pastikan penjelasan inflasi dan mekanisme bank sentral akurat secara ekonomi.",
+     "Gunakan contoh kasus hiperinflasi yang mudah dipahami anak muda."
+    ]
+   }
+  },
+  {
    "id": "imxyboec82wjy",
    "kind": "idea",
    "q": "[Kenapa…? (penjelasan)] (lagi rame: timberwolves vs suns)",
@@ -32,5 +57,5 @@
    "a": "Gua langsung jawab pertanyaan lu ya. Video YouTube yang paling banyak views minggu ini jatuh ke video \"Ngantuk Berat Habis Makan Siang? Bukan Cuma Gara-gara Nasi\" yang rilis 20 Desember, dapet 1.502 views. Di posisi kedua ada \"Kenapa Mi Instan Selalu Keriting? 🍜 Bukan Buat Gaya!\" dengan 1.575 views tapi rilis 18 Desember. Secara umum, performa YouTube Shorts gua lagi kenceng banget dengan total views tembus 49.114 dari sumber SHORTS, meskipun jumlah subscriber masih di angka 65."
   }
  ],
- "updated_at": "2026-12-22T06:28:35Z"
+ "updated_at": "2026-12-22T06:31:06Z"
 }
