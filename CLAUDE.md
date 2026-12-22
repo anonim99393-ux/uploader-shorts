@@ -96,6 +96,11 @@ di `replied.json` → `history`). Semua tombol menjalankan workflow di `main`, p
 `comment-ideas.yml` (tiap hari 18.23 WIB): Gemini baca komentar di `replied.json` → pertanyaan/permintaan topik jadi ide di `ideas.json` (`"src": "komentar"`, maks 3/hari; matikan: `COMMENT_IDEAS` = `off`).
 `reminders.yml`: 20.07 WIB pengingat kalau video hari ini + jadwal hari ini < target (`DAILY_TARGET`, default 7) atau antrean kosong; Senin 07.37 WIB laporan minggu lalu — cuma notifikasi app, tanpa Telegram (matikan: `REMINDERS` = `off`).
 `comment-manual.yml`: owner balas sendiri komentar yang dilewati bot dari tab Komentar (✍️ di riwayat).
+**Penyimpanan (migrasi bertahap, mulai 22 Des 2026):** file .mp4 masuk ke Cloudflare R2 (bucket privat `gp-video`), bukan branch Git lagi; branch `post-queue`
+cuma berisi teksnya (`<video>.post.json`, ada kunci `"r2"`). `post_all.sh` mengirim lewat Worker `gp-api` (kunci disuntik environment, jangan cari tokennya);
+R2 gagal = otomatis balik ke branch Git. `post-all.yml` ambil video lewat `tools/get_video.sh` (R2, lalu Git); setelah semua platform sukses, video pindah ke `done/` (terhapus 3 hari).
+Video yang ditahan lebih dari 30 hari di `queue/` terhapus otomatis. **Rollback:** `"store_mode": "git"` di `cloud/config.json` pada `main`. Tes tanpa upload: `post-all.yml` dengan `dry_run`.
+Isi `cloud/` dipasang oleh `cloud-setup.yml`. ➕ Upload manual di app masih lewat Git (R2 di Tahap 4). Tabel D1 `gp-db` sudah ada tapi belum dipakai (Tahap 3).
 (Cara lama per platform — `telegram_queue.sh`, `tiktok_queue.sh` — masih ada kalau perlu satu platform saja.)
 
 ## D. Git & keamanan
