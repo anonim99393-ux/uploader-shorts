@@ -839,10 +839,21 @@ function stateApply(st) {
     if (c.copied > (+cp[v + 'tiktok-cap'] || 0)) cp[v + 'tiktok-cap'] = c.copied;
     if (c.hidden > (+hd[v] || 0)) hd[v] = c.hidden;
   }
-  store('pinCopied', cp); store('pinHidden', hd);
+  store('pinCopied', cp); store('pinHidden', hd); stateResend(st, cp, hd);
   const t = st.target;
   if (t && t.v && t.at > (+localStorage.getItem('gp_target_at') || 0)) {
     TARGET = t.v; localStorage.setItem('gp_target', t.v); localStorage.setItem('gp_target_at', t.at); }
+}
+// A save can get lost on its way (the app is left right after the tap, no signal, GitHub refuses): what this phone/browser
+// knows and the shared state does not is sent again. Taps younger than 2 minutes may still be under way; older than 3 days
+// = the caption is not listed anywhere any more.
+let RESENT = 0;
+function stateResend(st, cp, hd) {
+  const now = Date.now(), captions = {}; if (now - RESENT < 5 * 6e4) return;
+  const add = (v, k, t) => { if (/^[A-Za-z0-9._-]{1,120}$/.test(v) && t > now - 3 * 864e5 && t < now - 12e4 && t > (st.captions?.[v]?.[k] || 0)) (captions[v] ||= {})[k] = t; };
+  for (const [k, t] of Object.entries(cp)) if (k.endsWith('tiktok-cap')) add(k.slice(0, -10), 'copied', +t || 0);
+  for (const [v, t] of Object.entries(hd)) add(v, 'hidden', +t || 0);
+  if (Object.keys(captions).length) { RESENT = now; stateSave({captions}); }
 }
 async function stateLoad() { const [, st] = await branchFile('app-state', 'state.json'); stateApply(st); }
 let STATE_PATCH = null, STATE_T = 0;
