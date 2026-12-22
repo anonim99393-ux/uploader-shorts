@@ -658,3 +658,12 @@ under the right heading, and commit it.
 - mix.py dapat kind baru `chip` (pulse 25%, triangle 4-bit, noise) dan `jazz` (vibrafon, walking bass, brush, snap) + SFX `blip/coin/err/fanfare/creak/trombone`. Chip ×0,38, jazz ×0,5 → 10–15 dB di bawah suara, −14,0 LUFS.
 - Upload hari ini sudah 3 video YouTube (merinding, petir, roket) sebelum dua ini: cek `post-log` dulu sebelum posting, aturan maks 2–3 video/hari.
 - Topik selesai: internet mati seminggu, makin dilarang makin pengen.
+
+## Kurir Terakhir Sebelum Malam Tahun Baru (3D path tracing Blender, 16:9, 3:36, 24 fps) — 22 Des 2026
+- Format: film pendek (drama komedi, tanpa Raka): robot kurir kuning, kucing oren, Nenek Sari. Naskah + prompt 3D dari owner; VO owner tidak diubah, CTA wajib ditaruh di ekor adegan terakhir. Kode: `series/blender-3d/`.
+- **3D beneran bisa gratis:** `pip install bpy` (±430 MB, ±5 menit) → Blender Cycles di CPU, tanpa GPU dan tanpa AI video. 1280×720, **2 sampel + OpenImageDenoise** sudah bersih (±1,9 dtk/frame di 4 vCPU). Denoise cuma 0,1 dtk; yang mahal sampelnya. Light tree mati = −25%, pantulan diffuse/glossy cukup 1, `use_persistent_data` wajib.
+- **Render 12 fps lalu `minterpolate` ke 24 fps** (per shot, jangan lewat batas cut; ekor diisi 3 frame terakhir): beda dengan frame asli nyaris tidak kelihatan dan setengah waktu render. Shot ngebut pakai motion blur asli dan dirender 24 fps penuh.
+- Animatic 1 frame/dtk 384 px dengan 3 proses (< 1 menit) dulu sebelum render panjang: ketahuan pegangan tangga nutupin muka, bel pintu tenggelam di dinding melengkung, kamera kedekatan.
+- LED/neon di AgX jadi putih kalau emission > 3: pakai 1–2,5 dan warna jenuh. Teks Blender kecil (size < .06) hurufnya rusak: bikin size 1 lalu scale objeknya.
+- `from modul import *` menimpa variabel pendek (`k`, `sp`): argumen skrip pakai nama panjang.
+- TTS: `gemini-2.5-flash-preview-tts` kena 429 di request kedua → ulang semua di `gemini-3.1-flash-tts-preview` (suara Algieba, 2 request untuk 17 baris) biar warna suaranya sama. Pemotong otomatis salah di baris pendek (hitung mundur): potong manual dari silencedetect 0,12 dtk, lalu STT.
