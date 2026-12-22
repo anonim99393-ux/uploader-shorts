@@ -53,7 +53,8 @@ def post(a):
         desc = re.sub(r"#shorts\b[ \t]*", "", desc, flags=re.I).strip()
         print(f"{secs:.0f} s is over 3 minutes: uploaded as a normal video, without #shorts")
     title = title[:100]
-    status = {"privacyStatus": meta.get("privacy") or "private", "selfDeclaredMadeForKids": False,
+    # public unless the texts say otherwise: a forgotten "privacy" left two videos private (22 Dec 2026)
+    status = {"privacyStatus": meta.get("privacy") or "public", "selfDeclaredMadeForKids": False,
               "containsSyntheticMedia": True}
     if meta.get("publish_at"):   # scheduled: must be private until then
         status.update(privacyStatus="private", publishAt=meta["publish_at"])
