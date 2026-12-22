@@ -1,6 +1,6 @@
 // Service worker for the installed "Pantau GP" app: the page and its icons open even offline (network first,
 // the cached copy only when there is no connection). The numbers themselves are always fetched live by the page.
-const CACHE = 'pantau-5d34e3ef20';   // set by tools/app_version.py: a new version drops every older copy
+const CACHE = 'pantau-bb007bad5e';   // set by tools/app_version.py: a new version drops every older copy
 const SHELL = ['app.html', 'app-head.js', 'app.js', 'monitor.html', 'monitor.webmanifest', 'assets/monitor-192.png', 'assets/monitor-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

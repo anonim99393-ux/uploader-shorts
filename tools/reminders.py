@@ -66,6 +66,12 @@ def evening(a):
                      + f'. Kurang {target - done - later} buat target {target}.')
     if not queue:
         lines.append('📭 Antrean upload kosong: besok belum ada video yang terjadwal.')
+    for q in queue:   # R2 deletes a waiting video 30 days after it was sent
+        d = wib_day(q.get('r2_at') or '')
+        left = (d + timedelta(days=30) - today).days if d else None
+        if left is not None and left <= 5 and not (q.get('post_at') and wib_day(q['post_at']) and wib_day(q['post_at']) < d + timedelta(days=30)):
+            name = re.sub(r'\.post\.json$', '', os.path.basename(q.get('video') or ''))
+            lines.append(f'⚠️ {name} kehapus otomatis ' + (f'{left} hari lagi' if left > 0 else 'hari ini') + ' (batas simpan 30 hari). Jadwalkan sebelum itu.')
     if lines:
         return {'title': '⏰ Pengingat malam', 'body': '\n'.join(lines), 'url': 'app.html#upload'}
 

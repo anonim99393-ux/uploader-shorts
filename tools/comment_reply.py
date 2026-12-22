@@ -97,6 +97,20 @@ def write_reply(title, author, text):
     return (reply, '') if reply else (None, 'balasan kosong')
 
 
+def gemini_json(j):
+    """(the answer as a dict or None, why not, worth asking again?) from one Gemini response."""
+    c = (j.get('candidates') or [{}])[0]; end = c.get('finishReason') or (j.get('promptFeedback') or {}).get('blockReason') or '?'
+    text = ''.join(p.get('text') or '' for p in (c.get('content') or {}).get('parts') or [] if not p.get('thought')).strip()
+    if not text: return None, f'kosong ({end})', end in ('STOP', 'MAX_TOKENS', 'OTHER', '?')
+    text = re.sub(r'^```(?:json)?\s*|\s*```$', '', text)
+    for t in (text, text[text.find('{'):text.rfind('}') + 1]):   # the second: words around the JSON
+        try: out = json.loads(t, strict=False)
+        except ValueError: continue
+        if isinstance(out, list) and len(out) == 1: out = out[0]
+        if isinstance(out, dict): return out, '', False
+    return None, f'bukan JSON ({end}, {len(text)} huruf)', True
+
+
 def ask_gemini(prompt, temperature=0.8):
     """One JSON answer from Gemini (dict), or None when it gave nothing usable. Busy / Fail on API trouble."""
     key = os.environ.get('GEMINI_API_KEY', '').strip()
@@ -104,22 +118,25 @@ def ask_gemini(prompt, temperature=0.8):
             'generationConfig': {'responseMimeType': 'application/json', 'temperature': temperature}}
     # Busy (429/5xx): wait and retry, then try the fallback models; still busy -> Busy, the next run tries again.
     for model in dict.fromkeys([MODEL] + FALLBACK):
-        for wait in (0, 5, 15):
+        junk = 0
+        for wait in (0, 5):   # two tries each, then the next model: the app waits 4 minutes at most
             time.sleep(wait)
-            st, j = http(GEMINI + model + ':generateContent', body, {'x-goog-api-key': key} if key else {}, 'POST')
-            if st == 200 or (st not in (0, 429, 500, 502, 503, 504) and st != 404):
+            st, j = http(GEMINI + model + ':generateContent', body, {'x-goog-api-key': key} if key else {}, 'POST', timeout=35)
+            if st == 200:   # an unreadable answer is asked again (22 Dec 2026: "Tanya AI" gave up on the first one)
+                out, why, again = gemini_json(j)
+                if out is not None or not again: return out
+                print(f'{model}: jawaban {why}', file=sys.stderr); junk += 1
+                if junk == 2: break   # this model keeps doing it: the next one
+                continue
+            if st not in (0, 429, 500, 502, 503, 504) and st != 404:
                 break
-        if st == 200 or st not in (0, 429, 500, 502, 503, 504, 404):
+        if st != 200 and st not in (0, 429, 500, 502, 503, 504, 404):
             break
+    if st == 200: return None
     if st in (0, 429, 500, 502, 503, 504):
         raise Busy(f'Gemini lagi sibuk ({"timeout" if st == 0 else "HTTP " + str(st)})')
     if st != 200:
         raise Fail(f'Gemini HTTP {st}: {err_text(j)}')
-    try:
-        out = json.loads(j['candidates'][0]['content']['parts'][0]['text'])
-    except (KeyError, IndexError, ValueError):
-        return None
-    return out if isinstance(out, dict) else None
 
 
 # Replies that must never go out under the channel's name, whatever the comment asked for (21 Dec 2026).
