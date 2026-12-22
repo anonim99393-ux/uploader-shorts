@@ -1,6 +1,13 @@
 {
  "items": [
   {
+   "id": "amxyrekdt5at3",
+   "kind": "ask",
+   "q": "Kapan kira-kira tembus 500 subscriber?",
+   "at": "2026-12-22T13:48:38Z",
+   "a": "- Kalau gua hitung dari data subscriber yang masuk di video-video sebelumnya (misalnya cuma dapat 1-3 subs per video di judul kayak 'Kenapa Kita Bisa Merinding?' atau 'Air Banjir Masuk Rumah?'), laju pertumbuhan subscriber lu saat ini masih sangat kecil.\n- Dengan total subscriber lu sekarang baru 65 orang dan rata-rata penambahan harian yang sangat minim, data yang ada belum cukup untuk memproyeksikan kapan tepatnya lu bakal tembus 500 subscriber. \n- Data yang kurang adalah metrik history pertumbuhan subscriber harian/mingguan yang stabil.\n- Biar target 500 subs cepat tercapai, lu perlu ningkatin engagement di kolom komentar atau bikin penonton lebih sering nge-klik tombol subscribe di tengah video, karena views YouTube Shorts lu sebenarnya udah lumayan tinggi, contohnya video 'Hewan Mana yang Paling Lama Tidur?' yang tembus 1.432 views."
+  },
+  {
    "id": "atest1797946464",
    "kind": "ask",
    "q": "Kenapa views minggu ini naik/turun?",
@@ -85,5 +92,5 @@
    "a": "Gua langsung jawab pertanyaan lu ya. Video YouTube yang paling banyak views minggu ini jatuh ke video \"Ngantuk Berat Habis Makan Siang? Bukan Cuma Gara-gara Nasi\" yang rilis 20 Desember, dapet 1.502 views. Di posisi kedua ada \"Kenapa Mi Instan Selalu Keriting? 🍜 Bukan Buat Gaya!\" dengan 1.575 views tapi rilis 18 Desember. Secara umum, performa YouTube Shorts gua lagi kenceng banget dengan total views tembus 49.114 dari sumber SHORTS, meskipun jumlah subscriber masih di angka 65."
   }
  ],
- "updated_at": "2026-12-22T13:34:37Z"
+ "updated_at": "2026-12-22T13:48:38Z"
 }
