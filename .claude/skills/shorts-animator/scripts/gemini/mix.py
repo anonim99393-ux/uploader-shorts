@@ -80,6 +80,30 @@ def music():
             for k,q in enumerate(pat): add(m,pluck(root+12+sc[q],.9,.75),t0+k*beat/2,.26)
             add(m,pluck(root,1.2,.6),t0,.3); add(m,kick(),t0,.55); add(m,kick(),t0+2.5*beat,.35)
             for k in (1,3): add(m,wood(),t0+k*beat,.16)
+        elif kind=='edm':   # festival: four on the floor, off-beat bass, supersaw stabs
+            for k in range(4): add(m,kick(),t0+k*beat,.6); add(m,bass(root-12,beat*.45),t0+(k+.5)*beat,.4); add(m,hat(),t0+(k+.5)*beat,.2)
+            for k in (1,3): add(m,clap(),t0+k*beat,.3)
+            for p in (0,.75,1.5,2.5,3.25):
+                for n in ch: add(m,brass(n+12,.2),t0+p*beat,.05)
+            if b%2: add(m,bell(ch[2]+24,.8),t0+2*beat,.06)
+        elif kind=='blip':  # small robots at work: clean sequenced plucks, soft kick, clicks
+            for k in range(16): add(m,pluck(ch[[0,2,1,2,0,1,2,1][k%8]]+(24 if k%4==3 else 12),.18,.9),t0+k*beat/4,.13)
+            add(m,bass(root-12,beat*.8),t0,.34); add(m,bass(root-12,beat*.4),t0+1.5*beat,.26); add(m,bass(root-5,beat*.6),t0+3*beat,.26)
+            for k in (0,2): add(m,kick(),t0+k*beat,.4)
+            for k in (1,3): add(m,wood(),t0+k*beat,.22)
+        elif kind=='deco':  # 1930s hotel swing: stride piano, brushes, muted brass answer
+            add(m,bass(root-12,beat*.8),t0,.42); add(m,bass(root-5,beat*.8),t0+2*beat,.36)
+            for k in (1,3):
+                for n in ch: add(m,epiano(n+12,beat*.35),t0+k*beat,.13)
+            for p in (0,1,1.67,2,3,3.67): add(m,shaker(),t0+p*beat,.2)
+            if b%4>1:
+                for p,n in ((0,ch[2]+12),(.67,ch[1]+12),(1.67,ch[2]+12),(2.67,ch[0]+24)): add(m,brass(n,.2),t0+p*beat,.07)
+        elif kind=='waltz': # plucked court waltz (3 beats per bar inside a 4-beat grid of 3/4 length)
+            q=bar/3
+            add(m,pluck(root-12,.9,.7),t0,.42)
+            for k in (1,2):
+                for n in ch: add(m,pluck(n+12,.4,.95),t0+k*q,.13)
+            for k,n in enumerate((ch[2]+24,ch[1]+24,ch[0]+24,ch[1]+24,ch[2]+24,ch[2]+26)[:6] if b%2 else (ch[0]+24,ch[2]+24,ch[1]+24)): add(m,pluck(n,.5,1.),t0+k*q/(2 if b%2 else 1),.1)
     end=DUR-1.0; add(m,sum(bell(n+12,2.5) for n in CH[cfg['end']]),end-0.6,.25)
     if kind=='lofi': m+=lp(rng.standard_normal(N),2500)*.006+ (rng.random(N)>.9997)*rng.standard_normal(N)*.15
     return m
@@ -107,6 +131,11 @@ def sfx(kind):
     if kind=='brake': t=tt(.7); fr=2100-900*t/.7; ph=np.cumsum(2*np.pi*fr/SR); return (np.sin(ph)*.18+(rng.standard_normal(len(t))-lp(rng.standard_normal(len(t)),2500))*.12)*np.sin(np.pi*t/.7)
     if kind=='honk': t=tt(.45); return np.tanh((np.sin(2*np.pi*392*t)+np.sin(2*np.pi*494*t))*1.2)*.3*adsr(len(t),.01,.08)
     if kind=='taiko': t=tt(.6); return (np.sin(2*np.pi*(62+50*np.exp(-t*25))*t)*1.3+lp(rng.standard_normal(len(t)),500)*.5)*np.exp(-t*7)
+    if kind=='cheer': t=tt(1.8); n=rng.standard_normal(len(t)); return (lp(n,2600)-lp(n,500))*np.sin(np.pi*np.minimum(1,t/1.8))**.7*(.8+.2*np.sin(t*37))*.9
+    if kind=='heart': t=tt(.5); return np.sin(2*np.pi*55*t)*np.exp(-t*22)*1.3+np.where(t>.2,np.sin(2*np.pi*48*(t-.2))*np.exp(-np.maximum(0,t-.2)*20),0)
+    if kind=='coin': return bell(95,.5)*.5+np.pad(bell(100,.8),(int(.07*SR),0))[:int(.5*SR)][:len(bell(95,.5))]*.5
+    if kind=='press': t=tt(.35); return (lp(rng.standard_normal(len(t)),900)*.9+np.sin(2*np.pi*75*t))*(np.exp(-t*30)+.6*np.exp(-np.maximum(0,t-.15)*30)*(t>.15))
+    if kind=='ticktock': x=np.zeros(int(1.6*SR)); [add(x,wood(),i*.28,.8 if i%2 else 1.) for i in range(5)]; add(x,bell(84,.4),1.4,.4); return x
     raise SystemExit('sfx?'+kind)
 fx=np.zeros(N)
 L=TL['lines']

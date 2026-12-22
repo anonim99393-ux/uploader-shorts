@@ -672,3 +672,15 @@ under the right heading, and commit it.
 - `mix.py`: kind baru `spy` dan `koto`, SFX `stab/bounce/squeak/brake/honk/taiko`. Spy ×0,42, koto ×0,62, lofi ×0,62 = 12–14 dB di bawah suara.
 - Sumber: NASA, Katadata, SI, Liputan6 diblokir jaringan (cuma kebaca lewat ringkasan WebSearch); Wikipedia `index.php?action=raw` bisa dibuka. Kecepatan rambat macet 20 km/jam nggak ketemu di sumber asli: jangan dipakai.
 - Topik selesai: ilusi Bulan/supermoon Natal, lapangan NBA kayu, macet hantu.
+
+## Batch 4 video dari kotak ide, 22 Des 2026: Konser & otak (Silhouette Rhythm, 49 s) / AI punya asisten (Bauhaus Shapes, 56 s) / Tebak harga emas (Art Deco, 61 s) / Cetak uang (Copperplate Engraving, 56 s)
+- Format: Kenapa…? (Raka solo), Eksperimen "kalau X…" (dialog), Tebak-tebakan (dialog, jeda mikir 1,5 s lewat `gaps.json`), Kenapa…? (Raka 2027 solo). Dua ide soal uang nggak dijejer dengan format sama: emas dibikin kuis. Kode: `series/batch-22des-c/` (font: Anton, Barlow Condensed, Jost, Limelight, Josefin Sans, Alfa Slab One, Zilla Slab).
+- TTS: 6 request, semua `gemini-2.5-flash-preview-tts` (kuota harian reset 15.00 WIB). Satu file bisa punya ekor hening 90 detik: aman, tapi kalimat "Selesai." nggak ikut kebaca, jadi potongan baris terakhir bisa salah.
+- `cut.py` salah potong 2x (akhir baris hilang, dan satu kalimat pindah ke baris berikutnya). Ketahuan dari STT per baris; betulkan lewat `ov.json` {video: {baris: [mulai, selesai]}} pakai daftar jeda di `cut.log`.
+- Font Bodoni/Didone: garis tipisnya hilang di HP (huruf N, tanda "=", koma jadi titik). Untuk gaya ukiran pakai slab tebal.
+- `eob(0)` hasilnya angka kecil di atas 0, jadi `if (k <= 0) return` bocor (label/garis tipis muncul sebelum waktunya). Pakai `k <= .01`.
+- Siluet hitam + Raka berwarna = Raka langsung kelihatan. Taruh subtitle di massa hitam penonton, nggak perlu kotak.
+- Angka jadi gambar berskala: luas kotak kesalahan 1 / 4,4 / 17,2 kali, kubus emas 22 m dibanding Raka 1,7 m.
+- `mix.py`: kind baru `edm`, `blip`, `deco`, `waltz`; SFX `cheer/heart/coin/press/ticktock`.
+- Fakta yang dihindari: angka kurs/harga emas harian (cepat basi, beda antar sumber). Jangan kasih saran investasi.
+- Topik selesai: konser & dopamin, AI multi-agen, harga emas, cetak uang/kurs rupiah.
