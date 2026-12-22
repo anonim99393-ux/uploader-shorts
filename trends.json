@@ -1,240 +1,226 @@
 {
- "at": "2026-12-22T10:25:17+00:00",
+ "at": "2026-12-22T13:39:15+00:00",
  "geo": "ID",
  "items": [
   {
-   "q": "bbri",
+   "q": "mitchell baker",
    "traffic": "200+",
    "news": [
     {
-     "title": "Dana Asing Keluar Rp238 M di Awal Pekan, Asing Lepas 10 Saham Ini",
-     "url": "https://www.cnbcindonesia.com/market/20261222062438-17-796178/dana-asing-keluar-rp238-m-di-awal-pekan-asing-lepas-10-saham-ini",
-     "source": "CNBC Indonesia"
+     "title": "Heboh Mitchell Baker Dipantau Klub Ligue 1",
+     "url": "https://sport.detik.com/sepakbola/liga-indonesia/d-8809653/heboh-mitchell-baker-dipantau-klub-ligue-1",
+     "source": "detikSport"
     },
     {
-     "title": "Kenaikan BI Rate Belum Meredam Koreksi IHSG",
-     "url": "https://insight.kontan.co.id/news/kenaikan-bi-rate-belum-meredam-koreksi-ihsg",
-     "source": "KONTAN"
+     "title": "Bukan Inggris, Mitchell Baker Bakal Susul Calvin Verdonk ke Ligue 1?",
+     "url": "https://www.inilah.com/bukan-ke-inggris-mitchell-baker-bakal-susul-calvin-verdonk-ke-ligue-1",
+     "source": "Inilah.com"
     },
     {
-     "title": "Asing Borong BBCA Rp1,15 Triliun pada Desember 2026",
-     "url": "https://www.suaralandak.co.id/asing-borong-saham-bbca-desember-2026",
-     "source": "www.suaralandak.co.id"
+     "title": "Mitchell Baker Ditawarkan ke Klub Eropa, Penyerang Timnas Indonesia Berpeluang Direkrut Gratis",
+     "url": "https://radarpati.jawapos.com/sepakbola/2612220052/mitchell-baker-ditawarkan-ke-klub-eropa-penyerang-timnas-indonesia-berpeluang-direkrut-gratis",
+     "source": "Radar Pati"
     }
    ],
    "fit": false,
-   "why": "Topik saham dan ekonomi makro terlalu berat dan berisiko untuk audiens muda."
+   "why": "Topik berupa berita transfer pemain sepak bola dan gosip klub, tidak ada unsur sains atau edukasi ringan."
   },
   {
-   "q": "liga bri",
+   "q": "christmas",
    "traffic": "100+",
    "news": [
     {
-     "title": "Drama 9 Gol Arema FC vs Persib Bandung, Maung Menang Comeback Dramatis",
-     "url": "https://tribratanews.polri.go.id/article/drama-9-gol-arema-fc-vs-persib-bandung-maung-menang-comeback-dramatis",
-     "source": "Tribratanews"
+     "title": "Strong winter storm threatens Christmas travel for millions",
+     "url": "https://www.cnn.com/2026/12/22/weather/live-news/snow-storm-holiday-travel-climate",
+     "source": "CNN"
     },
     {
-     "title": "FOTO: Laga Sembilan Gol yang Membuat Persib dan Bobotoh Bersukacita",
-     "url": "https://www.cnnindonesia.com/olahraga/20261221112758-144-1441281/foto-laga-sembilan-gol-yang-membuat-persib-dan-bobotoh-bersukacita",
-     "source": "CNN Indonesia"
+     "title": "Winter storm warnings Tuesday night through Thursday morning",
+     "url": "https://www.mprnews.org/story/2026/12/22/winter-storm-warnings-tuesday-night-through-thursday-morning",
+     "source": "MPR News"
     },
     {
-     "title": "Thom Haye Ngamuk saat Ditarik Keluar, Igor Tolic Buka Suara",
-     "url": "https://www.detik.com/jabar/sepakbola/d-8807481/thom-haye-ngamuk-saat-ditarik-keluar-igor-tolic-buka-suara",
-     "source": "detikcom"
-    }
-   ],
-   "fit": false,
-   "why": "Fokus pada skor pertandingan sepak bola tanpa ada sudut sains atau fakta unik yang relevan."
-  },
-  {
-   "q": "bali",
-   "traffic": "200+",
-   "news": [
-    {
-     "title": "Uzbekistan buka rute penerbangan langsung ke Bali pada Maret 2027",
-     "url": "https://bali.antaranews.com/berita/422216/uzbekistan-buka-rute-penerbangan-langsung-ke-bali-pada-maret-2027",
-     "source": "ANTARA News Bali"
-    },
-    {
-     "title": "Koster Respons Isu Bali Sepi Turis Asing: Kunjungan Akhir Tahun Bisa Capai 7,5 Juta Orang - kumparan.com",
-     "url": "https://kumparan.com/kumparannews/koster-respons-isu-bali-sepi-turis-asing-kunjungan-akhir-tahun-bisa-capai-7-5-juta-orang-28o8d8h8oq4",
-     "source": "Kumparan.com"
-    },
-    {
-     "title": "Tiket Pesawat Mahal Biang Kerok Penurunan Turis Domestik ke Bali",
-     "url": "https://www.detik.com/bali/wisata/d-8808929/tiket-pesawat-mahal-biang-kerok-penurunan-turis-domestik-ke-bali",
-     "source": "detikcom"
+     "title": "Snow and Rain Could Snarl Christmas Travel for Millions Across the U.S. This Week",
+     "url": "https://www.nytimes.com/2026/12/21/weather/christmas-storm-travel-rain-snow.html",
+     "source": "The New York Times"
     }
    ],
    "fit": true,
    "format": "Kenapa…? (penjelasan)",
-   "angle": "Gimana caranya pesawat bisa terbang menempuh jarak ribuan kilometer tanpa nyasar?",
-   "hook": "Pernah mikir gimana pesawat terbang di atas awan tanpa GPS?"
+   "angle": "Kenapa badai salju ekstrem bisa muncul pas momen Natal dan bikin kacau penerbangan global?",
+   "hook": "Kok bisa ya pas Natal malah ada badai salju horor?"
   },
   {
-   "q": "isl",
-   "traffic": "200+",
-   "news": [
-    {
-     "title": "Mumbai City have three points and Inter Kashi two, and one of the ISL’s winless sides can finally win in Mumbai tonight",
-     "url": "https://www.sportsadda.asia/football/news-football/mumbai-city-have-three-points-and-inter-kashi-two-and-one-of-the-isls-winless-sides-can-finally-win-in-mumbai-tonight/",
-     "source": "SportsAdda"
-    },
-    {
-     "title": "ISL: Noufal’s strike helps Mumbai City beat visitors Inter Kashi | Football News",
-     "url": "https://www.hindustantimes.com/sports/football/isl-noufal-s-strike-helps-mumbai-city-beat-visitors-inter-kashi-101797873565515.html",
-     "source": "Hindustan Times"
-    },
-    {
-     "title": "ISL: Mumbai end winless run as they edge bottom-placed Inter Kashi",
-     "url": "https://timesofindia.indiatimes.com/sports/football/indian-super-league/top-stories/isl-mumbai-end-winless-run-as-they-edge-bottom-placed-inter-kashi/articleshow/136938576.cms",
-     "source": "The Times of India"
-    }
-   ],
-   "fit": false,
-   "why": "Berita tentang jadwal dan hasil pertandingan Liga Sepak Bola India."
-  },
-  {
-   "q": "highlights arsenal vs manchester united",
+   "q": "channing tatum",
    "traffic": "1000+",
    "news": [
     {
-     "title": "Man United's Arsenal loss leaves them bottom, but they can get out of this mess",
-     "url": "https://www.espn.co.uk/football/story/_/id/50847289/man-united-relegation-premier-league-arsenal",
-     "source": "ESPN"
+     "title": "Wendi McLendon-Covey Still Gets Paid (Very Little) for Her Cut ‘Magic Mike’ Cameo",
+     "url": "https://www.hollywoodreporter.com/tv/tv-features/wendi-mclendon-covey-cut-magic-mike-scene-1236781622/",
+     "source": "The Hollywood Reporter"
     },
     {
-     "title": "Manchester United and the reality of being bottom at Christmas",
-     "url": "https://www.theguardian.com/sport/2026/dec/21/manchester-united-bottom-premier-league-christmas",
-     "source": "The Guardian"
+     "title": "Bridesmaids star Wendi McLendon-Covey reveals cut Magic Mike scene where she and Channing Tatum ‘bang’",
+     "url": "https://ew.com/wendi-mclendon-covey-magic-mike-cut-scene-bang-channing-tatum-12404649",
+     "source": "Entertainment Weekly"
     },
     {
-     "title": "Man Utd bottom of the table at Christmas - what does history tell us?",
-     "url": "https://www.bbc.com/sport/football/articles/c6jrrd7gr1d2o",
-     "source": "BBC"
+     "title": "Simu Liu Admits He’s Jealous of Channing Tatum’s Avengers: Doomsday Gambit Coat",
+     "url": "https://www.yahoo.com/entertainment/celebrity/fashion/articles/simu-liu-admits-jealous-channing-170829806.html",
+     "source": "Yahoo"
     }
    ],
    "fit": false,
-   "why": "Hanya membahas hasil pertandingan sepak bola Liga Inggris."
+   "why": "Mengandung unsur skandal/adegan dewasa dari film, tidak sesuai dengan batasan konten."
   },
   {
-   "q": "pss sleman",
-   "traffic": "2000+",
-   "news": [
-    {
-     "title": "Ansyari Lubis kobarkan kebersamaan, PSS Sleman bidik kebangkitan dari zona merah",
-     "url": "https://riau.antaranews.com/berita/462776/ansyari-lubis-kobarkan-kebersamaan-pss-sleman-bidik-kebangkitan-dari-zona-merah",
-     "source": "ANTARA News Riau"
-    },
-    {
-     "title": "Java United Imbang 1-1 Vs PSS Sleman di Babak Pertama",
-     "url": "https://www.detik.com/jateng/sepakbola/d-8809374/java-united-imbang-1-1-vs-pss-sleman-di-babak-pertama",
-     "source": "detikcom"
-    },
-    {
-     "title": "Link Live Streaming Java United vs PSS Sleman Liga 1 2026/2027 Hari Ini, Kick Off Jam Berapa? - Suara Merdeka",
-     "url": "https://www.suaramerdeka.com/bola/0418073263/link-live-streaming-java-united-vs-pss-sleman-liga-1-20262027-hari-ini-kick-off-jam-berapa",
-     "source": "Suara Merdeka"
-    }
-   ],
-   "fit": false,
-   "why": "Berita olahraga lokal klub sepak bola tanpa unsur sains/fakta unik."
-  },
-  {
-   "q": "argentina",
+   "q": "jak lingko",
    "traffic": "200+",
    "news": [
     {
-     "title": "Por qué la seguridad jurídica definirá el futuro industrial de la Argentina",
-     "url": "https://www.perfil.com/economia/por-que-la-seguridad-juridica-definira-el-futuro-industrial-de-la-argentina-aFr0e6B7fwSh",
-     "source": "Perfil"
+     "title": "Viral Sopir KWK Jaklingko Diduga Mesum, TJ Beri Sanksi Pecat dan Blacklist",
+     "url": "https://news.detik.com/berita/d-8809444/viral-sopir-kwk-jaklingko-diduga-mesum-tj-beri-sanksi-pecat-dan-blacklist",
+     "source": "detikNews"
     },
     {
-     "title": "Edición Especial. Aves de Argentina.",
-     "url": "https://www.lanacion.com.ar/revista-lugares/tapas/edicion-especial-aves-de-argentina-nid22122026/",
-     "source": "La Nación"
+     "title": "Sopir JakLingko Dipecat Usai Berbuat Tak Senonoh Saat Bawa Penumpang",
+     "url": "https://megapolitan.kompas.com/read/2026/12/22/19213001/sopir-jaklingko-dipecat-usai-berbuat-tak-senonoh-saat-bawa-penumpang",
+     "source": "Kompas.com"
     },
     {
-     "title": "El Gobierno activó su plan B para garantizar el pago de la deuda en 2027 y bajar el riesgo país",
-     "url": "https://www.infobae.com/economia/2026/12/22/el-gobierno-activo-su-plan-b-para-garantizar-el-pago-de-la-deuda-en-2027-y-bajar-el-riesgo-pais/",
-     "source": "Infobae"
+     "title": "Lakukan Aksi tak Senonoh Saat Berkendara, Transjakarta Pecat Sopir Mikrotrans",
+     "url": "https://news.republika.co.id/berita/tqfyxq409/lakukan-aksi-tak-senonoh-saat-berkendara-transjakarta-pecat-sopir-mikrotrans",
+     "source": "republika.co.id"
     }
    ],
    "fit": false,
-   "why": "Topik kebijakan industri negara luar, terlalu berat untuk anak muda."
+   "why": "Topik kriminalitas/tindakan asusila, tidak cocok untuk edukasi ringan."
   },
   {
-   "q": "persib vs bhayangkara",
-   "traffic": "100+",
-   "news": [
-    {
-     "title": "Persib",
-     "url": "https://persib.co.id/article-details/yuk-ramaikan-10-titik-balad-nobar-biru-di-laga-persib-vs-bhayangkara-fc",
-     "source": "Persib.co.id"
-    },
-    {
-     "title": "Head to Head Persib Vs Bhayangkara FC: Maung Bandung Perkasa",
-     "url": "https://www.detik.com/jabar/sepakbola/d-8808661/head-to-head-persib-vs-bhayangkara-fc-maung-bandung-perkasa",
-     "source": "detikcom"
-    },
-    {
-     "title": "Jadwal Persib vs Bhayangkara FC di Super League, Main Jam Berapa dan Tayang di TV Mana? - Suara Merdeka",
-     "url": "https://www.suaramerdeka.com/bola/0418067654/jadwal-persib-vs-bhayangkara-fc-di-super-league-main-jam-berapa-dan-tayang-di-tv-mana",
-     "source": "Suara Merdeka"
-    }
-   ],
+   "q": "rcti live",
+   "traffic": "200+",
+   "news": [],
    "fit": false,
-   "why": "Head to head pertandingan sepak bola, hanya skor dan statistik."
+   "why": "Topik tidak lengkap/kosong."
   },
   {
-   "q": "live china",
+   "q": "xbox",
    "traffic": "200+",
    "news": [
     {
-     "title": "Anglo American mine’s toxic spill into Chilean river creates environmental crisis",
-     "url": "https://www.theguardian.com/world/2026/dec/21/anglo-american-copper-mine-mapocho-river-chile",
-     "source": "The Guardian"
+     "title": "Gangguan Xbox Lumpuhkan Akses Microsoft Flight Simulator",
+     "url": "https://www.limapagi.id/gangguan-xbox-lumpuhkan-flight-simulator",
+     "source": "Limapagi"
     },
     {
-     "title": "Anglo American halts discharges from Los Bronces mine into Chile's San Francisco estuary",
-     "url": "https://www.reuters.com/business/environment/anglo-american-halts-discharges-los-bronces-mine-into-chiles-san-francisco-2026-12-21/",
-     "source": "Reuters"
+     "title": "Microsoft mengonfirmasi gangguan besar pada proses masuk Xbox di berbagai perangkat dan layanan cloud gaming",
+     "url": "https://news.lavx.hu/id/article/microsoft-mengonfirmasi-gangguan-besar-pada-proses-masuk-xbox-di-berbagai-perangkat-dan-layanan-cloud-gaming",
+     "source": "news.lavx.hu"
     },
     {
-     "title": "Anglo CEO Rushes to Chile as Copper Mine Spill Crisis Deepens",
-     "url": "https://www.bloomberg.com/news/articles/2026-12-21/anglo-ceo-rushes-to-chile-as-copper-mine-spill-crisis-deepens",
-     "source": "Bloomberg.com"
-    }
-   ],
-   "fit": false,
-   "why": "Berita pencemaran lingkungan/kecelakaan industri."
-  },
-  {
-   "q": "farhan halim",
-   "traffic": "200+",
-   "news": [
-    {
-     "title": "Kalah dari Bhayangkara, Al Ahly Lolos ke Semifinal dengan Dramatis",
-     "url": "https://www.cnnindonesia.com/olahraga/20261218062255-178-1440261/kalah-dari-bhayangkara-al-ahly-lolos-ke-semifinal-dengan-dramatis",
-     "source": "CNN Indonesia"
-    },
-    {
-     "title": "Cuma Main 3x, Statistik Farhan Halim dan Nizar Zulfikar Guncang Kejuaraan Dunia Voli Antarklub 2026",
-     "url": "https://www.tribunnews.com/sport/7928088/cuma-main-3x-statistik-farhan-halim-dan-nizar-zulfikar-guncang-kejuaraan-dunia-voli-antarklub-2026",
-     "source": "Tribunnews.com"
-    },
-    {
-     "title": "Klasemen Akhir Voli Klub Dunia, Jakarta Bhayangkara Presisi Juru Kunci",
-     "url": "https://www.beritasatu.com/sport/3049245/klasemen-akhir-voli-klub-dunia-jakarta-bhayangkara-presisi-juru-kunci",
-     "source": "BeritaSatu.com"
+     "title": "Microsoft Akui Gangguan Xbox Live yang Lumpuhkan Layanan Akun",
+     "url": "https://beritajejaring.co.id/microsoft-akui-gangguan-xbox-live",
+     "source": "BeritaJejaring.co.id"
     }
    ],
    "fit": true,
-   "format": "Skit Raka",
-   "angle": "Raka penasaran kenapa atlet voli bisa loncat tinggi banget kayak anti gravitasi.",
-   "hook": "Kok bisa ya atlet voli loncat setinggi itu?"
+   "format": "Kenapa…? (penjelasan)",
+   "angle": "Gimana server game segede Xbox bisa down barengan dan bikin pemain satu dunia ngamuk?",
+   "hook": "Pernah ngalamin Xbox tiba-tiba down pas lagi seru mabar?"
+  },
+  {
+   "q": "microsoft",
+   "traffic": "200+",
+   "news": [
+    {
+     "title": "More Xbox Elite 3 controller leaks reveal customizable faceplates",
+     "url": "https://www.theverge.com/tech/1060167/microsoft-xbox-elite-3-controller-gamepad-leak-customizable-faceplate",
+     "source": "The Verge"
+    },
+    {
+     "title": "Microsoft Reveals Xbox Elite 3 Customizable Faceplate Designs",
+     "url": "https://demokratis.co.id/en/xbox-elite-3-custom-faceplates",
+     "source": "Demokratis.co.id"
+    },
+    {
+     "title": "Xbox Elite Controller Series 3 shown in official renders",
+     "url": "https://mobidevices.com/en/xbox-elite-controller-3-renders",
+     "source": "mobidevices.com"
+    }
+   ],
+   "fit": true,
+   "format": "Gimana X dibangun?",
+   "angle": "Gimana cara kerja kustomisasi faceplate controller game supaya bisa ganti-ganti warna?",
+   "hook": "Gimana caranya stik game bisa ganti warna sesuka hati?"
+  },
+  {
+   "q": "inter miami",
+   "traffic": "100+",
+   "news": [
+    {
+     "title": "Cara membeli tiket MLS 2027: jadwal Sprint Season, pertandingan mendatang, harga tiket, dan lainnya",
+     "url": "https://www.goal.com/id/tiket-perjalanan/lomba/cara-membeli-tiket-mls-2027-jadwal-sprint-season-pertandingan-mendatang-harga-tiket-dan-lainnya/A~blte2a66504abcffbf3",
+     "source": "Goal.com"
+    },
+    {
+     "title": "Inter Miami Rekrut Tiga Pemain untuk Perkuat Skuad 2027",
+     "url": "https://peradaban.id/inter-miami-rekrut-pemain-2027",
+     "source": "Peradaban.id"
+    },
+    {
+     "title": "30 Kebutuhan Klub MLS Menjelang Sprint Season 2027, Dari Messi Hingga LAFC",
+     "url": "https://gadget.qoo10.co.id/olahraga/30-kebutuhan-klub-mls-sprint-season-2027/",
+     "source": "gadget.qoo10.co.id"
+    }
+   ],
+   "fit": false,
+   "why": "Hanya membahas jadwal, harga tiket, dan pembelian, tidak ada sudut edukasi atau sains."
+  },
+  {
+   "q": "bengaluru fc",
+   "traffic": "500+",
+   "news": [
+    {
+     "title": "Bengaluru vs Punjab Preview & Prediction",
+     "url": "https://www.thestatszone.com/bengaluru-vs-punjab-preview-prediction-254110",
+     "source": "The Stats Zone"
+    },
+    {
+     "title": "Bengaluru FC vs Punjab FC, FC Goa vs Mohun Bagan in ISL; IWL continues: Indian Sports LIVE, December 22",
+     "url": "https://www.espn.com/espn/story/_/id/50849197/bengaluru-fc-vs-punjab-fc-fc-goa-vs-mohun-bagan-isl-pvl-iwl-continue-indian-sports-live-december-22",
+     "source": "ESPN"
+    },
+    {
+     "title": "ISL: Bengaluru looks for an improved defensive display against Punjab",
+     "url": "https://www.thehindu.com/sport/football/isl-bengaluru-looks-for-an-improved-defensive-display-against-punjab/article71841538.ece",
+     "source": "The Hindu"
+    }
+   ],
+   "fit": false,
+   "why": "Hanya berisi pratinjau dan prediksi skor pertandingan sepak bola tanpa sisi sains/edukasi."
+  },
+  {
+   "q": "ninh binh fc",
+   "traffic": "200+",
+   "news": [
+    {
+     "title": "Hoàng Đức vừa rời sân, Ninh Bình có ngay 'bàn thắng vàng' trước Thể Công Viettel: Việt Hưng phản lưới nhà",
+     "url": "https://thanhnien.vn/hoang-duc-vua-roi-san-ninh-binh-co-ngay-ban-thang-vang-truoc-the-cong-viettel-viet-hung-phan-luoi-nha-185261222184447737.htm",
+     "source": "Thanh Niên"
+    },
+    {
+     "title": "Tuyển thủ Việt Nam khiến Á quân V.League lâm nguy",
+     "url": "https://znews.vn/tuyen-thu-viet-nam-khien-a-quan-vleague-lam-nguy-post1705250.html",
+     "source": "Znews"
+    },
+    {
+     "title": "Kết quả bóng đá Việt Nam hôm nay: Tiền đạo U23 Việt Nam tỏa sáng; Top 4 V.League có biến động lớn",
+     "url": "https://www.techz.vn/179-1226-1-ket-qua-bong-da-viet-nam-hom-nay-tien-dao-u23-viet-nam-toa-sang-top-4-vleague-co-bien-dong-lon-ylt721837.html",
+     "source": "Techz.vn"
+    }
+   ],
+   "fit": false,
+   "why": "Hanya membahas hasil pertandingan dan gol bunuh diri, tidak ada fakta unik atau sains."
   }
  ]
 }
