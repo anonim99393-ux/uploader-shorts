@@ -1,0 +1,23 @@
+name: Cloudflare - pasang R2 dan database
+# Storage migration, stage 1: applies cloud/ (R2 lifecycle + CORS, D1 tables) to the owner's Cloudflare account.
+# Safe to run again. Touches no queue, log or upload.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['cloud/**', '.github/workflows/cloud-setup.yml']
+permissions:
+  contents: read
+concurrency: cloud-setup
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply cloud/
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -o pipefail
+          python3 cloud/setup.py | tee -a "$GITHUB_STEP_SUMMARY"
