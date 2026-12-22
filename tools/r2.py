@@ -95,10 +95,35 @@ def selftest():
     sys.exit('GAGAL: ' + ', '.join(bad) if bad else print('BERES'))
 
 
+def workertest():   # the gp-api Worker: strangers refused; a video sent with the key arrives unchanged
+    with open(CONFIG) as f: api = json.load(f)['api_url']
+    key, bad = env('GP_API_KEY'), []; auth = {'Authorization': 'Bearer ' + key}
+    def check(name, ok, got):
+        print(('LOLOS ' if ok else 'GAGAL ') + name + ('' if ok else f' (HTTP {got})')); ok or bad.append(name)
+    for i in range(8):   # a new address or key needs a moment
+        s, _ = fetch('GET', api + '/health', headers=auth if key else None)
+        if s == (200 if key else 401): break
+        time.sleep(5)
+    if key: check('worker: kunci benar diterima', s == 200, s)
+    s, _ = fetch('GET', api + '/health'); check('worker: tanpa kunci ditolak', s == 401, s)
+    s, _ = fetch('GET', api + '/health', headers={'Authorization': 'Bearer salah'}); check('worker: kunci salah ditolak', s == 401, s)
+    if key:
+        data = os.urandom(300_000); blob = hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest(); path = f'{blob}/tes-worker.mp4'
+        good = {**auth, 'X-Content-Sha256': hashlib.sha256(data).hexdigest(), 'Content-Type': 'video/mp4'}
+        s, _ = fetch('PUT', f'{api}/video/{path}', data, {**good, 'X-Content-Sha256': '0' * 64}); check('worker: file rusak ditolak', s == 400, s)
+        s, _ = fetch('PUT', f'{api}/video/{path}', data); check('worker: kirim tanpa kunci ditolak', s == 401, s)
+        s, b = fetch('PUT', f'{api}/video/{path}', data, good); check('worker: kirim video', s == 200, f'{s} {b[:200]!r}')
+        s, b = fetch('GET', signed_url('GET', 'queue/' + path)); check('worker: isi di R2 sama persis', s == 200 and b == data, s)
+        s, _ = fetch('DELETE', signed_url('DELETE', 'queue/' + path)); check('worker: file tes dihapus', s == 204, s)
+    else: print('GP_API_KEY belum ada: tes kirim dilewati')
+    sys.exit('GAGAL: ' + ', '.join(bad) if bad else print('BERES'))
+
+
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('cmd', choices=['get', 'link', 'done', 'selftest'])
+    p = argparse.ArgumentParser(); p.add_argument('cmd', choices=['get', 'link', 'done', 'selftest', 'workertest'])
     p.add_argument('--post'); p.add_argument('--out'); a = p.parse_args()
     if a.cmd == 'selftest': selftest()
+    elif a.cmd == 'workertest': workertest()
     elif a.cmd == 'get': cmd_get(a)
     elif a.cmd == 'done': cmd_done(a)
     else: print(signed_url('GET', r2_of(a.post)['key'], 7200))

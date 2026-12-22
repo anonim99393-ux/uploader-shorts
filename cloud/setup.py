@@ -72,23 +72,6 @@ sep = 'gp' + os.urandom(12).hex()
 form = (f'--{sep}\r\nContent-Disposition: form-data; name="metadata"\r\nContent-Type: application/json\r\n\r\n{json.dumps(meta)}\r\n'
         f'--{sep}\r\nContent-Disposition: form-data; name="worker.js"; filename="worker.js"\r\n'
         f'Content-Type: application/javascript+module\r\n\r\n{load("worker.js")}\r\n--{sep}--\r\n').encode()
-def probe(method, path, body=None, ctype='application/json'):   # (status, short answer) without stopping
-    r = urllib.request.Request(API + path, method=method, data=body, headers={'Authorization': 'Bearer ' + TOKEN, 'Content-Type': ctype, 'User-Agent': 'gp-setup'})
-    try:
-        with urllib.request.urlopen(r, timeout=60) as x: return x.status, 'ok'
-    except urllib.error.HTTPError as e: return e.code, e.read()[:900].decode(errors='replace')
-
-
-def plain():   # the same upload without the bucket: tells a Workers permission from a binding permission
-    m = json.dumps({'main_module': 'worker.js', 'compatibility_date': '2026-12-01', 'bindings': []})
-    return re.sub(rb'(name="metadata".*?\r\n\r\n).*?\r\n', lambda x: x.group(1) + m.encode() + b'\r\n', form, count=1, flags=re.S)
-
-
-if probe('GET', f'{w}/scripts')[0] != 200 or os.environ.get('GP_DIAG'):
-    print('cek izin: baca Workers', probe('GET', f'{w}/scripts'), '| subdomain', probe('GET', f'{w}/subdomain'))
-    print('cek izin: daftar izin akun', probe('GET', f'/accounts/{acc}/tokens/permission_groups')[0], '| akun', probe('GET', f'/accounts/{acc}')[0], '| pengaturan Workers', probe('GET', f'{w}/account-settings'))
-    print('cek izin: token', probe('GET', '/user/tokens/verify')[0], '| token akun', probe('GET', f'/accounts/{acc}/tokens/verify')[0], '| hapus Worker yang tidak ada', probe('DELETE', f'{w}/scripts/gp-tidak-ada'))
-    print('cek izin: tulis Worker tanpa bucket', probe('PUT', f'{w}/scripts/gp-api', plain(), 'multipart/form-data; boundary=' + sep))
 call('PUT', f'{w}/scripts/gp-api', form, ctype='multipart/form-data; boundary=' + sep)
 sub = (call('GET', w + '/subdomain', ok404=True) or {}).get('subdomain')
 if not sub: sub = call('PUT', w + '/subdomain', {'subdomain': 'gabutproduktif'})['subdomain']

@@ -19,7 +19,6 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
-          GP_DIAG: '1'
         run: |
           set -o pipefail
           python3 cloud/setup.py | tee -a "$GITHUB_STEP_SUMMARY"
@@ -31,3 +30,11 @@ jobs:
         run: |
           set -o pipefail
           python3 tools/r2.py selftest | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test the gp-api Worker
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: |
+          set -o pipefail
+          python3 tools/r2.py workertest | tee -a "$GITHUB_STEP_SUMMARY"
