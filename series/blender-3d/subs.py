@@ -11,8 +11,8 @@ PlayResY: 1080
 WrapStyle: 2
 [V4+ Styles]
 Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
-Style: S,Baloo 2,64,&H00FFFFFF,&H00FFFFFF,&H00201008,&H90000000,1,0,0,0,100,100,0.5,0,1,5,2,2,120,120,62,1
-Style: B,Bungee,50,&H00FFFFFF,&H00FFFFFF,&H001A2BE0,&H60000000,0,0,0,0,100,100,1,0,3,16,0,7,84,0,74,1
+Style: S,Baloo 2,78,&H00FFFFFF,&H00FFFFFF,&H00201008,&H90000000,1,0,0,0,100,100,0.5,0,1,5,2,2,120,120,62,1
+Style: B,Bungee,68,&H00FFFFFF,&H00FFFFFF,&H001A2BE0,&H60000000,0,0,0,0,100,100,1,0,3,16,0,7,84,0,74,1
 Style: C,Bungee,210,&H003FC8FF,&H00FFFFFF,&H00201008,&H90000000,0,0,0,0,100,100,0,0,1,9,4,9,150,150,90,1
 [Events]
 Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
