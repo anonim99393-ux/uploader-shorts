@@ -139,6 +139,17 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   .vsearch .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;opacity:.6}
   .vsearch button{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:1.1rem}
   .vhit{color:var(--mute);font-size:.85rem;margin:0 2px 10px}
+  .aichips{display:flex;gap:6px;margin:10px -18px;padding:0 18px;overflow-x:auto;scrollbar-width:none} .aichips::-webkit-scrollbar{display:none}
+  html.web .aichips{flex-wrap:wrap;overflow:visible}
+  .aichip{flex:none;border:1px solid var(--line);background:none;color:var(--ink);border-radius:99px;padding:7px 12px;font:inherit;font-size:.82rem;font-weight:700;min-height:38px}
+  .aiqa{border-top:1px solid var(--line);padding:12px 0 2px;margin-top:12px}
+  .aiqa .q{font-weight:800} .aiqa .a{white-space:pre-wrap;margin-top:6px;line-height:1.5}
+  .aiqa .e{color:var(--bad);margin-top:6px}
+  .aipl{border-radius:14px;padding:12px;margin-top:10px;background:color-mix(in srgb,var(--accent) 9%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent)}
+  .aipl ol{margin:6px 0 0;padding-left:20px} .aipl li{margin:3px 0}
+  .aiscore{font-size:2.4rem;font-weight:900;line-height:1;color:var(--accent)}
+  .ailist li{margin:4px 0} .ailist{margin:4px 0 8px;padding-left:20px}
+  .aidot{display:inline-block;animation:pulse 1.2s infinite}
   mark.q{background:rgba(255,122,0,.3);color:inherit;border-radius:3px;padding:0 1px}
   .plb{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;color:var(--mute);margin-right:6px;vertical-align:middle}
   /* video list */
@@ -273,6 +284,13 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
 <section id="s-home">
   <div class="card hero"><div class="l">Pengikut per akun</div><div class="hgrid" id="hfol"></div></div>
   <div id="tokwarn"></div>
+  <div class="card" id="aicard"><h2 style="margin:0">✨ Tanya AI <span class="mute small" style="font-weight:600">Gemini</span></h2>
+    <div class="mute small" style="margin-top:2px">Tanya apa aja soal channel lu. AI jawab pakai angka asli channel, ±1 menit.</div>
+    <div class="aichips" id="aichips"></div>
+    <textarea id="aiq" maxlength="500" rows="2" style="min-height:70px" placeholder="Misal: kenapa views minggu ini turun?"></textarea>
+    <div class="acts"><button class="act" id="aigo" style="background:var(--accent);color:#fff">✨ Tanya</button></div>
+    <div id="ailist"></div></div>
+  <div class="card" id="aiweek"></div>
   <div class="card" id="ypp" style="display:none"></div>
   <div class="card" id="week"></div>
   <div class="card" id="sum"></div>
@@ -298,6 +316,10 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
     <div class="mute small" id="mu-info"></div>
     <label class="mul">Kirim ke</label>
     <div class="muplat"><label><input type="checkbox" id="mu-yt" checked> YouTube</label><label><input type="checkbox" id="mu-tt" checked> TikTok</label><label><input type="checkbox" id="mu-ig" checked> Instagram</label></div>
+    <div class="aipl" style="margin-top:12px"><label class="mul" style="margin-top:0">✨ Bikinin teks pakai AI <span class="mute small">(Gemini)</span></label>
+      <input type="text" id="mu-topic" maxlength="200" placeholder="Topik video, misal: kenapa kucing suka kardus">
+      <button class="act sec" id="mu-ai" type="button" style="margin-top:8px;width:100%">✨ Isi judul, deskripsi, tags &amp; caption</button>
+      <div class="small mute" id="mu-aimsg" style="margin-top:6px">Format di bawah ikut dipakai kalau udah dipilih. Cek lagi faktanya sebelum kirim.</div></div>
     <div id="mu-ytbox"><label class="mul">Judul YouTube <span class="mute small">(#shorts ditambah otomatis kalau ≤ 3 menit)</span></label><input type="text" id="mu-title" maxlength="91">
     <label class="mul">Deskripsi YouTube</label><textarea id="mu-desc" rows="4"></textarea>
     <label class="mul">Tags <span class="mute small">(pisah koma)</span></label><input type="text" id="mu-tags"></div>
@@ -463,14 +485,16 @@ function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.sty
 
 // ---- navigation: the screen lives in the URL hash, so Android's back button works ----
 function show(s) {
-  const jump = s === 'status';   // the old Status screen now sits at the bottom of Upload
+  const jump = s === 'status', toAi = s === 'ai';   // the old Status screen now sits at the bottom of Upload; #ai = the AI report card
+  if (toAi) s = 'home';
   if (jump) s = 'upload';
   if (!['home','video','upload','ide','komen','set'].includes(s)) s = 'home';
   if (s === 'set') renderSettings();
   document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === 's-' + s));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   document.body.classList.toggle('dk', s === 'upload');
-  if (jump) { $('riwayat').open = true; $('status').scrollIntoView(); } else window.scrollTo(0, 0);
+  if (jump) { $('riwayat').open = true; $('status').scrollIntoView(); } else if (toAi) setTimeout(() => $('aiweek').scrollIntoView({block: 'center'}), 60); else window.scrollTo(0, 0);
+  if (!LOCKED && TOKEN && ['home', 'ide', 'upload'].includes(s)) aiLoad();
   if (s !== 'home' && s !== 'video') loadExtras();
   if (s === 'upload') loadQueue(true);
 }
@@ -899,6 +923,99 @@ function videoPanel(r) {
     ${a.items.length && !bad.length ? '<div class="fd">Nggak ada yang jelek mencolok. Shorts kadang sepi karena algoritma: coba topik serupa dengan hook yang beda.</div>' : ''}`;
 }
 
+// ---- ✨ AI (owner asked 21 Dec 2026), answered by Gemini: the app runs ai.yml with a fresh id, the workflow writes
+// the answer into ai.json on the "ai" branch (tools/ai_ask.py), and the app waits for that id there (±1 minute).
+// 💬 Tanya AI + 🩺 rapor mingguan (Ringkasan), ✍️ teks upload (Upload manual), 💡 kembangin ide (Ide). Shared by every
+// device, because ai.json is in the repo — which is public, so questions and answers are too.
+let AIDB = null, AISHA = null, aiAt = 0;
+const AIWAIT = {};   // id -> {kind, q, ref, t}: asked, no answer yet
+async function aiLoad(force) {
+  if (!force && Date.now() - aiAt < 60e3 && AIDB) return; aiAt = Date.now();
+  try { const [sha, db] = await branchFile('ai', 'ai.json'); if (!AIDB || sha !== AISHA) { AISHA = sha; AIDB = db || {}; aiRender(); } } catch {}
+}
+const aiItem = id => (AIDB?.items || []).find(x => x.id === id);
+async function aiRun(kind, inputs = {}) {
+  if (!TOKEN) { askToken('AI'); throw new Error('Masuk dulu pakai token GitHub.'); }
+  const id = kind[0] + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), clean = {};
+  for (const [k, v] of Object.entries(inputs)) if (v) clean[k] = String(v);
+  await dispatch('ai.yml', {kind, id, ...clean});
+  AIWAIT[id] = {kind, q: clean.text || '', ref: clean.ref || '', t: Date.now()}; aiRender();
+  try {
+    for (let k = 0; k < 45; k++) {
+      await new Promise(r => setTimeout(r, k < 2 ? 15e3 : 5e3));
+      await aiLoad(true); const it = aiItem(id); if (it) return it;
+    }
+    throw new Error('AI belum jawab setelah 4 menit. Cek "AI Gemini" di tab Actions GitHub.');
+  } finally { delete AIWAIT[id]; aiRender(); }
+}
+const aiWaitOf = kind => Object.entries(AIWAIT).filter(([, w]) => w.kind === kind);
+const aiTxt = t => esc(t).replace(/\n/g, '<br>');
+function aiRender() {
+  // 💬 Tanya AI
+  const asks = (AIDB?.items || []).filter(x => x.kind === 'ask'), qa = x => `<div class="aiqa"><div class="q">🙋 ${esc(x.q)}</div>
+      ${x.err ? `<div class="e small">⚠️ ${esc(x.err)}</div>` : `<div class="a">${aiTxt(x.a)}</div>`}<div class="mute small" style="margin-top:4px">${esc(ago(x.at))}</div></div>`;
+  $('ailist').innerHTML = aiWaitOf('ask').map(([, w]) => `<div class="aiqa"><div class="q">🙋 ${esc(w.q)}</div><div class="a mute"><span class="aidot">✨</span> AI lagi mikir… ±1 menit</div></div>`).join('')
+    + asks.slice(0, 3).map(qa).join('')
+    + (asks.length > 3 ? `<details><summary class="mute small" style="margin-top:10px">Pertanyaan sebelumnya (${asks.length - 3})</summary>${asks.slice(3).map(qa).join('')}</details>` : '')
+    + '<div class="mute small" style="margin-top:10px">ℹ️ Pertanyaan &amp; jawaban kesimpen di repo (publik). Jangan nulis hal rahasia.</div>';
+  // 🩺 Rapor mingguan
+  const w = AIDB?.weekly, o = w?.out, busyW = aiWaitOf('weekly').length;
+  const wErr = (AIDB?.items || []).find(x => x.kind === 'weekly');
+  const li = (arr, ic) => arr?.length ? `<ul class="ailist">${arr.map(x => `<li>${ic} ${esc(x)}</li>`).join('')}</ul>` : '';
+  $('aiweek').innerHTML = `<h2 style="margin:0">🩺 Rapor mingguan AI</h2>
+    ${o ? `<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="aiscore">${o.score ?? '?'}<span class="mute" style="font-size:1rem">/10</span></div>
+        <div style="flex:1"><b>${esc(o.headline)}</b><div class="mute small">${esc(tgl(w.at))}</div></div></div>
+        ${o.good?.length ? '<div class="mul">👍 Yang jalan</div>' + li(o.good, '') : ''}${o.bad?.length ? '<div class="mul">👎 Yang kurang</div>' + li(o.bad, '') : ''}
+        <div class="mul">💡 Saran minggu depan</div>${li(o.tips, '')}`
+      : '<div class="mute small" style="margin-top:6px">Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.</div>'}
+    ${wErr?.err && (!w || wErr.at > w.at) ? `<div class="e small" style="color:var(--bad);margin-top:6px">⚠️ Rapor terakhir gagal: ${esc(wErr.err)}</div>` : ''}
+    <div class="acts"><button class="act sec" id="aiwgo" ${busyW ? 'disabled' : ''}>${busyW ? '<span class="aidot">✨</span> Lagi dibikin… ±1 menit' : '🔄 Bikin rapor sekarang'}</button></div>`;
+  $('aiwgo').onclick = () => aiRun('weekly').catch(e => toast(e.message, 6000));
+  if ($('ideas') && IDEAS) renderIdeas();
+  trTree($('aicard')); trTree($('aiweek'));
+}
+function aiPlan(id) {   // 💡 the newest plan for idea `id`, or the waiting note
+  if (aiWaitOf('idea').some(([, w]) => w.ref === id)) return '<div class="aipl"><span class="aidot">✨</span> AI lagi ngembangin ide ini… ±1 menit</div>';
+  const x = (AIDB?.items || []).find(i => i.kind === 'idea' && i.ref === id); if (!x) return '';
+  if (x.err) return `<div class="aipl"><span style="color:var(--bad)">⚠️ ${esc(x.err)}</span></div>`;
+  const o = x.out || {};
+  return `<details class="aipl" open><summary><b>✨ Rencana dari AI</b>${o.format ? ` <span class="fmt" style="margin:0 0 0 6px">${esc(o.format)}</span>` : ''}</summary>
+    ${o.hook ? `<div style="margin-top:8px">🪝 <b>${esc(o.hook)}</b></div>` : ''}
+    ${o.outline?.length ? `<ol>${o.outline.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
+    ${o.title ? `<div style="margin-top:6px">🎬 Judul: ${esc(o.title)}</div>` : ''}
+    ${o.why ? `<div class="mute small" style="margin-top:6px">${esc(o.why)}</div>` : ''}
+    ${o.check?.length ? `<div class="small" style="margin-top:6px">🔎 Cek dulu: ${o.check.map(esc).join(' · ')}</div>` : ''}</details>`;
+}
+{
+  const chips = ['Kenapa views minggu ini naik/turun?', 'Format apa yang harus gua bikin besok?', 'Jam upload paling bagus kapan?', 'Video mana yang paling layak dicontoh?', 'Kapan kira-kira tembus 500 subscriber?'];
+  $('aichips').innerHTML = chips.map(c => `<button class="aichip" type="button">${esc(c)}</button>`).join('');
+  $('aichips').querySelectorAll('button').forEach(b => b.onclick = () => { $('aiq').value = b.textContent; $('aigo').click(); });
+  $('aigo').onclick = async () => {
+    const q = $('aiq').value.trim(); if (q.length < 3) { $('aiq').focus(); return; }
+    $('aigo').disabled = true;
+    try { const p = aiRun('ask', {text: q}); $('aiq').value = ''; $('aigo').disabled = false; await p; }
+    catch (e) { toast(e.message, 6000); $('aigo').disabled = false; }
+  };
+  $('aiq').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('aigo').click(); });
+  $('mu-ai').onclick = async () => {
+    const topic = ($('mu-topic').value.trim() || $('mu-title').value.trim()), msg = $('mu-aimsg'), b = $('mu-ai');
+    if (topic.length < 3) { msg.textContent = 'Ketik dulu topik videonya.'; $('mu-topic').focus(); return; }
+    const filled = ['mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap'].some(i => $(i).value.trim() && !(i === 'mu-title' && !$('mu-topic').value.trim()));
+    if (filled && !confirm('Judul / deskripsi / caption yang udah lu isi bakal diganti tulisan AI. Lanjut?')) return;
+    b.disabled = true; msg.innerHTML = '<span class="aidot">✨</span> AI lagi nulis… ±1 menit';
+    try {
+      const it = await aiRun('caption', {text: topic, format: $('mu-format').value});
+      if (it.err) throw new Error(it.err);
+      const o = it.out || {};
+      $('mu-title').value = o.title || ''; $('mu-desc').value = o.desc || ''; $('mu-tags').value = (o.tags || []).join(', ');
+      $('mu-tt-cap').value = o.tiktok || ''; $('mu-ig-cap').value = o.ig || '';
+      if (o.format && [...$('mu-format').options].some(x => x.value === o.format)) $('mu-format').value = o.format;
+      msg.textContent = '✅ Udah diisi. Baca lagi & cek faktanya sebelum kirim ke antrean.';
+    } catch (e) { msg.textContent = '⚠️ ' + e.message; }
+    b.disabled = false;
+  };
+}
+
 // ---- Ide > 📈 Lagi rame: Google Trends Indonesia with Gemini's format + angle (trends.json on the stats branch) ----
 let TRENDS = null;
 function renderTrends() {
@@ -1231,8 +1348,10 @@ function renderIdeas() {
   const busyIds = store('ideaBusy') || {};
   const open = (IDEAS || []).filter(i => !i.done).reverse(), done = (IDEAS || []).filter(i => i.done).reverse();
   const row = i => `<div class="card idea ${i.done ? 'done' : ''}"><div class="tx">${esc(i.text)}<div class="mute small">${i.src === 'komentar' ? '💬 dari komentar · ' : ''}${esc(tgl(i.at))}</div>
-      ${(i.from || []).map(f => `<a class="mute small" style="display:block;margin-top:4px" ${ext(f.url)}>“${esc(f.text)}” — ${esc(f.author || '')}</a>`).join('')}</div>
+      ${(i.from || []).map(f => `<a class="mute small" style="display:block;margin-top:4px" ${ext(f.url)}>“${esc(f.text)}” — ${esc(f.author || '')}</a>`).join('')}
+      ${i.done ? '' : aiPlan(i.id)}</div>
       ${busyIds[i.id] && Date.now() - busyIds[i.id] < 3 * 6e4 ? '<span class="mute small">⏳</span>' : `<div style="display:flex;flex-direction:column;gap:6px">
+        ${i.done ? '' : `<button class="act sec" data-ai="${esc(i.id)}" aria-label="Kembangin pakai AI" title="Kembangin pakai AI" ${aiWaitOf('idea').some(([, w]) => w.ref === i.id) ? 'disabled' : ''}>✨</button>`}
         <button class="act sec" data-a="${i.done ? 'undo' : 'done'}" data-id="${esc(i.id)}" aria-label="${i.done ? 'Balikin' : 'Udah dibikin'}">${i.done ? '↩️' : '✅'}</button>
         <button class="act bad" data-a="delete" data-id="${esc(i.id)}" aria-label="Hapus">🗑</button></div>`}</div>`;
   $('ideas').innerHTML = (IDEAS === null && !pend.length ? '<div class="empty">Memuat…</div>' : '')
@@ -1240,6 +1359,10 @@ function renderIdeas() {
     + open.map(row).join('')
     + (IDEAS && !open.length && !pend.length ? '<div class="empty">Belum ada ide. Ketik di atas, nanti muncul di sini.</div>' : '')
     + (done.length ? `<details><summary>Udah dibikin (${done.length})</summary>${done.map(row).join('')}</details>` : '');
+  $('ideas').querySelectorAll('button[data-ai]').forEach(b => b.onclick = () => {
+    const i = (IDEAS || []).find(x => x.id === b.dataset.ai); if (!i) return;
+    aiRun('idea', {text: i.text.slice(0, 600), ref: i.id}).catch(e => toast(e.message, 6000));
+  });
   $('ideas').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
     if (b.dataset.a === 'delete' && !confirm('Hapus ide ini?')) return;
     if (!TOKEN && !askToken('Kotak ide')) return;
@@ -2132,6 +2255,21 @@ const EN_PHRASES = [
   ['Kurang', 'Need'],
   ['lagi buat target', 'more for the target'],
   ['Buka ↗', 'Open ↗'],
+  ['Tanya apa aja soal channel lu. AI jawab pakai angka asli channel, ±1 menit.', 'Ask anything about your channel. The AI answers from its real numbers, ±1 minute.'],
+  ['Tanya AI', 'Ask AI'], ['Tanya', 'Ask'], ['Misal: kenapa views minggu ini turun?', 'E.g. why did views drop this week?'],
+  ['Kenapa views minggu ini naik/turun?', 'Why did views go up/down this week?'], ['Format apa yang harus gua bikin besok?', 'Which format should I make tomorrow?'],
+  ['Jam upload paling bagus kapan?', 'What is the best upload time?'], ['Video mana yang paling layak dicontoh?', 'Which video is worth copying?'],
+  ['Kapan kira-kira tembus 500 subscriber?', 'When will I reach 500 subscribers?'], ['AI lagi mikir… ±1 menit', 'AI is thinking… ±1 minute'],
+  ['Pertanyaan sebelumnya', 'Earlier questions'], ['Pertanyaan & jawaban kesimpen di repo (publik). Jangan nulis hal rahasia.', 'Questions & answers are saved in the (public) repo. Do not write anything secret.'],
+  ['Rapor mingguan AI', 'AI weekly report'], ['Yang jalan', 'What worked'], ['Yang kurang', 'What did not'], ['Saran minggu depan', 'Tips for next week'],
+  ['Bikin rapor sekarang', 'Make a report now'], ['Lagi dibikin… ±1 menit', 'Being made… ±1 minute'], ['Rapor terakhir gagal:', 'The last report failed:'],
+  ['Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.', 'No report yet. Made every Monday 07:47 WIB (with a notification), or press the button below.'],
+  ['Bikinin teks pakai AI', 'Write the texts with AI'], ['Topik video, misal: kenapa kucing suka kardus', 'Video topic, e.g. why cats love boxes'],
+  ['Isi judul, deskripsi, tags & caption', 'Fill title, description, tags & captions'], ['AI lagi nulis… ±1 menit', 'AI is writing… ±1 minute'],
+  ['Format di bawah ikut dipakai kalau udah dipilih. Cek lagi faktanya sebelum kirim.', 'The format below is used if chosen. Check the facts before sending.'],
+  ['Udah diisi. Baca lagi & cek faktanya sebelum kirim ke antrean.', 'Filled in. Read it again & check the facts before queueing.'], ['Ketik dulu topik videonya.', 'Type the video topic first.'],
+  ['Rencana dari AI', 'AI plan'], ['AI lagi ngembangin ide ini… ±1 menit', 'AI is developing this idea… ±1 minute'], ['Kembangin pakai AI', 'Develop with AI'],
+  ['Judul:', 'Title:'], ['Cek dulu:', 'Check first:'],
   ['Cari judul, caption, format…', 'Search title, caption, format…'], ['Hapus pencarian', 'Clear search'], ['Cari video', 'Search videos'],
   ['video cocok', 'videos match'], ['semua platform', 'all platforms'], ['Nggak ada video yang cocok sama', 'No video matches'],
   ['Coba kata lain', 'Try other words'], ['atau cari di 🏆 Terbaik buat semua platform', 'or search in 🏆 Best for every platform'],
@@ -2175,7 +2313,7 @@ new ResizeObserver(fitTop).observe($('top')); fitTop();
 show(location.hash.slice(1));
 renderVideo(); renderPush();
 if (!LOCKED) {   // locked: only the login screen runs
-load();
+load(); aiRender(); aiLoad();
 setInterval(() => { if (!busy && !document.hidden) load(); }, POLL);
 setInterval(() => { if (!document.hidden && location.hash === '#upload') loadQueue(); }, TOKEN ? 60e3 : 180e3);
 setInterval(() => DATA && stamp(), 30e3);
