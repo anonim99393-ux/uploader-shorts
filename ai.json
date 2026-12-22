@@ -1,6 +1,13 @@
 {
  "items": [
   {
+   "id": "atest1797946464",
+   "kind": "ask",
+   "q": "Kenapa views minggu ini naik/turun?",
+   "at": "2026-12-22T13:34:37Z",
+   "a": "Gua analisis views YouTube lu dari data 28 hari terakhir ya. Minggu ini (khususnya 10-12 dan 16-19 Desember) views sempat melonjak drastis tembus ribuan per hari, puncaknya di 12 Desember dengan 10.691 views dan 19 Desember dengan 9.804 views.\n\nFaktor utama naik turunnya kelihatan banget dari performa konten spesifik:\n- Video format \"Tebak-tebakan\" dan \"Kenapa...?\" terbukti jadi magnet utama, kayak video \"Hewan Mana yang Paling Lama Tidur?\" (1.432 views) dan \"Ngantuk Berat Habis Makan Siang?\" (1.503 views).\n- Sebaliknya, video baru kayak \"Kenapa Lapangan NBA...\" atau \"Supermoon Natal...\" masih 0 views karena baru di-upload jam 19:00-20:00 WIB hari ini (masih fresh banget).\n- Sumber penonton lu 78% dari Shorts (49.101 views), jadi algoritma feed Shorts sangat menentukan naik turunnya harian.\n\nSecara keseluruhan performa lagi bagus, tinggal konsisten di format yang interaktif kayak tebak-tebakan dan penjelasan sains ringan!"
+  },
+  {
    "id": "atest1797946335",
    "kind": "ask",
    "q": "Kenapa views minggu ini naik/turun?",
@@ -78,5 +85,5 @@
    "a": "Gua langsung jawab pertanyaan lu ya. Video YouTube yang paling banyak views minggu ini jatuh ke video \"Ngantuk Berat Habis Makan Siang? Bukan Cuma Gara-gara Nasi\" yang rilis 20 Desember, dapet 1.502 views. Di posisi kedua ada \"Kenapa Mi Instan Selalu Keriting? 🍜 Bukan Buat Gaya!\" dengan 1.575 views tapi rilis 18 Desember. Secara umum, performa YouTube Shorts gua lagi kenceng banget dengan total views tembus 49.114 dari sumber SHORTS, meskipun jumlah subscriber masih di angka 65."
   }
  ],
- "updated_at": "2026-12-22T13:32:27Z"
+ "updated_at": "2026-12-22T13:34:37Z"
 }
