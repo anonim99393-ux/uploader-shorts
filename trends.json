@@ -1,7 +1,122 @@
 {
- "at": "2026-12-22T06:28:22+00:00",
+ "at": "2026-12-22T07:46:09+00:00",
  "geo": "ID",
  "items": [
+  {
+   "q": "manchester united arsenal",
+   "traffic": "10000+",
+   "news": [
+    {
+     "title": "Manchester United Makin Terpuruk usai Dikalahkan Arsenal 2-3",
+     "url": "https://tribratanews.polri.go.id/article/manchester-united-makin-terpuruk-usai-dikalahkan-arsenal-2-3",
+     "source": "Tribratanews"
+    },
+    {
+     "title": "Arsenal kokoh di puncak klasemen Liga Inggris, MU di posisi ke-20",
+     "url": "https://bali.antaranews.com/berita/422237/arsenal-kokoh-di-puncak-klasemen-liga-inggris-mu-di-posisi-ke-20",
+     "source": "ANTARA News Bali"
+    },
+    {
+     "title": "FOTO: Arsenal Mantap di Puncak, MU Jadi Samsak",
+     "url": "https://www.cnnindonesia.com/olahraga/20261221130856-144-1441336/foto-arsenal-mantap-di-puncak-mu-jadi-samsak",
+     "source": "CNN Indonesia"
+    }
+   ],
+   "fit": false,
+   "why": "Hanya membahas skor dan klasemen pertandingan sepak bola tanpa sudut pandang sains atau edukasi yang mendalam."
+  },
+  {
+   "q": "tomy winata",
+   "traffic": "500+",
+   "news": [
+    {
+     "title": "Electronic City plans to sell treasury shares t...",
+     "url": "https://pluang.com/en/news-feed/electronic-city-jual-119-juta-saham-treasuri",
+     "source": "Pluang"
+    },
+    {
+     "title": "Tomy Winata’s son’s Electronic City sells 119 million treasury shares",
+     "url": "https://www.idnfinancials.com/news/73604/tomy-winatas-sons-electronic-city-sells-119-million-treasury-shares",
+     "source": "IDNFinancials"
+    },
+    {
+     "title": "Asing buru saham-saham ini saat IHSG turun dan rupiah melemah",
+     "url": "https://www.idnfinancials.com/id/news/73611/asing-buru-saham-saham-ini-saat-ihsg-turun-dan-rupiah-melemah",
+     "source": "IDNFinancials"
+    }
+   ],
+   "fit": false,
+   "why": "Lebih fokus pada berita bisnis, saham, dan korporasi yang kurang relevan dengan edukasi santai anak muda."
+  },
+  {
+   "q": "atta halilintar",
+   "traffic": "100+",
+   "news": [
+    {
+     "title": "Atta Halilintar Mundur dari Waketum FFI, Tinggalkan Jabatan Usai Antar Timnas Futsal Berprestasi",
+     "url": "https://radarsitubondo.jawapos.com/lifestyle/2612220011/atta-halilintar-mundur-dari-waketum-ffi-tinggalkan-jabatan-usai-antar-timnas-futsal-berprestasi",
+     "source": "Radar Situbondo"
+    },
+    {
+     "title": "Nasib Atta Halilintar sebagai Waketum FFI Usai Farazandi Terpilih",
+     "url": "https://bewara.co.id/nasib-atta-halilintar-sebagai-waketum-ffi-usai-farazandi-terpilih",
+     "source": "Bewara"
+    },
+    {
+     "title": "Atta Halilintar Pamit dari Waketum FFI, Doakan Futsal Indonesia hingga Ceritakan Kariernya",
+     "url": "https://wow.tribunnews.com/sport/421582/atta-halilintar-pamit-dari-waketum-ffi-doakan-futsal-indonesia-hingga-ceritakan-kariernya",
+     "source": "TribunWow.com"
+    }
+   ],
+   "fit": false,
+   "why": "Masuk kategori gosip atau kabar selebritas/figur publik (mundur dari jabatan organisasi)."
+  },
+  {
+   "q": "pengumuman tka",
+   "traffic": "200+",
+   "news": [
+    {
+     "title": "Link Pengumuman Hasil TKA SMA/SMK 2026, Siswa Bisa Cek Mandiri!",
+     "url": "https://www.detik.com/edu/sekolah/d-8808832/link-pengumuman-hasil-tka-sma-smk-2026-siswa-bisa-cek-mandiri",
+     "source": "detikcom"
+    },
+    {
+     "title": "H-2 Pengumuman TKA SMA Sederajat 2026, Cek Mekanisme Penilaiannya",
+     "url": "https://www.kompas.com/edu/read/2026/12/21/162029971/h-2-pengumuman-tka-sma-sederajat-2026-cek-mekanisme-penilaiannya",
+     "source": "Kompas.com"
+    },
+    {
+     "title": "SMA: Nilai TKA rendah, apakah masih bisa lolos SNBP 2027?",
+     "url": "https://elshinta.com/kategori/1/pendidikan/sma-nilai-tka-rendah-apakah-masih-bisa-lolos-snbp-2027-190120",
+     "source": "Elshinta"
+    }
+   ],
+   "fit": false,
+   "why": "Informasi administratif seputar pengumuman ujian/sekolah yang bersifat berita temporal, bukan konten edukasi umum."
+  },
+  {
+   "q": "dewa united vs bali united",
+   "traffic": "200+",
+   "news": [
+    {
+     "title": "Hari Ini Dewa United dan Persija Berebut Puncak Klasemen, Siapa Bisa?",
+     "url": "https://www.cnnindonesia.com/olahraga/20261221155907-142-1441476/hari-ini-dewa-united-dan-persija-berebut-puncak-klasemen-siapa-bisa",
+     "source": "CNN Indonesia"
+    },
+    {
+     "title": "Live Streaming Dewa United Vs Bali United Hari Ini, Mulai Jam Berapa?",
+     "url": "https://www.detik.com/bali/sepakbola/d-8808568/live-streaming-dewa-united-vs-bali-united-hari-ini-mulai-jam-berapa",
+     "source": "detikcom"
+    },
+    {
+     "title": "Prediksi Skor Dewa United vs Bali United: Head to Head dan Susunan Pemain",
+     "url": "https://www.kompas.tv/olahraga/709071/prediksi-skor-dewa-united-vs-bali-united-head-to-head-dan-susunan-pemain",
+     "source": "Kompas.tv"
+    }
+   ],
+   "fit": false,
+   "why": "Jadwal dan skor pertandingan olahraga, tidak ada unsur penjelasan sains atau fakta unik sehari-hari."
+  },
   {
    "q": "prediksi harga emas",
    "traffic": "200+",
@@ -17,25 +132,20 @@
      "source": "Bisnis Indonesia Premium"
     },
     {
-     "title": "Harga emas turun seiring dolar menguat dan kekhawatiran kenaikan suku bunga Fed",
-     "url": "https://id.investing.com/news/commodities-news/emas-bertahan-di-zona-merah-seiring-kenaikan-minyak-picu-kekhawatiran-inflasi-dan-kenaikan-suku-bunga-the-fed-3158077",
+     "title": "Emas turun di awal pekan, pasar tunggu data inflasi untuk sinyal The Fed",
+     "url": "https://id.investing.com/news/commodities-news/emas-menguat-tipis-jelang-data-inflasi-as-dan-penguatan-dolar-3157264",
      "source": "Investing.com Indonesia"
     }
    ],
    "fit": true,
    "format": "Kenapa…? (penjelasan)",
-   "angle": "Kenapa harga emas bisa naik turun? Ternyata ini alasan ilmiah ekonomi di baliknya.",
-   "hook": "Kok harga emas bisa naik turun terus sih? Emang ada hantunya?"
+   "angle": "Kenapa sih harga emas bisa naik turun terus? Kita bedah faktor ekonomi dan fisika logam mulia!",
+   "hook": "Emangnya kenapa harga emas bisa semahal itu? Yuk kita bongkar!"
   },
   {
    "q": "lionel messi",
    "traffic": "200+",
    "news": [
-    {
-     "title": "Lionel Messi mengaku akan merindukan timnas Argentina, tetapi tetap 'yakin' pensiun pada waktu yang tepat",
-     "url": "https://www.goal.com/id/berita/lionel-messi-mengaku-akan-merindukan-timnas-argentina-tetapi-tetap-yakin-pensiun-pada-waktu-yang-tepat/blt76cb50373beb3352",
-     "source": "Goal.com"
-    },
     {
      "title": "FOTO: Aksi Ronaldo Pilih Bela Al Nassr Dibanding Main Bareng Messi",
      "url": "https://www.cnnindonesia.com/olahraga/20261221134534-144-1441369/foto-aksi-ronaldo-pilih-bela-al-nassr-dibanding-main-bareng-messi",
@@ -45,10 +155,15 @@
      "title": "Messi cetak hattrick dalam pertandingan perpisahan Carlos Tevez",
      "url": "https://jogja.antaranews.com/berita/876935/messi-cetak-hattrick-dalam-pertandingan-perpisahan-carlos-tevez",
      "source": "ANTARA News Yogyakarta"
+    },
+    {
+     "title": "Messi Rindukan Timnas Argentina, tapi...",
+     "url": "https://sport.detik.com/sepakbola/bola-dunia/d-8807789/messi-rindukan-timnas-argentina-tapi",
+     "source": "detikSport"
     }
    ],
    "fit": false,
-   "why": "Berita seputar aktivitas pribadi, karier, dan transfer pemain tidak mengandung sains ringan atau fakta unik edukatif."
+   "why": "Berfokus pada rumor transfer dan kehidupan pribadi atlet (gosip olahraga)."
   },
   {
    "q": "tiga perwira menengah mengaku hanya tahu proses penggeledahan rumah di sentul",
@@ -71,11 +186,11 @@
     }
    ],
    "fit": false,
-   "why": "Topik kriminalitas dan proses hukum kepolisian tidak sesuai dengan pedoman channel."
+   "why": "Topik terkait kasus hukum, kriminalitas, dan penyelidikan kepolisian."
   },
   {
    "q": "jalan tol",
-   "traffic": "200+",
+   "traffic": "500+",
    "news": [
     {
      "title": "Diskon Tarif 30 Persen Tol Jasa Marga Berlaku Hari Ini, Cek Syaratnya agar Tak Hangus",
@@ -95,132 +210,31 @@
    ],
    "fit": true,
    "format": "Gimana X dibangun?",
-   "angle": "Gimana cara sistem tol otomatis mendeteksi kendaraan tanpa bikin macet total?",
-   "hook": "Pernah mikir nggak, gimana tol bisa tahu mobil kita pas ngebut?"
-  },
-  {
-   "q": "korps garda revolusi iran",
-   "traffic": "100+",
-   "news": [
-    {
-     "title": "Iran Serang Sistem Pertahanan Rudal AS di Kuwait, Sirine Meraung",
-     "url": "https://news.detik.com/internasional/d-8808523/iran-serang-sistem-pertahanan-rudal-as-di-kuwait-sirine-meraung",
-     "source": "detikNews"
-    },
-    {
-     "title": "IRGC Klaim Serang Pangkalan Udara Kuwait, 4 Tewas dalam Serangan Drone di Irak",
-     "url": "https://carapandang.com/news/read/irgc-klaim-serang-pangkalan-udara-kuwait-4-tewas-dalam-serangan-drone-di-irak",
-     "source": "CaraPandang"
-    },
-    {
-     "title": "Kedubes AS di tiga negara Teluk keluarkan peringatan atas ancaman Iran dan Houthi",
-     "url": "https://www.aa.com.tr/id/politik/as-minta-warganya-di-timur-tengah-waspadai-ancaman-serangan-dan-gangguan-penerbangan/4162344",
-     "source": "Anadolu Ajansı"
-    }
-   ],
-   "fit": false,
-   "why": "Topik konflik militer dan serangan geopolitik termasuk isu sensitif/bencana."
+   "angle": "Gimana cara jalan tol bisa bikin kendaraan makin cepat sampai tujuan? Kita intip teknologi betonnya!",
+   "hook": "Pernah mikir nggak, gimana caranya bikin jalan tol yang mulus banget?"
   },
   {
    "q": "persebaya vs persik",
    "traffic": "100+",
    "news": [
     {
-     "title": "Hadapi Persik, Persebaya Bawa Misi Keluar Zona Degradasi",
-     "url": "https://www.detik.com/jatim/sepakbola/d-8808112/hadapi-persik-persebaya-bawa-misi-keluar-zona-degradasi",
+     "title": "Persebaya Vs Persik: Jam Berapa dan Tayang di Mana?",
+     "url": "https://www.detik.com/jatim/sepakbola/d-8809020/persebaya-vs-persik-jam-berapa-dan-tayang-di-mana",
      "source": "detikcom"
+    },
+    {
+     "title": "Tekad Persebaya Menangi Laga Kandang Terakhir di 2026",
+     "url": "https://tirto.id/tekad-persebaya-tutup-paruh-musim-dengan-kemenangan-ie4r",
+     "source": "Tirto.id"
     },
     {
      "title": "Persebaya vs Persik, Panpel Perketat Pemeriksaan Suporter di GBT",
      "url": "https://www.beritasatu.com/sport/3050350/persebaya-vs-persik-panpel-perketat-pemeriksaan-suporter-di-gbt",
      "source": "BeritaSatu.com"
-    },
-    {
-     "title": "Persik Kediri Siap Tampil Habis-habisan di Kandang Persebaya",
-     "url": "https://www.beritasatu.com/sport/3050302/persik-kediri-siap-tampil-habis-habisan-di-kandang-persebaya",
-     "source": "BeritaSatu.com"
     }
    ],
    "fit": false,
-   "why": "Hanya membahas jadwal dan situasi pertandingan sepak bola tanpa edukasi atau sains."
-  },
-  {
-   "q": "kevin de bruyne",
-   "traffic": "100+",
-   "news": [
-    {
-     "title": "Napoli memulai revolusi: 11 pemain pergi antara Januari dan Juni! Siapa saja, ke mana mereka pergi, dan siapa penggantinya?",
-     "url": "https://www.goal.com/id/berita/napoli-memulai-revolusi-11-pemain-pergi-antara-januari-dan-juni-siapa-saja-ke-mana-mereka-pergi-dan-siapa-penggantinya/blt493447a90f96939c",
-     "source": "Goal.com"
-    },
-    {
-     "title": "PSV Ajukan Tawaran 5 Juta Euro untuk Rekrut De Bruyne",
-     "url": "https://beritajejaring.co.id/psv-tawaran-de-bruyne-napoli",
-     "source": "BeritaJejaring.co.id"
-    },
-    {
-     "title": "Napoli Tak Sertakan Lucca Dan Rrahmani Di Pemusatan Latihan Terkait Transfer",
-     "url": "https://gadget.qoo10.co.id/olahraga/napoli-lucca-rrahmani-pemusatan-latihan-transfer/",
-     "source": "gadget.qoo10.co.id"
-    }
-   ],
-   "fit": false,
-   "why": "Berita transfer dan rumor pemain sepak bola tidak cocok dengan format edukasi sains."
-  },
-  {
-   "q": "claude opus 5.6",
-   "traffic": "100+",
-   "news": [
-    {
-     "title": "Introducing Claude Opus 5.6 and Claude Sonnet 5.6",
-     "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
-     "source": "Anthropic"
-    },
-    {
-     "title": "Anthropic Sets New AI Policies for Claude to Prevent Agent Misconduct",
-     "url": "https://en.tempo.co/read/2126138/anthropic-sets-new-ai-policies-for-claude-to-prevent-agent-misconduct",
-     "source": "Tempo.co English"
-    },
-    {
-     "title": "Anthropic to block Claude from being used to pretrain new AI models",
-     "url": "https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html",
-     "source": "CNBC"
-    }
-   ],
-   "fit": true,
-   "format": "Kenapa…? (penjelasan)",
-   "angle": "Gimana cara AI mikir dan ngerti bahasa manusia kayak kita ngobrol sehari-hari?",
-   "hook": "Emang AI kayak Claude itu ngerti omongan kita pakai cara apa sih?"
-  },
-  {
-   "q": "irjen. pol.",
-   "traffic": "2000+",
-   "news": [
-    {
-     "title": "Polri: Irjen Dedy Murti Diduga Hadirkan Tim MC dan Cellebrite Tak Sesuai Aturan",
-     "url": "https://news.detik.com/berita/d-8808694/polri-irjen-dedy-murti-diduga-hadirkan-tim-mc-dan-cellebrite-tak-sesuai-aturan",
-     "source": "detikNews"
-    },
-    {
-     "title": "Breaking! Irjen Dedy Murti Jalani Sidang Etik Polri Kasus Makar Eks Kapolri Listyo Cs",
-     "url": "https://www.kompas.tv/nasional/709099/breaking-irjen-dedy-murti-jalani-sidang-etik-polri-kasus-makar-eks-kapolri-listyo-cs",
-     "source": "Kompas.tv"
-    },
-    {
-     "title": "Polri Gelar Sidang Etik Irjen Dedy Murti Terkait Dugaan Makar Hari Ini",
-     "url": "https://kabar24.bisnis.com/read/20261222/16/2031474/polri-gelar-sidang-etik-irjen-dedy-murti-terkait-dugaan-makar-hari-ini",
-     "source": "Kabar24"
-    }
-   ],
-   "fit": false,
-   "why": "Topik sidang etik dan kasus hukum pejabat kepolisian tidak sesuai."
-  },
-  {
-   "q": "promo alfamart",
-   "traffic": "1000+",
-   "news": [],
-   "fit": false,
-   "why": "Topik promosi belanja/retail harian tidak memiliki sudut pandang sains atau edukasi yang kuat."
+   "why": "Hanya membahas informasi jadwal pertandingan sepak bola (jam berapa dan tayang di mana)."
   }
  ]
 }
