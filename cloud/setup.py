@@ -76,7 +76,7 @@ def probe(method, path, body=None, ctype='application/json'):   # (status, short
     r = urllib.request.Request(API + path, method=method, data=body, headers={'Authorization': 'Bearer ' + TOKEN, 'Content-Type': ctype, 'User-Agent': 'gp-setup'})
     try:
         with urllib.request.urlopen(r, timeout=60) as x: return x.status, 'ok'
-    except urllib.error.HTTPError as e: return e.code, e.read()[:300].decode(errors='replace')
+    except urllib.error.HTTPError as e: return e.code, e.read()[:900].decode(errors='replace')
 
 
 def plain():   # the same upload without the bucket: tells a Workers permission from a binding permission
@@ -86,6 +86,8 @@ def plain():   # the same upload without the bucket: tells a Workers permission 
 
 if probe('GET', f'{w}/scripts')[0] != 200 or os.environ.get('GP_DIAG'):
     print('cek izin: baca Workers', probe('GET', f'{w}/scripts'), '| subdomain', probe('GET', f'{w}/subdomain'))
+    print('cek izin: daftar izin akun', probe('GET', f'/accounts/{acc}/tokens/permission_groups')[0], '| akun', probe('GET', f'/accounts/{acc}')[0], '| pengaturan Workers', probe('GET', f'{w}/account-settings'))
+    print('cek izin: token', probe('GET', '/user/tokens/verify')[0], '| token akun', probe('GET', f'/accounts/{acc}/tokens/verify')[0], '| hapus Worker yang tidak ada', probe('DELETE', f'{w}/scripts/gp-tidak-ada'))
     print('cek izin: tulis Worker tanpa bucket', probe('PUT', f'{w}/scripts/gp-api', plain(), 'multipart/form-data; boundary=' + sep))
 call('PUT', f'{w}/scripts/gp-api', form, ctype='multipart/form-data; boundary=' + sep)
 sub = (call('GET', w + '/subdomain', ok404=True) or {}).get('subdomain')
