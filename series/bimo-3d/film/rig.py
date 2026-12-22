@@ -34,6 +34,7 @@ use('rain'); RNM=mat('rainm',(.5,.65,1),.4,emit=.55,ecol=(.45,.6,1)); _rr=np.ran
 def rain(t,x0,y0=0,side=(0,1,0),amt=1):
     n=int(420*amt); q=_rr; X=x0-3+((q[:,0]*8-x0)%8); X=np.floor((x0-3)/8)*8+q[:,0]*8; X=np.where(X<x0-3,X+8,X); Y=y0-3+q[:,1]*6; Z=(q[:,2]*4.4-t*(7.5+1.5*q[:,3]))%4.4; L=.13+.10*q[:,3]; s=np.array(side)*.0022; V=np.zeros((420,4,3))
     for j,(a,b) in enumerate(((-1,0),(1,0),(1,1),(-1,1))): V[:,j,0]=X+a*s[0]-b*L*.12; V[:,j,1]=Y+a*s[1]; V[:,j,2]=Z+b*L
+    c=np.array(CAM.location); V[np.hypot(X-c[0],Y-c[1])<1.05]=-90   # no drop right in front of the lens
     V[n:]=-90; RAIN.data.vertices.foreach_set('co',V.ravel()); RAIN.data.update()
 SETS.append('rain')
 # ---------- stairs: the wheel rolls on the real step profile ----------
