@@ -2,7 +2,7 @@
 """Sets up the Cloudflare side of Proyek GP: R2 lifecycle + CORS on the bucket, the D1 database and its tables.
 Safe to run again: it creates only what is missing and never drops anything. Stdlib only; run by cloud-setup.yml.
 Env: CLOUDFLARE_API_TOKEN. The repo is public, so account and database ids are masked in the log."""
-import json, os, sys, urllib.error, urllib.request
+import json, os, re, sys, urllib.error, urllib.request
 
 API, BUCKET, DB = 'https://api.cloudflare.com/client/v4', 'gp-video', 'gp-db'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +30,11 @@ def load(name):
 
 
 if not TOKEN: sys.exit('GAGAL: secret CLOUDFLARE_API_TOKEN kosong')
+if not re.fullmatch(r'[A-Za-z0-9_-]{38,}', TOKEN) or re.fullmatch(r'[0-9a-f]+', TOKEN):   # says what is wrong, never the value
+    print('bentuk secret:', 'panjang', len(TOKEN), '| ada spasi/baris baru:', bool(re.search(r'\s', TOKEN)), '| ada kata curl:', 'curl' in TOKEN,
+          '| ada kata Bearer:', 'bearer' in TOKEN.lower(), '| ada tanda kutip:', bool(re.search('["\']', TOKEN)),
+          '| cuma hex:', bool(re.fullmatch(r'[0-9a-f]+', TOKEN)), '| ada karakter aneh:', bool(re.search(r'[^\x20-\x7e\s]', TOKEN)))
+    sys.exit('GAGAL: isi CLOUDFLARE_API_TOKEN bukan bentuk API token Cloudflare')
 accounts = call('GET', '/accounts') or []
 for a in accounts: mask(a['id'])
 print(f'token: jalan, {len(accounts)} akun')
