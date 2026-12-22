@@ -1,244 +1,240 @@
 {
- "at": "2026-12-21T22:17:21+00:00",
+ "at": "2026-12-22T01:45:56+00:00",
  "geo": "ID",
  "items": [
   {
-   "q": "iñaki williams",
-   "traffic": "100+",
+   "q": "manchester city f.c.",
+   "traffic": "500+",
    "news": [
     {
-     "title": "El VAR le cuesta la roja a Williams: expulsado diez años después",
-     "url": "https://www.elcorreo.com/athletic/var-cuesta-roja-williams-expulsado-diez-anos-20261221220138-nt.html",
-     "source": "El Correo"
+     "title": "Manchester City appeal against guilty verdict on breaching Premier League financial rules concludes",
+     "url": "https://www.bbc.com/sport/football/articles/cwlyyn435g1xo",
+     "source": "BBC"
     },
     {
-     "title": "¿Te ha parecido justa la expulsión de Iñaki Williams?",
-     "url": "https://www.deia.eus/athletic/2026/12/21/parecido-justa-expulsion-inaki-williams-11881493.html",
-     "source": "Deia"
-    },
-    {
-     "title": "El VAR expulsa a Iñaki Williams por un pisotón como el de Cancelo a Diomande que no fue ni amarilla",
-     "url": "https://okdiario.com/diariomadridista/fc-barcelona/var-expulsa-inaki-williams-pisoton-como-cancelo-diomande-que-no-fue-ni-amarilla-21448000",
-     "source": "OkDiario"
-    }
-   ],
-   "fit": false,
-   "why": "Topik berupa berita sepak bola spesifik tentang kartu merah pemain tanpa sudut edukasi sains/umum."
-  },
-  {
-   "q": "porto fc",
-   "traffic": "100+",
-   "news": [
-    {
-     "title": "Prediksi Skor Famalicão vs Porto: Statistik dan Head-to-head di Primeira Liga",
-     "url": "https://jambi.tribunnews.com/superball/1213738/prediksi-skor-famalic-o-vs-porto-statistik-dan-head-to-head-di-primeira-liga",
-     "source": "Tribunjambi.com"
-    },
-    {
-     "title": "Farioli Pastikan Santiago Giménez Absen Lawan Famalicão",
-     "url": "https://bsinews.id/farioli-gimenez-absen-famalicao",
-     "source": "bsinews.id"
-    },
-    {
-     "title": "Porto Siapkan Perombakan Susunan Pemain Hadapi Famalicao",
-     "url": "https://centralbatam.co.id/porto-rotasi-pemain-famalicao",
-     "source": "CentralBatam"
-    }
-   ],
-   "fit": false,
-   "why": "Topik prediksi skor dan berita pertandingan sepak bola harian, tidak cocok untuk edukasi."
-  },
-  {
-   "q": "paris saint-germain f.c.",
-   "traffic": "200+",
-   "news": [
-    {
-     "title": "Libur sekolah: kamp pelatihan sepak bola PSG Academy di Île-de-France",
-     "url": "https://www.sortiraparis.com/id/hobi/psg/articles/243803-liburan-sekolah-kamp-pelatihan-sepak-bola-psg-academy-di-ile-de-france",
-     "source": "Sortir à Paris"
-    },
-    {
-     "title": "PSG Andalkan Akademi Lokal untuk Perkuat Tim Utama",
-     "url": "https://peradaban.id/psg-akademi-lokal-pemain-muda",
-     "source": "Peradaban.id"
-    },
-    {
-     "title": "PSG Berencana Membajaknya, Dortmund Siaga Darurat demi Mengamankan Bintangnya",
-     "url": "https://www.goal.com/id/berita/psg-berencana-membajaknya-dortmund-siaga-darurat-demi-mengamankan-bintangnya/bltfaffe8e840bbed96",
-     "source": "Goal.com"
-    }
-   ],
-   "fit": true,
-   "format": "Kenapa…? (penjelasan)",
-   "angle": "Gimana akademi sepak bola bisa melahirkan pemain bintang dunia dari nol?",
-   "hook": "Pernah mikir gimana cara klub besar nyetak pemain bintang?"
-  },
-  {
-   "q": "layanan google down",
-   "traffic": "2000+",
-   "news": [
-    {
-     "title": "Layanan Google Down Senin Sore, Gmail, Gemini, Search, dan Drive Tidak Bisa Diakses",
-     "url": "https://tekno.kompas.com/read/2026/12/21/16543697/layanan-google-down-senin-sore-gmail-gemini-search-dan-drive-tidak-bisa-diakses",
-     "source": "Kompas.com"
-    },
-    {
-     "title": "Google, Gmail, dan Gemini Down Senin Sore, Pengguna Komplain di Medsos",
-     "url": "https://www.cnbcindonesia.com/tech/20261221173829-37-796127/google-gmail-dan-gemini-down-senin-sore-pengguna-komplain-di-medsos",
-     "source": "CNBC Indonesia"
-    },
-    {
-     "title": "Analisis Gangguan Akses Google di Indonesia (21 Desember 2026) Halaman 1",
-     "url": "https://www.kompasiana.com/jeffryrahatama8887/6b2902af34777c4ee15ebdaf/analisis-gangguan-akses-google-di-indonesia-21-desember-2026",
-     "source": "Kompasiana.com"
-    }
-   ],
-   "fit": true,
-   "format": "Kenapa…? (penjelasan)",
-   "angle": "Penjelasan sains dan sistem di balik server Google yang bisa down serentak.",
-   "hook": "Panik pas Gmail tiba-tiba down? Kenapa server bisa tumbang?"
-  },
-  {
-   "q": "liga inggris",
-   "traffic": "5000+",
-   "news": [
-    {
-     "title": "Manchester United Makin Terpuruk usai Dikalahkan Arsenal 2-3",
-     "url": "https://tribratanews.polri.go.id/article/manchester-united-makin-terpuruk-usai-dikalahkan-arsenal-2-3",
-     "source": "Tribratanews"
-    },
-    {
-     "title": "Meski Terbenam di Dasar Klasemen, 5 Alasan Manajemen Manchester United Optimistis Terhindar dari Degradasi",
-     "url": "https://www.goal.com/id/berita/meski-terbenam-di-dasar-klasemen-5-alasan-manajemen-manchester-united-optimistis-terhindar-dari-degradasi/blt659df6caf51845a2",
+     "title": "Man City appeal hearing over 114 Premier League rule breaches ends as January verdict looms amid points deduction threat",
+     "url": "https://www.goal.com/en-ca/news/man-city-appeal-hearing-114-premier-league-rule-breaches-ends-january-verdict-looms-points-deduction-threat/blt5c33197a3fd7d9e2",
      "source": "Goal.com"
     },
     {
-     "title": "MU di dasar klasemen, Bruno: Suporter frustrasi",
-     "url": "https://www.antaranews.com/berita/5930546/mu-di-dasar-klasemen-bruno-suporter-frustrasi",
-     "source": "ANTARA News"
+     "title": "City appeal hearing ends, decision due next month",
+     "url": "https://www.beinsports.com/en-au/football/premier-league/articles/city-appeal-hearing-ends-decision-due-next-month-2026-12-21",
+     "source": "beIN SPORTS"
     }
    ],
    "fit": false,
-   "why": "Berita kekalahan klub sepak bola dan klasemen, tidak ada unsur edukasi atau sains."
+   "why": "Topik berita hukum dan finansial klub sepak bola, kurang cocok untuk sains ringan atau edukasi umum."
   },
   {
-   "q": "joão gomes",
+   "q": "magic vs kings",
+   "traffic": "100+",
+   "news": [
+    {
+     "title": "Kings vs Magic LIVE, Score Updates, Stats and NBA Play-by-Play (53-73)",
+     "url": "https://www.vavel.com/en-us/nba/2026/12/21/1284777-kings-vs-magic-live-score-updates-stats-and-nba-play-by-play.html",
+     "source": "VAVEL.com"
+    },
+    {
+     "title": "Orlando Magic vs. Sacramento Kings: Game Preview",
+     "url": "https://orlandomagic.com/news/orlando-magic-sacramento-kings-game-preview-injury-report-20261221",
+     "source": "NBA.com"
+    },
+    {
+     "title": "Kings’ Darius Acuff Jr. aims to continue scoring binge in matchup vs. Magic",
+     "url": "https://www.joxfm.com/2026/12/21/kings-darius-acuff-jr-aims-to-continue-scoring-binge-in-matchup-vs-magic/",
+     "source": "WJOX-FM"
+    }
+   ],
+   "fit": false,
+   "why": "Hanya membahas jadwal dan skor pertandingan NBA tanpa ada unsur fakta sains atau 'kenapa/gimana'."
+  },
+  {
+   "q": "spurs vs bucks",
    "traffic": "200+",
    "news": [
     {
-     "title": "McIlroy nearly hits 140m hole-in-one with putter",
-     "url": "https://www.smh.com.au/sport/golf/mcilroy-nearly-hits-140m-hole-in-one-with-putter-20261218-p61ngv.html",
-     "source": "SMH.com.au"
+     "title": "Bucks vs Spurs LIVE, Score Updates, Stats and NBA Play-by-Play (19-31)",
+     "url": "https://www.vavel.com/en-us/nba/2026/12/21/1284785-bucks-vs-spurs-live-score-updates-stats-and-play-by-play-in-nba-regular-season.html",
+     "source": "VAVEL.com"
     },
     {
-     "title": "Couple in hospital after home destroyed by fire",
-     "url": "https://www.smh.com.au/national/couple-in-hospital-after-home-destroyed-by-fire-20261221-p61o34.html",
-     "source": "SMH.com.au"
+     "title": "Luke Kornet News: Starting sans Wembanyama Monday",
+     "url": "https://www.rotowire.com/basketball/headlines/luke-kornet-news-starting-sans-wembanyama-monday-544906",
+     "source": "RotoWire"
     },
     {
-     "title": "Eight hours a day for five years: The most unique, painstaking Christmas display you’ll see this summer",
-     "url": "https://www.theage.com.au/politics/victoria/eight-hours-a-day-for-five-years-the-most-unique-painstaking-christmas-display-you-ll-see-this-summer-20261220-p61nsk.html",
-     "source": "The Age"
+     "title": "Goodwill: Tyler Kolek to start Monday vs. Cavs",
+     "url": "https://www.nbcsports.com/fantasy/basketball/player-news/2026-12-21/goodwill-tyler-kolek-to-start-monday-vs-cavs",
+     "source": "NBC Sports"
     }
    ],
    "fit": false,
-   "why": "Berita olahraga dan kecelakaan campur aduk, tidak relevan dengan edukasi."
+   "why": "Hanya membahas jadwal dan skor pertandingan NBA tanpa ada sudut pandang edukasi."
   },
   {
-   "q": "jadwal salat",
-   "traffic": "1000+",
+   "q": "timberwolves vs suns",
+   "traffic": "200+",
    "news": [
     {
-     "title": "Jadwal Salat Denpasar dan Sekitarnya Selasa 22 Desember 2026",
-     "url": "https://www.detik.com/bali/berita/d-8807537/jadwal-salat-denpasar-dan-sekitarnya-selasa-22-desember-2026",
-     "source": "detikcom"
+     "title": "Game Preview: Can Devin Booker keep the Suns rolling in Minnesota?",
+     "url": "https://sports.yahoo.com/nba/articles/game-preview-devin-booker-keep-190000850.html",
+     "source": "Yahoo Sports"
     },
     {
-     "title": "JADWAL SALAT UNTUK DENPASAR DAN SEKITARNYA SELASA (22/12/2026)",
-     "url": "https://radarbali.jawapos.com/bali/2612220001/jadwal-salat-untuk-denpasar-dan-sekitarnya-selasa-22122026",
-     "source": "Radar Bali"
+     "title": "Suns at Timberwolves Player Props: Monday NBA Picks",
+     "url": "https://www.predictem.com/nba/suns-at-timberwolves-player-props-monday-nba-picks/",
+     "source": "Predictem"
     },
     {
-     "title": "Jadwal Sholat di Indonesia Hari Ini (Jumat, 18 Desember 2026)",
-     "url": "https://dataindonesia.id/varia/detail/jadwal-sholat-di-indonesia-hari-ini-jumat-18-desember-2026",
-     "source": "Data Indonesia.id"
+     "title": "Dillon Brooks (knee) remains out vs. Minnesota",
+     "url": "https://www.nbcsports.com/fantasy/basketball/player-news/2026-12-21/dillon-brooks-knee-remains-out-vs-minnesota",
+     "source": "NBC Sports"
     }
    ],
    "fit": true,
    "format": "Kenapa…? (penjelasan)",
-   "angle": "Kenapa jadwal salat atau waktu sholat tiap kota bisa beda-beda tiap hari?",
-   "hook": "Kenapa ya beda kota beda juga jadwal sholatnya?"
+   "angle": "",
+   "hook": ""
   },
   {
-   "q": "jadwal sholat bandung",
+   "q": "mahkamah agung republik indonesia",
    "traffic": "100+",
    "news": [
     {
-     "title": "Jadwal Sholat di Bandung Hari Ini, Selasa 22 Desember 2026",
-     "url": "https://www.detik.com/jabar/jabar-gaskeun/d-8807032/jadwal-sholat-di-bandung-hari-ini-selasa-22-desember-2026",
-     "source": "detikcom"
+     "title": "Mahkamah Agung Republik Indonesia",
+     "url": "https://www.mahkamahagung.go.id/id/pengumuman/7789/penyesuaian-jadwal-seleksi-pengadaan-pegawai-negeri-sipil-pns-di-lingkungan-mahkamah-agung-ri-tahun-anggaran-2026",
+     "source": "Mahkamah Agung"
     },
     {
-     "title": "Jadwal Adzan Bandung 15 dan 17 Desember 2026 Mengacu Data Kemenag",
-     "url": "https://www.inforiau.co/jadwal-adzan-bandung-15-dan-17-desember-2026-mengacu-data-kemenag-36801",
-     "source": "Inforiau"
+     "title": "Mahkamah Agung Republik Indonesia",
+     "url": "https://www.mahkamahagung.go.id/id/berita/7786/ma-perkuat-organisasi-melalui-pengisian-23-jabatan-pimpinan-tinggi-pratama",
+     "source": "Mahkamah Agung"
     },
     {
-     "title": "Jadwal Sholat Hari Ini di Bandung dan Sekitarnya (Jumat, 18 Desember 2026)",
-     "url": "https://dataindonesia.id/varia/detail/jadwal-sholat-hari-ini-di-bandung-dan-sekitarnya-jumat-18-desember-2026",
-     "source": "Data Indonesia.id"
+     "title": "20 Formasi CPNS Dibuka MA Khusus S-1 Teknik Sipil, Cek Cara Daftar di Sini",
+     "url": "https://gorontalo.tribunnews.com/nasional/93953/20-formasi-cpns-dibuka-ma-khusus-s-1-teknik-sipil-cek-cara-daftar-di-sini",
+     "source": "Tribun Gorontalo"
+    }
+   ],
+   "fit": false,
+   "why": "Berkaitan dengan institusi hukum dan pemerintahan, masuk kategori politik/pejabat."
+  },
+  {
+   "q": "ailee",
+   "traffic": "200+",
+   "news": [
+    {
+     "title": "(★BREAKING) Ailee And \"Single's Inferno\" Star Choi Si Hun Announce Divorce 2 Years After Marriage",
+     "url": "https://www.koreaboo.com/news/ailee-singles-inferno-star-choi-si-hun-divorce/",
+     "source": "Koreaboo"
+    },
+    {
+     "title": "Choi Si-hoon, who divorced singer Ailee, just three months ago... \"I will become a husband you can be proud of\"",
+     "url": "https://www.mt.co.kr/en/entertainment/2026/12/22/2026122208512276243",
+     "source": "머니투데이"
+    },
+    {
+     "title": "Ailee and Choi Si Hun Delete Couple Videos After Divorce",
+     "url": "https://www.limapagi.id/en/ailee-choi-si-hun-delete-videos",
+     "source": "Limapagi"
+    }
+   ],
+   "fit": false,
+   "why": "Merupakan gosip atau kabar pribadi/skandal artis (perceraian)."
+  },
+  {
+   "q": "lewis hamilton",
+   "traffic": "100+",
+   "news": [
+    {
+     "title": "Guenther Steiner claims Fred Vasseur ‘regrets’ signing Lewis Hamilton for Ferrari",
+     "url": "https://www.crash.net/f1/news/1112451/1/guenther-steiner-claims-fred-vasseur-regrets-signing-lewis-hamilton-ferrari",
+     "source": "Crash.net"
+    },
+    {
+     "title": "Ralf Schumacher: Michael had a number-one clause, Hamilton doesn't",
+     "url": "https://blog.f1livepulse.com/ralf-schumacher-michael-number-one-clause-hamilton-ferrari",
+     "source": "Formula Live Pulse"
+    },
+    {
+     "title": "Former F1 Team Principal claims Fred Vasseur ‘regrets’ signing Lewis Hamilton",
+     "url": "https://www.motorsportweek.com/2026/12/20/former-f1-team-principal-claims-fred-vasseur-regrets-signing-lewis-hamilton/",
+     "source": "Motorsport Week"
     }
    ],
    "fit": true,
    "format": "Kenapa…? (penjelasan)",
-   "angle": "Bagaimana posisi matahari menentukan perubahan jadwal adzan setiap harinya?",
-   "hook": "Kok jam sholat bisa berubah terus tiap hari? Ini alasannya!"
+   "angle": "",
+   "hook": ""
   },
   {
-   "q": "nicolas jackson",
-   "traffic": "100+",
-   "news": [
-    {
-     "title": "Chelsea’s £65m summer transfer proving Palmer right ahead of reunion",
-     "url": "https://www.standard.co.uk/sport/football/chelsea-fc-palmer-jackson-transfer-b1309810.html",
-     "source": "London Evening Standard"
-    },
-    {
-     "title": "Revitalised Nicolas Jackson ready for Stamford Bridge return with Aston Villa",
-     "url": "https://www.theguardian.com/football/2026/dec/21/premier-league-aston-villa-nicolas-jackson-unai-emery-chelsea",
-     "source": "The Guardian"
-    },
-    {
-     "title": "Ex-Villa scout drops verdict on Aston Villa player likened to Ollie Watkins",
-     "url": "https://www.footballinsider247.com/aston-villa/ex-villa-scout-drops-verdict-on-aston-villa-player-likened-to-ollie-watkins",
-     "source": "Football Insider"
-    }
-   ],
-   "fit": false,
-   "why": "Berita transfer pemain sepak bola, tidak cocok untuk konten edukasi."
-  },
-  {
-   "q": "aston villa vs chelsea",
+   "q": "heat vs bulls",
    "traffic": "200+",
    "news": [
     {
-     "title": "Alysson goals see 10-man Aston Villa beat Chelsea in Premier League to go seventh: Live updates and reaction",
-     "url": "https://www.nytimes.com/athletic/live-blogs/chelsea-vs-aston-villa-live-updates-premier-league-score-result/2zFQzkRgrsli/",
-     "source": "The New York Times"
+     "title": "In Miami, Bulls get double dose of Giannis Antetokounmpo, Bam Adebayo",
+     "url": "https://www.thesportsleader.com/2026/12/21/in-miami-bulls-get-double-dose-of-giannis-antetokounmpo-bam-adebayo/",
+     "source": "KNBR"
     },
     {
-     "title": "BREAKING Gary Neville slams ‘VAR missed it’ after red card controversy in Chelsea vs Aston Villa",
-     "url": "https://www.dailystar.co.uk/sport/football/breaking-neville-chelsea-villa-alysson-38001542",
-     "source": "Daily Star"
+     "title": "NBA Moneyline Parlay: +325 Prediction for Monday, December 21",
+     "url": "https://www.actionnetwork.com/nba/nba-moneyline-parlay-325-prediction-for-monday-december-21",
+     "source": "Action Network"
     },
     {
-     "title": "Aston Villa handed red card reprieve after losing star that left Unai Emery raging",
-     "url": "https://talksport.com/football/4781903/aston-villa-red-card-chelsea-var-emery/",
-     "source": "talkSPORT"
+     "title": "Miami takes home win streak into matchup with Chicago",
+     "url": "https://abcnews.com/Sports/wireStory/miami-takes-home-win-streak-matchup-chicago-139084784",
+     "source": "ABC News - Breaking News, Latest News and Videos"
     }
    ],
    "fit": false,
-   "why": "Berita hasil pertandingan Liga Inggris dan kontroversi VAR, bukan topik edukasi."
+   "why": "Hanya membahas skor dan jadwal pertandingan bola basket."
+  },
+  {
+   "q": "donald trump",
+   "traffic": "100+",
+   "news": [
+    {
+     "title": "Most child savings accounts go unclaimed as Trump tries to boost sign-ups",
+     "url": "https://www.washingtonpost.com/politics/2026/12/21/most-parents-have-not-claimed-trump-accounts-their-children/",
+     "source": "The Washington Post"
+    },
+    {
+     "title": "Licensable picture: Roundtable On Trump Accounts At Mar-a-Lago Club",
+     "url": "https://www.reutersconnect.com/item/roundtable-on-trump-accounts-at-mar-a-lago-club/dGFnOnJldXRlcnMuY29tLDIwMjY6bmV3c21sX01UMUNWTUQ1NjI1OTg5Mw",
+     "source": "Reuters Connect"
+    },
+    {
+     "title": "LIVE: Trump to make an announcement on ‘Trump accounts’",
+     "url": "https://www.modernghana.com/videonews/nbc/1/775964",
+     "source": "Modern Ghana"
+    }
+   ],
+   "fit": false,
+   "why": "Berkaitan langsung dengan figur politik dan kebijakan finansial pemerintahan."
+  },
+  {
+   "q": "cavaliers vs knicks",
+   "traffic": "100+",
+   "news": [
+    {
+     "title": "Game Preview: Knicks at Cavaliers, December 21, 2026",
+     "url": "https://www.postingandtoasting.com/knicks-game-previews/92595/game-preview-knicks-at-cavaliers-december-21-2026",
+     "source": "Posting and Toasting"
+    },
+    {
+     "title": "Polymarket Promo Code: Deposit $10, Get a $25 Bonus on New York Knicks at Cleveland Cavaliers",
+     "url": "https://www.oddschecker.com/us/insight/nba/cng205-20261221-polymarket-promo-code-deposit-$10-get-a-$25-bonus-on-new-york-knicks-at-cleveland-cavaliers",
+     "source": "Oddschecker"
+    },
+    {
+     "title": "Live NBA Basketball on Sky Sports Main Event HD: full details and when it's on",
+     "url": "https://www.tvguide.co.uk/schedule/0a2d8579-5a9a-5d46-940c-84e9e02f069d/live-nba-basketball",
+     "source": "TVGuide.co.uk"
+    }
+   ],
+   "fit": false,
+   "why": "Hanya berisi jadwal pertandingan dan promosi judi/taruhan (polymarket)."
   }
  ]
 }
