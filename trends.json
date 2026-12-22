@@ -1,240 +1,228 @@
 {
- "at": "2026-12-22T01:45:56+00:00",
+ "at": "2026-12-22T04:27:16+00:00",
  "geo": "ID",
  "items": [
   {
-   "q": "manchester city f.c.",
-   "traffic": "500+",
+   "q": "rupiah indonesia",
+   "traffic": "1000+",
    "news": [
     {
-     "title": "Manchester City appeal against guilty verdict on breaching Premier League financial rules concludes",
-     "url": "https://www.bbc.com/sport/football/articles/cwlyyn435g1xo",
-     "source": "BBC"
+     "title": "Rupiah melemah seiring eskalasi di Timur Tengah meningkat",
+     "url": "https://ambon.antaranews.com/berita/360038/rupiah-melemah-seiring-eskalasi-di-timur-tengah-meningkat",
+     "source": "ANTARA News"
     },
     {
-     "title": "Man City appeal hearing over 114 Premier League rule breaches ends as January verdict looms amid points deduction threat",
-     "url": "https://www.goal.com/en-ca/news/man-city-appeal-hearing-114-premier-league-rule-breaches-ends-january-verdict-looms-points-deduction-threat/blt5c33197a3fd7d9e2",
-     "source": "Goal.com"
+     "title": "Dolar AS Menguat ke Level Rp 18.422",
+     "url": "https://finance.detik.com/bursa-dan-valas/d-8808526/dolar-as-menguat-ke-level-rp-18-422",
+     "source": "detikFinance"
     },
     {
-     "title": "City appeal hearing ends, decision due next month",
-     "url": "https://www.beinsports.com/en-au/football/premier-league/articles/city-appeal-hearing-ends-decision-due-next-month-2026-12-21",
-     "source": "beIN SPORTS"
+     "title": "Rupiah Menguat Tipis, Konflik Geopolitik dan Kebijakan The Fed Masih Membayangi",
+     "url": "https://investasi.kontan.co.id/news/rupiah-menguat-tipis-konflik-geopolitik-dan-kebijakan-the-fed-masih-membayangi",
+     "source": "kontan.co.id"
     }
    ],
-   "fit": false,
-   "why": "Topik berita hukum dan finansial klub sepak bola, kurang cocok untuk sains ringan atau edukasi umum."
+   "fit": true,
+   "format": "Kenapa…? (penjelasan)",
+   "angle": "Raka jelasin alasan ekonomi kenapa nilai tukar rupiah bisa naik turun dan bahayanya kalau negara asal cetak uang.",
+   "hook": "Kenapa rupiah bisa melemah dan kenapa negara gak cetak uang aja yang banyak?"
   },
   {
-   "q": "magic vs kings",
+   "q": "pelicans vs grizzlies",
    "traffic": "100+",
    "news": [
     {
-     "title": "Kings vs Magic LIVE, Score Updates, Stats and NBA Play-by-Play (53-73)",
-     "url": "https://www.vavel.com/en-us/nba/2026/12/21/1284777-kings-vs-magic-live-score-updates-stats-and-nba-play-by-play.html",
-     "source": "VAVEL.com"
+     "title": "Pelicans 1Q Block Party #pelicans #grizzlies #nba #shorts",
+     "url": "https://bvmsports.com/2026/12/21/pelicans-1q-block-party-pelicans-grizzlies-nba-shorts/",
+     "source": "BVM Sports"
     },
     {
-     "title": "Orlando Magic vs. Sacramento Kings: Game Preview",
-     "url": "https://orlandomagic.com/news/orlando-magic-sacramento-kings-game-preview-injury-report-20261221",
-     "source": "NBA.com"
+     "title": "Coward's 18 points and Memphis' defensive play lift the Grizzlies to a 102-90 win over the Pelicans",
+     "url": "https://www.nhregister.com/sports/article/coward-s-18-points-and-memphis-defensive-play-22592834.php",
+     "source": "New Haven Register"
     },
     {
-     "title": "Kings’ Darius Acuff Jr. aims to continue scoring binge in matchup vs. Magic",
-     "url": "https://www.joxfm.com/2026/12/21/kings-darius-acuff-jr-aims-to-continue-scoring-binge-in-matchup-vs-magic/",
-     "source": "WJOX-FM"
+     "title": "Grizzlies eye Boozer/Edey pairing on second of back-to-back vs. Pelicans: Preview, Starters, Injuries, How to Watch",
+     "url": "https://sports.yahoo.com/nba/articles/grizzlies-eye-boozer-edey-pairing-234411126.html",
+     "source": "Yahoo Sports"
     }
    ],
    "fit": false,
-   "why": "Hanya membahas jadwal dan skor pertandingan NBA tanpa ada unsur fakta sains atau 'kenapa/gimana'."
+   "why": "Hanya skor dan highlight pertandingan basket tanpa sisi sains atau edukasi."
   },
   {
-   "q": "spurs vs bucks",
+   "q": "clippers vs nuggets",
    "traffic": "200+",
    "news": [
     {
-     "title": "Bucks vs Spurs LIVE, Score Updates, Stats and NBA Play-by-Play (19-31)",
-     "url": "https://www.vavel.com/en-us/nba/2026/12/21/1284785-bucks-vs-spurs-live-score-updates-stats-and-play-by-play-in-nba-regular-season.html",
-     "source": "VAVEL.com"
-    },
-    {
-     "title": "Luke Kornet News: Starting sans Wembanyama Monday",
-     "url": "https://www.rotowire.com/basketball/headlines/luke-kornet-news-starting-sans-wembanyama-monday-544906",
-     "source": "RotoWire"
-    },
-    {
-     "title": "Goodwill: Tyler Kolek to start Monday vs. Cavs",
-     "url": "https://www.nbcsports.com/fantasy/basketball/player-news/2026-12-21/goodwill-tyler-kolek-to-start-monday-vs-cavs",
-     "source": "NBC Sports"
-    }
-   ],
-   "fit": false,
-   "why": "Hanya membahas jadwal dan skor pertandingan NBA tanpa ada sudut pandang edukasi."
-  },
-  {
-   "q": "timberwolves vs suns",
-   "traffic": "200+",
-   "news": [
-    {
-     "title": "Game Preview: Can Devin Booker keep the Suns rolling in Minnesota?",
-     "url": "https://sports.yahoo.com/nba/articles/game-preview-devin-booker-keep-190000850.html",
+     "title": "Nuggets' urgency to trade Aaron Gordon shows they're far from done dealing",
+     "url": "https://sports.yahoo.com/nba/articles/nuggets-urgency-trade-aaron-gordon-000003324.html",
      "source": "Yahoo Sports"
     },
     {
-     "title": "Suns at Timberwolves Player Props: Monday NBA Picks",
-     "url": "https://www.predictem.com/nba/suns-at-timberwolves-player-props-monday-nba-picks/",
-     "source": "Predictem"
+     "title": "Interim Clippers GM Admits LA Might Not Be Done Trading",
+     "url": "https://roundtable.io/sports/nba/clippers/news/interim-clippers-gm-admits-la-might-not-be-done-trading",
+     "source": "roundtable.io"
     },
     {
-     "title": "Dillon Brooks (knee) remains out vs. Minnesota",
-     "url": "https://www.nbcsports.com/fantasy/basketball/player-news/2026-12-21/dillon-brooks-knee-remains-out-vs-minnesota",
-     "source": "NBC Sports"
+     "title": "What I’m hearing on Nikola Jokić’s frustration, Aaron Gordon and potential Nuggets trades",
+     "url": "https://www.nytimes.com/athletic/7869046/2026/12/16/denver-nuggets-aaron-gordon-nikola-jokic-trade-intel/",
+     "source": "The New York Times"
+    }
+   ],
+   "fit": false,
+   "why": "Cuma rumor bursa transfer dan kabar pertandingan olahraga."
+  },
+  {
+   "q": "muse",
+   "traffic": "200+",
+   "news": [
+    {
+     "title": "Muse Is Now Available in India: The World’s First Personal AI Agent Built for Everyone",
+     "url": "https://about.fb.com/news/2026/12/muse-is-now-available-in-india-the-worlds-first-personal-ai-agent-built-for-everyone/",
+     "source": "Facebook"
+    },
+    {
+     "title": "Meta’s Muse agents can now talk to other Muse Agents and collaborate on shared goals",
+     "url": "https://siliconangle.com/2026/12/21/metas-muse-agents-can-now-talk-to-other-muse-agents-and-collaborate-on-shared-goals/",
+     "source": "SiliconANGLE"
+    },
+    {
+     "title": "Meta launches Muse network, shared spaces",
+     "url": "https://breakingthenews.net/Article/Meta-launches-Muse-network-shared-spaces/67821400",
+     "source": "Breakingthenews.net"
+    }
+   ],
+   "fit": true,
+   "format": "Eksperimen \"kalau X…\"",
+   "angle": "Raka bayangin kalau AI punya asisten AI sendiri buat saling ngobrol dan bagi tugas otomatis tanpa disuruh.",
+   "hook": "Gimana jadinya kalau AI di HP kamu bisa janjian sama AI temenmu buat nugas?"
+  },
+  {
+   "q": "konser bts kapan",
+   "traffic": "200+",
+   "news": [
+    {
+     "title": "Penukaran tiket konser BTS",
+     "url": "https://www.antarafoto.com/id/view/2934335/penukaran-tiket-konser-bts",
+     "source": "ANTARA Foto"
+    },
+    {
+     "title": "Penantian 7 Tahun, Penggemar Rela Habiskan Tabungan Rp 10 Juta demi Konser BTS di Jakarta",
+     "url": "https://megapolitan.kompas.com/read/2026/12/21/20512741/penantian-7-tahun-penggemar-rela-habiskan-tabungan-rp-10-juta-demi-konser",
+     "source": "Kompas.com"
+    },
+    {
+     "title": "Modifikasi Cuaca Disiapkan Pramono agar Penonton Konser BTS Aman Nyaman",
+     "url": "https://news.detik.com/berita/d-8808671/modifikasi-cuaca-disiapkan-pramono-agar-penonton-konser-bts-aman-nyaman",
+     "source": "detikNews"
     }
    ],
    "fit": true,
    "format": "Kenapa…? (penjelasan)",
-   "angle": "",
-   "hook": ""
+   "angle": "Raka bedah alasan sains kenapa nonton konser musik secara langsung bikin otak dibanjiri hormon bahagia.",
+   "hook": "Kenapa orang rela keluar jutaan rupiah cuma demi nonton konser musik langsung?"
   },
   {
-   "q": "mahkamah agung republik indonesia",
+   "q": "lhkpn",
    "traffic": "100+",
    "news": [
     {
-     "title": "Mahkamah Agung Republik Indonesia",
-     "url": "https://www.mahkamahagung.go.id/id/pengumuman/7789/penyesuaian-jadwal-seleksi-pengadaan-pegawai-negeri-sipil-pns-di-lingkungan-mahkamah-agung-ri-tahun-anggaran-2026",
-     "source": "Mahkamah Agung"
+     "title": "DPRD DKI: Saya Tantang Gubernur Pramono Pajaki Orang Super Kaya, Tak Cuma Rakyat Kecil",
+     "url": "https://megapolitan.kompas.com/read/2026/12/19/06551011/dprd-dki-saya-tantang-gubernur-pramono-pajaki-orang-super-kaya-tak-cuma",
+     "source": "Kompas.com"
     },
     {
-     "title": "Mahkamah Agung Republik Indonesia",
-     "url": "https://www.mahkamahagung.go.id/id/berita/7786/ma-perkuat-organisasi-melalui-pengisian-23-jabatan-pimpinan-tinggi-pratama",
-     "source": "Mahkamah Agung"
+     "title": "Dosen dan Driver Ojol Ini Dukung 'Tax The Rich' di Jakarta, Keluhkan Beban PBB hingga Pajak Motor",
+     "url": "https://jakarta.tribunnews.com/jakarta/448988/dosen-dan-driver-ojol-ini-dukung-tax-the-rich-di-jakarta-keluhkan-beban-pbb-hingga-pajak-motor",
+     "source": "Tribunjakarta.com"
     },
     {
-     "title": "20 Formasi CPNS Dibuka MA Khusus S-1 Teknik Sipil, Cek Cara Daftar di Sini",
-     "url": "https://gorontalo.tribunnews.com/nasional/93953/20-formasi-cpns-dibuka-ma-khusus-s-1-teknik-sipil-cek-cara-daftar-di-sini",
-     "source": "Tribun Gorontalo"
+     "title": "ASOPPSI Dukung Pajak Superkaya di Jakarta: Jangan Bebani yang Lemah",
+     "url": "https://kbanews.com/pilihan-redaksi/asoppsi-dukung-pajak-superkaya-di-jakarta-jangan-bebani-yang-lemah/",
+     "source": "KBA News"
     }
    ],
    "fit": false,
-   "why": "Berkaitan dengan institusi hukum dan pemerintahan, masuk kategori politik/pejabat."
+   "why": "Membahas isu politik, kebijakan pajak daerah, dan kekayaan pejabat."
   },
   {
-   "q": "ailee",
-   "traffic": "200+",
+   "q": "perlinsos",
+   "traffic": "2000+",
    "news": [
     {
-     "title": "(★BREAKING) Ailee And \"Single's Inferno\" Star Choi Si Hun Announce Divorce 2 Years After Marriage",
-     "url": "https://www.koreaboo.com/news/ailee-singles-inferno-star-choi-si-hun-divorce/",
-     "source": "Koreaboo"
+     "title": "Mensos Sebut Data Desil Belum Tentu Akurat, Ajak Masyarakat untuk Koreksi",
+     "url": "https://news.detik.com/berita/d-8806714/mensos-sebut-data-desil-belum-tentu-akurat-ajak-masyarakat-untuk-koreksi",
+     "source": "detikNews"
     },
     {
-     "title": "Choi Si-hoon, who divorced singer Ailee, just three months ago... \"I will become a husband you can be proud of\"",
-     "url": "https://www.mt.co.kr/en/entertainment/2026/12/22/2026122208512276243",
-     "source": "머니투데이"
+     "title": "Daftar Bansos 2027, Ada PKH hingga Sembako: Siapa yang Bisa Dapat?",
+     "url": "https://kabar24.bisnis.com/read/20261222/243/2031398/daftar-bansos-2027-ada-pkh-hingga-sembako-siapa-yang-bisa-dapat",
+     "source": "Kabar24"
     },
     {
-     "title": "Ailee and Choi Si Hun Delete Couple Videos After Divorce",
-     "url": "https://www.limapagi.id/en/ailee-choi-si-hun-delete-videos",
-     "source": "Limapagi"
+     "title": "Pemerintah Mulai Cairkan Bansos Digital April 2027, Penerima Bertambah",
+     "url": "https://www.cnbcindonesia.com/news/20261221054102-4-795800/pemerintah-mulai-cairkan-bansos-digital-april-2027-penerima-bertambah",
+     "source": "CNBC Indonesia"
     }
    ],
    "fit": false,
-   "why": "Merupakan gosip atau kabar pribadi/skandal artis (perceraian)."
+   "why": "Terkait birokrasi bansos pemerintah dan polemik kebijakan kementerian."
   },
   {
-   "q": "lewis hamilton",
+   "q": "tim nasional sepak bola indonesia",
    "traffic": "100+",
    "news": [
     {
-     "title": "Guenther Steiner claims Fred Vasseur ‘regrets’ signing Lewis Hamilton for Ferrari",
-     "url": "https://www.crash.net/f1/news/1112451/1/guenther-steiner-claims-fred-vasseur-regrets-signing-lewis-hamilton-ferrari",
-     "source": "Crash.net"
+     "title": "Jadwal Timnas Indonesia Tahun 2027: Piala Asia hingga SEA Games",
+     "url": "https://www.kompas.tv/olahraga/708725/jadwal-timnas-indonesia-tahun-2027-piala-asia-hingga-sea-games?page=all",
+     "source": "Kompas.tv"
     },
     {
-     "title": "Ralf Schumacher: Michael had a number-one clause, Hamilton doesn't",
-     "url": "https://blog.f1livepulse.com/ralf-schumacher-michael-number-one-clause-hamilton-ferrari",
-     "source": "Formula Live Pulse"
+     "title": "Jadwal Timnas Indonesia Sepanjang 2027, Lengkap Semua Laga",
+     "url": "https://www.idntimes.com/sport/soccer/jadwal-timnas-indonesia-sepanjang-2027-lengkap-q9t01-00-g9v5v-0t0kp5",
+     "source": "IDN Times"
     },
     {
-     "title": "Former F1 Team Principal claims Fred Vasseur ‘regrets’ signing Lewis Hamilton",
-     "url": "https://www.motorsportweek.com/2026/12/20/former-f1-team-principal-claims-fred-vasseur-regrets-signing-lewis-hamilton/",
-     "source": "Motorsport Week"
+     "title": "Agenda Lengkap Timnas Indonesia, U-23, U-20, dan U-17 di 2027",
+     "url": "https://www.cnnindonesia.com/olahraga/20261218175231-142-1440615/agenda-lengkap-timnas-indonesia-u-23-u-20-dan-u-17-di-2027",
+     "source": "CNN Indonesia"
     }
    ],
-   "fit": true,
-   "format": "Kenapa…? (penjelasan)",
-   "angle": "",
-   "hook": ""
+   "fit": false,
+   "why": "Hanya jadwal laga sepak bola tanpa ada bahasan kenapa/gimana."
   },
   {
-   "q": "heat vs bulls",
-   "traffic": "200+",
+   "q": "lakers vs pacers",
+   "traffic": "2000+",
    "news": [
     {
-     "title": "In Miami, Bulls get double dose of Giannis Antetokounmpo, Bam Adebayo",
-     "url": "https://www.thesportsleader.com/2026/12/21/in-miami-bulls-get-double-dose-of-giannis-antetokounmpo-bam-adebayo/",
-     "source": "KNBR"
+     "title": "Pacers vs. Lakers odds and predictions: Lakers priced at 79% to win fifth straight",
+     "url": "https://news.kalshi.com/p/pacers-vs-lakers-odds-and-predictions",
+     "source": "Kalshi News"
     },
     {
-     "title": "NBA Moneyline Parlay: +325 Prediction for Monday, December 21",
-     "url": "https://www.actionnetwork.com/nba/nba-moneyline-parlay-325-prediction-for-monday-december-21",
-     "source": "Action Network"
-    },
-    {
-     "title": "Miami takes home win streak into matchup with Chicago",
-     "url": "https://abcnews.com/Sports/wireStory/miami-takes-home-win-streak-matchup-chicago-139084784",
+     "title": "Los Angeles plays Indiana, seeks 5th straight win",
+     "url": "https://abcnews.com/Sports/wireStory/los-angeles-plays-indiana-seeks-5th-straight-win-139084790",
      "source": "ABC News - Breaking News, Latest News and Videos"
+    },
+    {
+     "title": "【@~NBA Broadcast+++】 Pacers vs Lakers Live Week 10 NBA",
+     "url": "https://www.enterprise-journal.com/node/559242",
+     "source": "The Enterprise Journal"
     }
    ],
    "fit": false,
-   "why": "Hanya membahas skor dan jadwal pertandingan bola basket."
+   "why": "Berisi prediksi skor dan peluang taruhan pertandingan olahraga."
   },
   {
-   "q": "donald trump",
-   "traffic": "100+",
-   "news": [
-    {
-     "title": "Most child savings accounts go unclaimed as Trump tries to boost sign-ups",
-     "url": "https://www.washingtonpost.com/politics/2026/12/21/most-parents-have-not-claimed-trump-accounts-their-children/",
-     "source": "The Washington Post"
-    },
-    {
-     "title": "Licensable picture: Roundtable On Trump Accounts At Mar-a-Lago Club",
-     "url": "https://www.reutersconnect.com/item/roundtable-on-trump-accounts-at-mar-a-lago-club/dGFnOnJldXRlcnMuY29tLDIwMjY6bmV3c21sX01UMUNWTUQ1NjI1OTg5Mw",
-     "source": "Reuters Connect"
-    },
-    {
-     "title": "LIVE: Trump to make an announcement on ‘Trump accounts’",
-     "url": "https://www.modernghana.com/videonews/nbc/1/775964",
-     "source": "Modern Ghana"
-    }
-   ],
-   "fit": false,
-   "why": "Berkaitan langsung dengan figur politik dan kebijakan finansial pemerintahan."
-  },
-  {
-   "q": "cavaliers vs knicks",
-   "traffic": "100+",
-   "news": [
-    {
-     "title": "Game Preview: Knicks at Cavaliers, December 21, 2026",
-     "url": "https://www.postingandtoasting.com/knicks-game-previews/92595/game-preview-knicks-at-cavaliers-december-21-2026",
-     "source": "Posting and Toasting"
-    },
-    {
-     "title": "Polymarket Promo Code: Deposit $10, Get a $25 Bonus on New York Knicks at Cleveland Cavaliers",
-     "url": "https://www.oddschecker.com/us/insight/nba/cng205-20261221-polymarket-promo-code-deposit-$10-get-a-$25-bonus-on-new-york-knicks-at-cleveland-cavaliers",
-     "source": "Oddschecker"
-    },
-    {
-     "title": "Live NBA Basketball on Sky Sports Main Event HD: full details and when it's on",
-     "url": "https://www.tvguide.co.uk/schedule/0a2d8579-5a9a-5d46-940c-84e9e02f069d/live-nba-basketball",
-     "source": "TVGuide.co.uk"
-    }
-   ],
-   "fit": false,
-   "why": "Hanya berisi jadwal pertandingan dan promosi judi/taruhan (polymarket)."
+   "q": "januari 2027",
+   "traffic": "200+",
+   "news": [],
+   "fit": true,
+   "format": "Kenapa…? (penjelasan)",
+   "angle": "Raka jelasin sejarah di balik kalender modern kenapa awal tahun selalu jatuh pada bulan Januari.",
+   "hook": "Pernah kepikiran gak, kenapa awal tahun baru itu harus jatuh di bulan Januari?"
   }
  ]
 }
