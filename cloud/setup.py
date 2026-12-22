@@ -41,6 +41,8 @@ print(f'token: jalan, {len(accounts)} akun')
 if not accounts: sys.exit('GAGAL: token tidak melihat akun mana pun (cek Account Resources)')
 acc = next((a['id'] for a in accounts if call('GET', f"/accounts/{a['id']}/r2/buckets/{BUCKET}", ok404=True)), None)
 if not acc: sys.exit(f'GAGAL: bucket {BUCKET} tidak ditemukan')
+if os.environ.get('GITHUB_ENV'):
+    with open(os.environ['GITHUB_ENV'], 'a') as f: f.write(f'R2_ACCOUNT_ID={acc}\n')   # for the next step (tools/r2.py)
 b = f'/accounts/{acc}/r2/buckets/{BUCKET}'
 print(f'bucket {BUCKET}: ada')
 public = (call('GET', b + '/domains/managed', ok404=True) or {}).get('enabled')

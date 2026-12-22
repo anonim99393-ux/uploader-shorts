@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'claude/**']
-    paths: ['cloud/**', '.github/workflows/cloud-setup.yml']
+    paths: ['cloud/**', 'tools/r2.py', '.github/workflows/cloud-setup.yml']
 permissions:
   contents: read
 concurrency: cloud-setup
@@ -21,3 +21,10 @@ jobs:
         run: |
           set -o pipefail
           python3 cloud/setup.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test the bucket key (small file in test/)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -o pipefail
+          python3 tools/r2.py selftest | tee -a "$GITHUB_STEP_SUMMARY"
