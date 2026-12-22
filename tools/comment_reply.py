@@ -119,9 +119,9 @@ def ask_gemini(prompt, temperature=0.8):
     # Busy (429/5xx): wait and retry, then try the fallback models; still busy -> Busy, the next run tries again.
     for model in dict.fromkeys([MODEL] + FALLBACK):
         junk = 0
-        for wait in (0, 5, 15):
+        for wait in (0, 5):   # two tries each, then the next model: the app waits 4 minutes at most
             time.sleep(wait)
-            st, j = http(GEMINI + model + ':generateContent', body, {'x-goog-api-key': key} if key else {}, 'POST')
+            st, j = http(GEMINI + model + ':generateContent', body, {'x-goog-api-key': key} if key else {}, 'POST', timeout=35)
             if st == 200:   # an unreadable answer is asked again (22 Dec 2026: "Tanya AI" gave up on the first one)
                 out, why, again = gemini_json(j)
                 if out is not None or not again: return out
