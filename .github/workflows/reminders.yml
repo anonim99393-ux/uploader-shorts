@@ -41,7 +41,7 @@ jobs:
           if git -C "$W" fetch -q --depth 1 origin post-queue 2>/dev/null; then
             Q=$(git -C "$W" rev-parse FETCH_HEAD)
             git -C "$W" ls-tree --name-only "$Q" queue/ 2>/dev/null | grep '\.post\.json$' | while read -r f; do
-              git -C "$W" show "$Q:$f" | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps({'video': sys.argv[1], 'post_at': d.get('post_at') if d.get('post_at') != 'auto' else None}))" "$f"
+              git -C "$W" show "$Q:$f" | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps({'video': sys.argv[1], 'post_at': d.get('post_at') if d.get('post_at') != 'auto' else None, 'r2_at': (d.get('r2') or {}).get('at')}))" "$f"
             done | python3 -c "import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))" > queue.json
           fi
           # the daily target the owner set in the app (state.json on "app-state") wins over the repo variable

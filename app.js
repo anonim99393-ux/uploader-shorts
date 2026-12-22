@@ -1175,6 +1175,15 @@ async function queueEditGit(edits) {
   await dispatch('queue-edit.yml', {edits: JSON.stringify(edits)});
   return 'wf';
 }
+// R2 deletes a waiting video 30 days after it was sent (cloud/r2-lifecycle.json): days left, or null (old video in Git).
+const r2Left = d => d.r2?.at ? Math.floor((+new Date(d.r2.at) + 30 * 864e5 - Date.now()) / 864e5) : null;
+function r2Warn(d) {
+  const n = r2Left(d); if (n === null) return '';
+  const late = d.post_at && new Date(d.post_at) > +new Date(d.r2.at) + 29.5 * 864e5;
+  if (n > 7 && !late) return '';
+  return `<div class="card msg err" style="margin:0 0 10px;padding:10px 12px">⚠️ ${n < 0 ? 'File videonya udah terhapus otomatis (lewat 30 hari).'
+    : late ? 'Jadwalnya lewat dari batas simpan 30 hari. Pilih jam yang lebih cepat.' : `File video kehapus otomatis ${n < 1 ? 'hari ini' : n + ' hari lagi'}. Upload sebelum itu.`}</div>`;
+}
 const viaWf = how => how === 'wf' ? ' · berubah ±1 menit lagi' : '';
 async function runPost(video, platforms = 'all') {
   const r = await gh('/actions/workflows/post-all.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main', inputs: {video, platforms}})});
@@ -1224,7 +1233,7 @@ async function loadQueue(force) {
       const others = items.filter(x => x.v !== v && x.d.post_at).map(x => +new Date(x.d.post_at));
       if (going) { if (d.post_at) QTAKEN.push(+new Date(d.post_at)); } else QITEMS.push({v, at: d.post_at});
       qh.push(`<div class="sc" data-v="${esc(v)}"><div class="cv" style="background:${cover(v)}"><span class="when">${esc(badge)}</span><div class="t">${esc(title)}</div></div>
-        <div class="bd">${Object.keys(jobs).length ? `<div class="tiles">${PLATS.map(k => tile(k, jst(k))).join('')}</div>` : ''}
+        <div class="bd">${going ? '' : r2Warn(d)}${Object.keys(jobs).length ? `<div class="tiles">${PLATS.map(k => tile(k, jst(k))).join('')}</div>` : ''}
         ${TOKEN && !going ? `<input type="datetime-local" min="${toLocalInput(new Date().toISOString())}" value="${toLocalInput(d.post_at)}">
         <div class="chips">${peakChips(others)}</div>
         <div class="acts sq"><button data-a="save">💾 Simpan</button><button class="pri" data-a="now">🚀 Upload</button>
@@ -1329,7 +1338,7 @@ async function r2Put(f, blob, name, onp) {
   return new Promise(ok => { const x = new XMLHttpRequest(); x.open('PUT', `${p.url}/video/${blob}/${name}`);
     x.setRequestHeader('Authorization', 'Bearer ' + p.pass); x.setRequestHeader('X-Content-Sha256', sha256); x.setRequestHeader('Content-Type', 'video/mp4');
     x.upload.onprogress = e => e.lengthComputable && onp(e.loaded / e.total);
-    x.onload = () => { try { ok(x.status === 200 ? {key: JSON.parse(x.responseText).key, blob, sha256, size: f.size} : null); } catch { ok(null); } };
+    x.onload = () => { try { ok(x.status === 200 ? {key: JSON.parse(x.responseText).key, blob, sha256, size: f.size, at: nowIso()} : null); } catch { ok(null); } };
     x.onerror = () => ok(null); x.send(f); });
 }
 $('mu-file').addEventListener('click', () => { HOLD = Date.now() + 5 * 6e4; });   // the file picker covers the app: not "left"
@@ -1924,6 +1933,8 @@ const EN_PHRASES = [
   ['Lupa PIN?', 'Forgot PIN?'], ['Nyalakan PIN', 'Turn on PIN'], ['Kunci sekarang', 'Lock now'], ['Ganti PIN', 'Change PIN'], ['Matikan PIN', 'Turn off PIN'],
   ['App langsung terkunci begitu lu pindah ke app lain, atau 5 menit nggak disentuh.', 'The app locks the moment you switch to another app, or after 5 minutes without a touch.'],
   ['Ngirim video lewat GitHub… jangan tutup app', 'Sending the video through GitHub… keep the app open'], ['Ngirim video… jangan tutup app', 'Sending the video… keep the app open'],
+  ['File videonya udah terhapus otomatis (lewat 30 hari).', 'The video file was deleted automatically (over 30 days old).'], ['Jadwalnya lewat dari batas simpan 30 hari. Pilih jam yang lebih cepat.', 'The time is past the 30-day storage limit. Pick an earlier one.'],
+  ['File video kehapus otomatis hari ini', 'The video file is deleted automatically today'], ['File video kehapus otomatis', 'The video file is deleted automatically in'], ['hari lagi. Upload sebelum itu.', 'days. Upload it before then.'], ['. Upload sebelum itu.', '. Upload it before then.'],
   ['Waktunya tiba · nunggu giliran', 'Time reached · waiting its turn'],
   ['✅ Nyala. App minta PIN tiap dibuka lagi atau ditinggal 5 menit.', '✅ On. The app asks for the PIN when reopened or after 5 minutes away.'],
   ['Mati. Nyalakan biar app cuma bisa dibuka pakai PIN 4 angka.', 'Off. Turn it on so the app only opens with a 4-digit PIN.'],

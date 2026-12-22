@@ -174,7 +174,8 @@ def run(kind, st, q, fmt):
     fl = ', '.join(FORMATS)
     if kind == 'ask':
         out = ask_gemini(ASK.format(formats=fl, data=context(st), q=q), temperature=0.5)
-        a = str((out or {}).get('answer') or '').strip()
+        out = out or {}
+        a = str(out.get('answer') or max((v for v in out.values() if isinstance(v, str)), key=len, default='')).strip()   # sometimes under another name
         if not a: raise Fail('Gemini nggak ngasih jawaban, coba tanya lagi')
         return {'a': a[:2000]}
     if kind == 'caption':

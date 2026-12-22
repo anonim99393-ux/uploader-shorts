@@ -103,7 +103,8 @@ if [ "$MODE" = r2 ] && [ -n "$URL" ]; then
     python3 - "$QJ" "queue/$BLOB/$N" "$BLOB" "$SUM" "$(wc -c < "$F")" <<'EOF3'
 import json, sys
 f, key, blob, sha256, size = sys.argv[1:]; d = json.load(open(f))
-d['r2'] = {'key': key, 'blob': blob, 'sha256': sha256, 'size': int(size)}
+import time
+d['r2'] = {'key': key, 'blob': blob, 'sha256': sha256, 'size': int(size), 'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}   # R2 deletes it 30 days later
 json.dump(d, open(f, 'w'), ensure_ascii=False, indent=1)
 EOF3
     IN_R2=1; echo "video tersimpan di R2"
