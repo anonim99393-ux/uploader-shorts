@@ -16,13 +16,16 @@
 #   15 min). The owner sees, moves or cancels the time, posts it at once and sees failures in the app (app.html, Upload).
 # platforms: all (default) or e.g. "instagram" / "youtube,tiktok" to run only those (e.g. to retry one that failed).
 # Anti-dobel: a video already posted to a platform (same file content, any name) is refused; FORCE=1 posts it anyway.
+# The .mp4 goes to Cloudflare R2 through the gp-api Worker (key injected by the environment, or GP_API_KEY); only its texts
+#   go to the post-queue branch. If R2 fails, the .mp4 goes to post-queue as before. Rollback: "store_mode": "git" in
+#   cloud/config.json on main (or STORE_MODE=git for one run).
 # NO_RUN=1: only queue it. REF: the branch whose workflow runs (default: current branch if on origin, else main).
 set -e
 F="$1"; J="$2"; PL="${3:-all}"
 [ -f "$F" ] && [ -f "$J" ] || { echo "usage: $0 video.mp4 post.json [platforms]" >&2; exit 1; }
 R=${REPO:-anonim99393-ux/uploader-shorts}; N=$(basename "$F")
 case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - only" >&2; exit 1;; esac
-[ "$(wc -c < "$F")" -le 99000000 ] || { echo "over ~95 MB: too big for the GitHub queue" >&2; exit 1; }
+[ "$(wc -c < "$F")" -le 99000000 ] || { echo "over ~95 MB: too big for the queue" >&2; exit 1; }
 python3 - "$J" "$F" "$(dirname "$0")" <<'EOF'
 import json, os, sys
 d = json.load(open(sys.argv[1]))
@@ -86,11 +89,32 @@ EOF2
 rm -f "$QT"
 rm -f "$LOG"
 [ -z "$DUP" ] || [ -n "$FORCE" ] || { echo "Dibatalkan (anti-dobel). Kalau memang mau upload ulang: FORCE=1 sh $0 ..." >&2; exit 1; }
+# The video itself: R2 first, the post-queue branch when that is off or fails. QJ = the texts as queued (with "r2" when stored there).
+QJ=$(mktemp); cp "$J" "$QJ"; IN_R2=""
+git fetch -q --depth 1 origin main 2>/dev/null && MAIN=$(git rev-parse FETCH_HEAD) || MAIN=""
+cfg() { { git show "$MAIN:cloud/config.json" 2>/dev/null || cat "$(dirname "$0")/../cloud/config.json"; } | python3 -c "import json,sys; print(json.load(sys.stdin).get(sys.argv[1]) or '')" "$1"; }
+MODE=${STORE_MODE:-$(cfg store_mode)}; URL=${GP_API_URL:-$(cfg api_url)}
+# main's workflows do the scheduled uploads: they must know R2 before a video goes there (STORE_MODE=r2 skips this check)
+if [ -z "$STORE_MODE" ] && ! git cat-file -e "$MAIN:tools/get_video.sh" 2>/dev/null; then MODE=git; fi
+if [ "$MODE" = r2 ] && [ -n "$URL" ]; then
+  SUM=$(sha256sum "$F" | cut -d' ' -f1)
+  if curl -sS --fail-with-body --retry 3 --max-time 600 -o /dev/null -w 'R2: HTTP %{http_code}\n' -T "$F" \
+      ${GP_API_KEY:+-H "Authorization: Bearer $GP_API_KEY"} -H "X-Content-Sha256: $SUM" "$URL/video/$BLOB/$N"; then
+    python3 - "$QJ" "queue/$BLOB/$N" "$BLOB" "$SUM" "$(wc -c < "$F")" <<'EOF3'
+import json, sys
+f, key, blob, sha256, size = sys.argv[1:]; d = json.load(open(f))
+d['r2'] = {'key': key, 'blob': blob, 'sha256': sha256, 'size': int(size)}
+json.dump(d, open(f, 'w'), ensure_ascii=False, indent=1)
+EOF3
+    IN_R2=1; echo "video tersimpan di R2"
+  else echo "R2 gagal: video dikirim lewat branch post-queue seperti biasa" >&2; fi
+fi
 # Build a commit on top of post-queue (or a new root commit) that adds the video and its texts, without touching the work tree.
 IDX=$(mktemp); rm -f "$IDX"; export GIT_INDEX_FILE="$IDX"
 if git fetch -q --depth 1 origin post-queue 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
-git update-index --add --cacheinfo "100644,$(git hash-object -w "$F"),queue/$N"
-git update-index --add --cacheinfo "100644,$(git hash-object -w "$J"),queue/$N.post.json"
+if [ -z "$IN_R2" ]; then git update-index --add --cacheinfo "100644,$(git hash-object -w "$F"),queue/$N"
+else git update-index --force-remove "queue/$N"; fi   # an older copy under this name would be a different video
+git update-index --add --cacheinfo "100644,$(git hash-object -w "$QJ"),queue/$N.post.json"; rm -f "$QJ"
 T=$(git write-tree); rm -f "$IDX"; unset GIT_INDEX_FILE
 CM=$(git commit-tree "$T" ${P:+-p "$P"} -m "Queue $N for all platforms")
 git push -q origin "$CM:refs/heads/post-queue"

@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {
+      "id": "app-gp-upload-manual",
+      "allowed": {
+        "origins": ["https://anonim99393-ux.github.io"],
+        "methods": ["PUT"],
+        "headers": ["content-type"]
+      },
+      "maxAgeSeconds": 3600
+    }
+  ]
+}

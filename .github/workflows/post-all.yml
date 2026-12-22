@@ -1,6 +1,7 @@
 name: Upload ke semua platform
 run-name: Upload ${{ inputs.video }}
-# Posts one video from the temporary "post-queue" branch to YouTube, TikTok and Instagram at once, each with its own
+# Posts one queued video (texts: queue/<video>.post.json on the "post-queue" branch; the .mp4: Cloudflare R2, or that
+# branch for older videos and as a fallback, see tools/get_video.sh) to YouTube, TikTok and Instagram at once, each with its own
 # text from queue/<video>.post.json, then sends the owner one Telegram report: which platforms worked (with links),
 # which failed (and why), plus the pin comments to paste. Queued by tools/post_all.sh.
 # A platform is skipped (and said so in the report) when it is missing from post.json or its account is not connected.
@@ -17,6 +18,10 @@ on:
         default: all
       force:
         description: 'Upload lagi walaupun video yang sama sudah pernah diupload ke platform itu'
+        type: boolean
+        default: false
+      dry_run:
+        description: 'Tes: cuma ambil videonya dan cek isinya, tidak upload ke mana pun'
         type: boolean
         default: false
 permissions:
@@ -50,18 +55,22 @@ jobs:
           PLATFORMS: ${{ inputs.platforms }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           FORCE: ${{ inputs.force }}
+          DRY: ${{ inputs.dry_run }}
         run: |
           VIDEO=$(printf '%s' "$VIDEO" | LC_ALL=C tr -cd 'A-Za-z0-9._-')
           case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
           git fetch -q --depth 1 origin post-queue
           SHA=$(git rev-parse FETCH_HEAD)
-          git cat-file -e "$SHA:queue/$VIDEO" || { echo "queue/$VIDEO is not on post-queue"; exit 1; }
           git show "$SHA:queue/$VIDEO.post.json" > post.json 2>/dev/null || echo '{}' > post.json
-          BLOB=$(git rev-parse "$SHA:queue/$VIDEO")   # identifies the video by its content, whatever its name
+          # the git id of the file identifies the video by its content, whatever its name (R2: noted in post.json, and
+          # checked against the bytes when the video is fetched)
+          BLOB=$(python3 -c "import json; print((json.load(open('post.json')).get('r2') or {}).get('blob') or '')" | LC_ALL=C tr -cd '0-9a-f')
+          [ -n "$BLOB" ] || BLOB=$(git rev-parse -q --verify "$SHA:queue/$VIDEO") || { echo "queue/$VIDEO is not on post-queue"; exit 1; }
           { echo "video=$VIDEO"; echo "sha=$SHA"; echo "blob=$BLOB"; } >> "$GITHUB_OUTPUT"
           { git fetch -q --depth 1 origin post-log && git show FETCH_HEAD:posted.json; } > posted.json 2>/dev/null || echo '[]' > posted.json
           for P in youtube tiktok instagram; do
-            if [ "${PLATFORMS:-all}" != all ] && ! printf ',%s,' "$PLATFORMS" | tr -d ' ' | grep -q ",$P,"; then S="off"
+            if [ "$DRY" = true ]; then S="off"
+            elif [ "${PLATFORMS:-all}" != all ] && ! printf ',%s,' "$PLATFORMS" | tr -d ' ' | grep -q ",$P,"; then S="off"
             elif ! python3 -c "import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1])) else 1)" post.json $P; then
               S="no: tidak ada teks $P di post.json"
             elif [ "$FORCE" != true ] && DONE=$(python3 tools/post_report.py check --log posted.json --blob "$BLOB" --video "$VIDEO" --platform $P) && [ -n "$DONE" ]; then
@@ -73,6 +82,27 @@ jobs:
             echo "$P=$S" >> "$GITHUB_OUTPUT"; echo "$P: $S" | tee -a "$GITHUB_STEP_SUMMARY"
           done
 
+  tes:   # dry_run: fetch the video like the upload jobs do, and open the Instagram link; posts nothing
+    needs: prep
+    if: inputs.dry_run
+    runs-on: ubuntu-latest
+    env:
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      VIDEO: ${{ needs.prep.outputs.video }}
+      SHA: ${{ needs.prep.outputs.sha }}
+      BLOB: ${{ needs.prep.outputs.blob }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch -q --depth 1 origin "$SHA"
+          sh tools/get_video.sh "$SHA" "$VIDEO" "$RUNNER_TEMP/v.mp4" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$(git hash-object "$RUNNER_TEMP/v.mp4")" = "$BLOB" ] && echo "isi cocok dengan catatan anti-dobel"
+          git show "$SHA:queue/$VIDEO.post.json" > "$RUNNER_TEMP/post.json"
+          URL=$(python3 tools/r2.py link --post "$RUNNER_TEMP/post.json") || exit 0   # older video: no R2 link
+          echo "::add-mask::$URL"
+          curl -sf -r 0-0 -o /dev/null -w 'link Instagram: HTTP %{http_code}, %{content_type}\n' "$URL"
+
   youtube:
     needs: prep
     if: needs.prep.outputs.youtube == 'yes'
@@ -81,6 +111,8 @@ jobs:
     env:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       VIDEO: ${{ needs.prep.outputs.video }}
       SHA: ${{ needs.prep.outputs.sha }}
     steps:
@@ -92,7 +124,7 @@ jobs:
           cd "$RUNNER_TEMP"
           {
             git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin "$SHA"
-            git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO" > "$VIDEO"
+            (cd "$GITHUB_WORKSPACE" && sh tools/get_video.sh "$SHA" "$VIDEO" "$RUNNER_TEMP/$VIDEO")
             git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; json.dump(json.load(sys.stdin)['youtube'], sys.stdout)" > meta.json
             gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in token.enc -out tok.json
@@ -115,6 +147,8 @@ jobs:
     env:
       TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
       TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY || 'SELF_ONLY' }}
       VIDEO: ${{ needs.prep.outputs.video }}
       SHA: ${{ needs.prep.outputs.sha }}
@@ -127,7 +161,7 @@ jobs:
           cd "$RUNNER_TEMP"
           {
             git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin "$SHA"
-            git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO" > "$VIDEO"
+            (cd "$GITHUB_WORKSPACE" && sh tools/get_video.sh "$SHA" "$VIDEO" "$RUNNER_TEMP/$VIDEO")
             git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['tiktok'].get('caption', ''))" > caption.txt
             gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in token.enc -out tok.json
@@ -158,6 +192,8 @@ jobs:
     concurrency: instagram-token
     env:
       IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       IG_USER_ID: ${{ vars.IG_USER_ID || '17841411028957601' }}   # @gabutproduktifofficial
       VIDEO: ${{ needs.prep.outputs.video }}
@@ -170,10 +206,15 @@ jobs:
           set -o pipefail
           cd "$RUNNER_TEMP"
           {
-            # Instagram downloads the video itself, from the public raw URL of the queued commit.
-            URL="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$SHA/queue/$VIDEO"
-            curl -sfI "$URL" >/dev/null || { echo "ERROR: video is not reachable at the public URL"; exit 1; }
+            # Instagram downloads the video itself: from a 2-hour R2 link, or the public raw URL of the queued commit.
             git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin "$SHA"
+            git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" > post.json
+            RAW="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$SHA/queue/$VIDEO"
+            URL=$(python3 "$GITHUB_WORKSPACE/tools/r2.py" link --post post.json 2>/dev/null) || URL="$RAW"
+            [ "$URL" = "$RAW" ] || echo "::add-mask::$URL"
+            if ! curl -sf --retry 3 -r 0-0 -o /dev/null "$URL"; then
+              URL="$RAW"; curl -sf --retry 3 -r 0-0 -o /dev/null "$URL" || { echo "ERROR: video is not reachable for Instagram"; exit 1; }
+            fi
             git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['instagram'].get('caption', ''))" > caption.txt
             # The token is the IG_ACCESS_TOKEN secret, or the one saved (refreshed) by an earlier run, encrypted with it.
             export IG_KEY="${IG_APP_SECRET:-$IG_ACCESS_TOKEN}"
@@ -206,12 +247,14 @@ jobs:
 
   report:
     needs: [prep, youtube, tiktok, instagram]
-    if: always() && needs.prep.result == 'success'
+    if: always() && needs.prep.result == 'success' && !inputs.dry_run
     runs-on: ubuntu-latest
     concurrency: telegram
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       TG_REPORT: ${{ vars.TG_REPORT }}   # 'on' = send video, pins, TikTok caption and report to Telegram (default off: all in the app)
       PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
       VIDEO: ${{ needs.prep.outputs.video }}
@@ -226,7 +269,7 @@ jobs:
           git fetch -q --depth 1 origin "$SHA"
           git show "$SHA:queue/$VIDEO.post.json" > "$RUNNER_TEMP/post.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/post.json"
           if [ "$(echo "$TG_REPORT" | tr A-Z a-z)" = on ] && python3 -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get('telegram') else 1)" "$RUNNER_TEMP/post.json"; then
-            git show "$SHA:queue/$VIDEO" > "$RUNNER_TEMP/$VIDEO"; VF="$RUNNER_TEMP/$VIDEO"
+            sh tools/get_video.sh "$SHA" "$VIDEO" "$RUNNER_TEMP/$VIDEO" && VF="$RUNNER_TEMP/$VIDEO"
           fi
           { git fetch -q --depth 1 origin post-log && git show FETCH_HEAD:posted.json; } > "$RUNNER_TEMP/posted.json" 2>/dev/null || echo '[]' > "$RUNNER_TEMP/posted.json"
           git show FETCH_HEAD:pins.json > "$RUNNER_TEMP/pins.json" 2>/dev/null || echo '[]' > "$RUNNER_TEMP/pins.json"
@@ -278,3 +321,9 @@ jobs:
             C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p FETCH_HEAD -m "Posted $VIDEO")
             git push -q origin "$C:refs/heads/post-queue"
           fi
+      - name: Move the R2 copy to done/ (deleted after 3 days)
+        if: always()
+        continue-on-error: true   # everything is posted: a leftover in queue/ goes away by itself after 30 days
+        run: |
+          [ "$(cat "$RUNNER_TEMP/status.txt" 2>/dev/null)" = ok ] || exit 0
+          python3 tools/r2.py done --post "$RUNNER_TEMP/post.json" || [ $? = 3 ]
