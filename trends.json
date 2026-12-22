@@ -1,242 +1,244 @@
 {
- "at": "2026-12-22T19:30:20+00:00",
+ "at": "2026-12-22T22:16:30+00:00",
  "geo": "ID",
  "items": [
   {
-   "q": "sporting",
+   "q": "tiongkok",
    "traffic": "100+",
    "news": [
     {
-     "title": "Sporting já tem substituto para Edo Bosch e é uma cara conhecida",
-     "url": "https://www.abola.pt/noticias/sporting-ja-tem-substituto-para-edo-bosch-e-e-uma-cara-conhecida-2026122213465702844",
-     "source": "A Bola"
+     "title": "Chip Export Bills Could Reorder Trade and Risk Retaliation",
+     "url": "https://www.nytimes.com/2026/12/22/business/economy/chip-export-trade-markets-retaliation.html",
+     "source": "The New York Times"
     },
     {
-     "title": "HÓQUEI EM PATINS - Nuno Lopes pode estar de saída do Sp. Tomar para regressar ao comando do Sporting",
-     "url": "https://radiohertz.pt/hoquei-em-patins-nuno-lopes-pode-estar-de-saida-do-sp-tomar-para-regressar-ao-comando-do-sporting/",
-     "source": "Rádio Hertz"
+     "title": "Why US plans to restrict overseas sales of AI chips matters",
+     "url": "https://www.bbc.com/news/videos/cj622gv955q9o",
+     "source": "BBC"
     },
     {
-     "title": "Último acto em Sesimbra?",
-     "url": "https://hoqueipt.com/artigo/9466-ultimo-acto-em-sesimbra",
-     "source": "HóqueiPT"
-    }
-   ],
-   "fit": false,
-   "why": "Topik spesifik tentang transfer pelatih klub olahraga luar negeri tanpa kaitan sains/fakta unik sehari-hari."
-  },
-  {
-   "q": "x",
-   "traffic": "5000+",
-   "news": [
-    {
-     "title": "X Factor winner rushed to hospital after fall during Mamma Mia! show",
-     "url": "https://www.the-independent.com/arts-entertainment/tv/news/sam-bailey-x-factor-injury-mamma-mia-b3107174.html",
-     "source": "The Independent"
-    },
-    {
-     "title": "X Factor star Sam Bailey in hospital dash after suffering nasty on-stage injury",
-     "url": "https://www.thesun.co.uk/tvandshowbiz/41477318/x-factor-sam-bailey-hospital-nasty-on-stage-injury/",
-     "source": "The Sun"
-    },
-    {
-     "title": "X Factor winner rushed to hospital after falling down stairs during live show",
-     "url": "https://www.dailystar.co.uk/showbiz/x-factor-winner-rushed-hospital-38003325",
-     "source": "Daily Star"
-    }
-   ],
-   "fit": false,
-   "why": "Berita tentang kecelakaan artis saat panggung, masuk kategori kecelakaan/cedera yang dihindari."
-  },
-  {
-   "q": "kebakaran gardu induk sentul",
-   "traffic": "500+",
-   "news": [
-    {
-     "title": "Gardu Listrik PLN di Sentul Meledak, Pasokan Listrik Dialihkan",
-     "url": "https://www.kompas.id/artikel/gardu-listrik-pln-di-sentul-meledak-pasokan-listrik-dialihkan",
-     "source": "Kompas.id"
-    },
-    {
-     "title": "Sebagian Depok dan Bogor Terdampak Pemadaman Imbas Gardu Listrik Terbakar",
-     "url": "https://news.detik.com/berita/d-8809918/sebagian-depok-dan-bogor-terdampak-pemadaman-imbas-gardu-listrik-terbakar",
-     "source": "detikNews"
-    },
-    {
-     "title": "Asap Membumbung Tinggi dari Ledakan Gardu Listrik di Sentul",
-     "url": "https://republika.co.id/page/shorts/yt-tqgd11618474438/asap-membumbung-tinggi-dari-ledakan-gardu-listrik-di-sentul",
-     "source": "Republika Online"
-    }
-   ],
-   "fit": false,
-   "why": "Berita kebakaran gardu listrik dan pemadaman, masuk kategori bencana/kecelakaan."
-  },
-  {
-   "q": "sinetron terikat janji",
-   "traffic": "200+",
-   "news": [
-    {
-     "title": "Sinopsis Sinetron Takdir Cinta Terindah, Siapa Pemainnya?",
-     "url": "https://www.idntimes.com/hype/entertainment/sinopsis-sinetron-takdir-cinta-terindah-pengganti-terikat-janji-00-pb72b-tt7blr",
-     "source": "IDN Times"
-    },
-    {
-     "title": "Rizky Djanbi Ungkap Tantangan Perankan Anak CEO di Sinetron 'Takdir Cinta Terindah'",
-     "url": "https://lifestyle.sindonews.com/read/1785435/158/rizky-djanbi-ungkap-tantangan-perankan-anak-ceo-di-sinetron-takdir-cinta-terindah-1797743542",
-     "source": "SINDOnews Lifestyle"
-    },
-    {
-     "title": "Sarah Felicia Bocorkan Plot Takdir Cinta Terindah: Ada Kisah Cinta Segitiga hingga Bayi Tertukar",
-     "url": "https://celebrity.okezone.com/read/2026/12/20/598/3261006/sarah-felicia-bocorkan-plot-takdir-cinta-terindah-ada-kisah-cinta-segitiga-hingga-bayi-tertukar",
-     "source": "celebrity.okezone.com"
-    }
-   ],
-   "fit": false,
-   "why": "Informasi sinopsis sinetron dan aktor, bukan konten sains, fakta unik, atau edukasi."
-  },
-  {
-   "q": "fenerbahce",
-   "traffic": "1000+",
-   "news": [
-    {
-     "title": "Fenerbahçe'de Dorgeles Nene şov! Hat-trick ile geceye damga vurdu",
-     "url": "https://www.fanatik.com.tr/fenerbahce/galeri-fenerbahcede-dorgeles-nene-sov-hat-trick-ile-geceye-damga-vurdu-2649200",
-     "source": "Fanatik"
-    },
-    {
-     "title": "İstanbul'da Fenerbahçe'nin Futbolcusu Kojo Peprah Oppong Hastaneye Sevk Edildi",
-     "url": "https://www.mersinhaber.com/haber-istanbulda-fenerbahcenin-futbolcusu-kojo-peprah-oppong-hastaneye-sevk-edildi/879491",
-     "source": "Mersin Haber"
-    },
-    {
-     "title": "Fenerbahçe'de kupa maçında Emre Belözoğlu rotasyonu",
-     "url": "https://nirvanahaber.com/haber/fenerbahce-de-kupa-macinda-emre-belozoglu-rotasyonu",
-     "source": "Nirvana Haber"
-    }
-   ],
-   "fit": false,
-   "why": "Berita seputar pertandingan sepak bola dan pemain cedera/masuk rumah sakit."
-  },
-  {
-   "q": "youtube.com",
-   "traffic": "100+",
-   "news": [
-    {
-     "title": "Starting a new chapter for books on YouTube",
-     "url": "https://blog.youtube/news-and-events/new-chapter-books-youtube/",
-     "source": "blog.youtube"
-    },
-    {
-     "title": "YouTube Made A Dedicated Hub For Free Audiobooks And Book Content",
-     "url": "https://www.engadget.com/2342448/youtube-made-a-dedicated-hub-for-free-audiobooks-and-book-content/",
-     "source": "Engadget"
-    },
-    {
-     "title": "YouTube Enters Audiobook Market to Take on Spotify, Amazon",
-     "url": "https://www.bloomberg.com/news/articles/2026-12-10/youtube-enters-audiobook-market-to-take-on-spotify-amazon",
-     "source": "Bloomberg.com"
+     "title": "China warns of countermeasures if US proceeds with AI export controls passed by Congress",
+     "url": "https://apnews.com/article/china-us-restrictions-chips-ai-nvidia-29ab5417399aa13a38c2d23db64baa0e",
+     "source": "AP News"
     }
    ],
    "fit": true,
    "format": "Kenapa…? (penjelasan)",
-   "angle": "Raka bahas kenapa dengerin audiobuku bisa bikin otak ngebayangin cerita lebih detail dibanding baca teks.",
-   "hook": "Kenapa dengerin suara doang malah bikin imajinasi liar?"
+   "angle": "Kenapa chip AI dari Amerika Serikat diperebutkan banyak negara maju?",
+   "hook": "Kenapa sih chip komputer kecil bisa bikin negara-negara gede perang?"
   },
   {
-   "q": "hongkong",
+   "q": "christos mandas",
    "traffic": "100+",
    "news": [
     {
-     "title": "Beijing and Hong Kong turn to pivotal 2027 as Xi gives Lee passing grade",
-     "url": "https://asia.nikkei.com/politics/beijing-and-hong-kong-turn-to-pivotal-2027-as-xi-gives-lee-passing-grade",
-     "source": "Nikkei Asia"
+     "title": "Christos Mandas on Juventus radar: Lotito wants €40m+",
+     "url": "https://www.tufutbolero.com/en/news/christos-mandas-on-juventus-radar-lotito-wants-40m-31f714",
+     "source": "Tu Futbolero"
     },
     {
-     "title": "Hong Kong leader John Lee avoids question over 2027 election as China’s Xi praises gov’t work",
-     "url": "https://hongkongfp.com/2026/12/22/hong-kong-leader-john-lee-avoids-question-over-2027-election-as-chinas-xi-praises-govt-work/",
-     "source": "Hong Kong Free Press HKFP"
+     "title": "Report: Real Madrid, Man United & Spurs Interested in Mandas",
+     "url": "https://thelaziali.com/2026/12/22/report-real-madrid-man-united-spurs-interested-in-mandas/",
+     "source": "The Laziali"
     },
     {
-     "title": "Hong Kong to leverage unique position to serve national development: chief executive",
-     "url": "https://www.bastillepost.com/global/article/6479520-hong-kong-to-leverage-unique-position-to-serve-national-development-chief-executive",
-     "source": "巴士的報"
+     "title": "Inter Keeping Tabs on Manchester City and More Goalies",
+     "url": "https://cultofcalcio.com/inter-keeping-tabs-on-manchester-city-and-more-goalies/",
+     "source": "The Cult of Calcio"
     }
    ],
    "fit": false,
-   "why": "Topik politik lokal/internasional dan pejabat pemerintahan."
+   "why": "Topik hanya membahas rumor transfer pemain bola tanpa ada sudut edukasi atau sains ringan."
   },
   {
-   "q": "milos kerkez",
+   "q": "ivan provedel",
    "traffic": "100+",
    "news": [
     {
-     "title": "Cara Unik Pemain Liverpool Jaga Kewarasan di Medsos, Sat-set Blokir Haters",
-     "url": "https://health.detik.com/kebugaran/d-8808828/cara-unik-pemain-liverpool-jaga-kewarasan-di-medsos-sat-set-blokir-haters",
-     "source": "detikHealth"
+     "title": "La sfida al passato di Provedel: Chivu lo conferma contro la Lazio",
+     "url": "https://www.corrieredellosport.it/news/calcio/serie-a/inter/2026/12/20-153424568/la_sfida_al_passato_di_provedel_chivu_lo_conferma_contro_la_lazio",
+     "source": "Corriere dello Sport"
     },
     {
-     "title": "Kerkez Blokir Akun Pengkritik dan Fokus Tingkatkan Performa",
-     "url": "https://www.suaralandak.co.id/kerkez-blokir-akun-pengkritik",
-     "source": "www.suaralandak.co.id"
+     "title": "Inter, ecco la scelta forte di Chivu per la Supercoppa! Sabatini: \"Leggo e a me dicono che gioca...\"",
+     "url": "https://www.fcinter1908.it/ultimora/inter-scelta-forte-chivu-supercoppa-sabatini-gioca/",
+     "source": "FC Inter 1908"
     },
     {
-     "title": "Milos Kerkez Abaikan Kritik dan Fokus Perkuat Pertahanan Liverpool",
-     "url": "https://cwibc.co.id/milos-kerkez-abaikan-kritik-liverpool",
-     "source": "cwibc.co.id"
+     "title": "Inter, a Lecce Provedel insidia Martinez. I numeri a confronto",
+     "url": "https://www.gazzetta.it/Calcio/Serie-A/Inter/18-12-2026/inter-provedel-favorito-su-martinez-nella-gara-contro-il-lecce.shtml",
+     "source": "La Gazzetta dello Sport"
     }
    ],
-   "fit": true,
-   "format": "Tips & trik",
-   "angle": "Raka kasih tips ala atlet buat block akun negatif di medsos demi kesehatan mental tetap waras.",
-   "hook": "Mental health hancur gara-gara sosmed? Blokir aja!"
+   "fit": false,
+   "why": "Topik seputar sepak bola dan gosip pertandingan tanpa sudut edukasi sains/fakta unik."
   },
   {
-   "q": "zendaya",
+   "q": "diogo leite",
    "traffic": "100+",
    "news": [
     {
-     "title": "Foto: Deretan Gaya Terbaik Zendaya, Sang Ratu Method Dressing, Sepanjang 2026",
-     "url": "https://wolipop.detik.com/foto-fashion/d-8804706/foto-deretan-gaya-terbaik-zendaya-sang-ratu-method-dressing-sepanjang-2026",
-     "source": "Wolipop"
+     "title": "Pio Esposito e Gennaro Gattuso se reencontram na Supercopa após superar drama em Zenica",
+     "url": "https://m.dongqiudi.com/pt/article/100101534",
+     "source": "懂球帝"
     },
     {
-     "title": "5 Peran Zendaya Di 2026, Dari Rue Euphoria Sampai Athena The Odyssey",
-     "url": "https://gadget.qoo10.co.id/lifestyle/5-peran-zendaya-2026-rue-euphoria-athena-the-odyssey/",
-     "source": "gadget.qoo10.co.id"
+     "title": "Vídeo: após 270 minutos de jejum, Isaksen quebra a maldição contra a Inter no San Siro",
+     "url": "https://www.goal.com/br/not%C3%ADcias/video-apos-270-minutos-de-jejum-isaksen-quebra-a-maldicao-contra-a-inter-no-san-siro/bltd1f72afc55db1b90",
+     "source": "Goal.com"
     },
     {
-     "title": "Zendaya Bintangi Empat Film Bioskop Sepanjang 2026",
-     "url": "https://peradaban.id/zendaya-empat-film-2026",
+     "title": "Tudo o que precisa de saber sobre o Inter x Lazio",
+     "url": "https://www.sporttv.pt/noticias/920375/tudo-o-que-precisa-de-saber-sobre-o-inter-x-lazio",
+     "source": "Sport TV"
+    }
+   ],
+   "fit": false,
+   "why": "Berita olahraga dan drama pertandingan sepak bola, tidak cocok untuk edukasi ringan."
+  },
+  {
+   "q": "waktu sholat hari ini",
+   "traffic": "100+",
+   "news": [
+    {
+     "title": "Jadwal Sholat di Cirebon Hari Ini, Rabu 23 Desember 2026",
+     "url": "https://www.detik.com/jabar/cirebon-raya/d-8808654/jadwal-sholat-di-cirebon-hari-ini-rabu-23-desember-2026",
+     "source": "detikcom"
+    },
+    {
+     "title": "Jadwal Waktu Shalat Hari Ini Senin, 21 Desember 2026 Untuk Wilayah Cirebon dan Sekitarnya",
+     "url": "https://www.jawapos.com/islami/2612210011/jadwal-waktu-shalat-hari-ini-senin-21-desember-2026-untuk-wilayah-cirebon-dan-sekitarnya?page=all",
+     "source": "Jawa Pos"
+    },
+    {
+     "title": "Jadwal Salat Cirebon 18 Desember 2026 Pandu Ibadah",
+     "url": "https://peradaban.id/jadwal-salat-cirebon-desember-2026",
      "source": "Peradaban.id"
     }
    ],
    "fit": true,
-   "format": "Mitos vs fakta",
-   "angle": "Raka bahas konsep method dressing Zendaya dan gimana cara otak kita ngenalin karakter lewat warna baju.",
-   "hook": "Emang benar warna baju bisa bikin orang lain nurut?"
+   "format": "Kenapa…? (penjelasan)",
+   "angle": "Kenapa jadwal waktu sholat tiap kota bisa beda-beda padahal bedanya tipis?",
+   "hook": "Kok beda kota beda sih jadwal adzannya? Padahal mataharinya sama!"
   },
   {
-   "q": "notts county",
-   "traffic": "200+",
+   "q": "subuh",
+   "traffic": "500+",
    "news": [
     {
-     "title": "Travis Binnion calls for patience and belief as Blackpool prepare for Notts County test",
-     "url": "https://www.blackpoolgazette.co.uk/sport/football/blackpool-fc/travis-binnion-notts-county-blackpool-belief-9521663",
-     "source": "Blackpool Gazette"
+     "title": "Tikam Guru Ngaji yang Berzikir di Masjid, Pria di Jayanti Tangerang Ditangkap Polisi",
+     "url": "https://megapolitan.kompas.com/read/2026/12/22/20364701/tikam-guru-ngaji-yang-berzikir-di-masjid-pria-di-jayanti-tangerang",
+     "source": "Kompas.com"
     },
     {
-     "title": "Blackpool Receive Injury Boost Ahead Of Christmas Schedule",
-     "url": "https://footballlowdown.com/blackpool-receive-injury-boost-ahead-of-christmas-schedule/",
-     "source": "Football Lowdown"
+     "title": "Pria di Jayanti Tangerang Serang Guru Ngaji dengan Pisau dan Golok",
+     "url": "https://wartatangerang.com/pria-di-jayanti-tangerang-serang-guru-ngaji-dengan-pisau-dan-golok/",
+     "source": "Warta Tangerang"
     },
     {
-     "title": "Blackpool Restore Bloxham Ahead of Notts County Trophy Clash",
-     "url": "https://cwibc.co.id/en/blackpool-bloxham-notts-county-clash",
-     "source": "cwibc.co.id"
+     "title": "Gegara Sakit Hati, Guru Ngaji di Jayanti Dibacok Murid",
+     "url": "https://sinerginkri.com/gegara-sakit-hati-guru-ngaji-di-jayanti-dibacok-murid/",
+     "source": "sinerginkri.com"
     }
    ],
    "fit": false,
-   "why": "Jadwal dan persiapan pertandingan klub sepak bola tanpa unsur sains atau edukasi."
+   "why": "Topik mengandung unsur kekerasan dan kriminal."
+  },
+  {
+   "q": "bernardo silva",
+   "traffic": "100+",
+   "news": [
+    {
+     "title": "Bernardo Silva: Saya Sangat Menderita karena Vinicius, Tunggu Dia di Laga-Laga Ini",
+     "url": "https://www.goal.com/id/berita/bernardo-silva-saya-sangat-menderita-karena-vinicius-tunggu-dia-di-laga-laga-ini/blt54d4ab7d7fe6938a",
+     "source": "Goal.com"
+    },
+    {
+     "title": "Bernardo Silva: Vinicius Selalu Bangkit Saat Dianggap Sudah Tamat",
+     "url": "https://sport.detik.com/sepakbola/liga-spanyol/d-8810061/bernardo-silva-vinicius-selalu-bangkit-saat-dianggap-sudah-tamat",
+     "source": "detikSport"
+    },
+    {
+     "title": "Bernardo Silva Bela Vinicius di Tengah Krisis Real Madrid",
+     "url": "https://www.limapagi.id/bernardo-silva-bela-vinicius-real-madrid",
+     "source": "Limapagi"
+    }
+   ],
+   "fit": false,
+   "why": "Komentar atlet sepak bola tentang pertandingan, tidak ada unsur edukasi."
+  },
+  {
+   "q": "jadwal sholat hari ini",
+   "traffic": "500+",
+   "news": [
+    {
+     "title": "Jadwal Sholat di Bandung Hari Ini, Rabu 23 Desember 2026",
+     "url": "https://www.detik.com/jabar/berita/d-8808641/jadwal-sholat-di-bandung-hari-ini-rabu-23-desember-2026",
+     "source": "detikcom"
+    },
+    {
+     "title": "Jadwal Adzan Bandung 15 dan 17 Desember 2026 Mengacu Data Kemenag",
+     "url": "https://www.inforiau.co/jadwal-adzan-bandung-15-dan-17-desember-2026-mengacu-data-kemenag-36801",
+     "source": "Inforiau"
+    },
+    {
+     "title": "Jadwal Sholat Hari Ini di Bandung dan Sekitarnya (Jumat, 18 Desember 2026)",
+     "url": "https://dataindonesia.id/varia/detail/jadwal-sholat-hari-ini-di-bandung-dan-sekitarnya-jumat-18-desember-2026",
+     "source": "Data Indonesia.id"
+    }
+   ],
+   "fit": true,
+   "format": "Skit Raka",
+   "angle": "Gimana cara ilmuwan jaman dulu nentuin arah kiblat dan waktu sholat pas.",
+   "hook": "Dulu sebelum ada aplikasi jadwal sholat, orang nentuin waktunya pakai apa ya?"
+  },
+  {
+   "q": "jadwal adzan",
+   "traffic": "100+",
+   "news": [
+    {
+     "title": "Jadwal Sholat Palembang Hari Ini Rabu, 23 Desember 2026",
+     "url": "https://www.detik.com/sumbagsel/berita/d-8808743/jadwal-sholat-palembang-hari-ini-rabu-23-desember-2026",
+     "source": "detikcom"
+    },
+    {
+     "title": "Jam Berapa Adzan Maghrib di Palembang Hari Ini? Simak Jadwal Lengkap 22 Desember 2026! - palpres.disway.id",
+     "url": "https://palpres.disway.id/life-style/read/785902/jam-berapa-adzan-maghrib-di-palembang-hari-ini-simak-jadwal-lengkap-22-desember-2026",
+     "source": "PALPRES.COM"
+    },
+    {
+     "title": "Kemenag Rilis Jadwal Sholat Palembang 23 Desember 2026",
+     "url": "https://www.limapagi.id/kemenag-rilis-jadwal-sholat-palembang-23-desember-2026",
+     "source": "Limapagi"
+    }
+   ],
+   "fit": true,
+   "format": "Mitos vs fakta",
+   "angle": "Mitos atau fakta: bayangan matahari bisa dipakai buat tahu waktu sholat?",
+   "hook": "Mitos atau fakta, kita bisa tahu waktu sholat cuma nengok bayangan?"
+  },
+  {
+   "q": "tijjani noslin",
+   "traffic": "200+",
+   "news": [
+    {
+     "title": "Licensable picture: FC Internazionale v SS Lazio - Italian Super Cup",
+     "url": "https://www.reutersconnect.com/item/fc-internazionale-v-ss-lazio-italian-super-cup/dGFnOnJldXRlcnMuY29tLDIwMjY6bmV3c21sX01UMUFOQURMMDAwTURNOFZX",
+     "source": "Reuters Connect"
+    },
+    {
+     "title": "Licensable picture: UN peacekeepers deployed near Golan Heights in Syria",
+     "url": "https://www.reutersconnect.com/item/un-peacekeepers-deployed-near-golan-heights-in-syria/dGFnOnJldXRlcnMuY29tLDIwMjY6bmV3c21sX01UMUFOQURMMDAwTURNNkxF",
+     "source": "Reuters Connect"
+    },
+    {
+     "title": "Licensable picture: Israeli forces raid Nablus",
+     "url": "https://www.reutersconnect.com/item/israeli-forces-raid-nablus/dGFnOnJldXRlcnMuY29tLDIwMjY6bmV3c21sX01UMUFOQURMMDAwTURNNktG",
+     "source": "Reuters Connect"
+    }
+   ],
+   "fit": false,
+   "why": "Topik campuran berita sepak bola dan konflik militer/internasional (SARA/politik/perang)."
   }
  ]
 }
