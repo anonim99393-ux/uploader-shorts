@@ -60,3 +60,10 @@ jobs:
             echo "bentrok, coba lagi"; sleep $((RANDOM % 5 + 2))
           done
           exit 1
+      - name: Copy to the database (Git stays the reference)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: git worktree add -q --detach "$RUNNER_TEMP/repo" "$GITHUB_SHA" && python3 "$RUNNER_TEMP/repo/tools/gp_db.py" sync

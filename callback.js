@@ -1,0 +1,34 @@
+// The three *-callback.html pages: start a platform's sign-in, then show the one-time code it sends back.
+// The platform is <html data-platform>. First thing: take the answer out of the address bar and the history.
+const q = new URLSearchParams(location.search), REDIRECT = location.origin + location.pathname;
+if (location.search) history.replaceState(null, '', REDIRECT);
+const P = {
+  youtube: {store: 'ytClientId', url: 'https://accounts.google.com/o/oauth2/v2/auth', id: 'client_id', extra: {access_type: 'offline', prompt: 'consent',
+    scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly'}},
+  tiktok: {store: 'tiktokClientKey', url: 'https://www.tiktok.com/v2/auth/authorize/', id: 'client_key', extra: {disable_auto_auth: '1',
+    scope: 'user.info.basic,user.info.profile,user.info.stats,video.list,video.upload,video.publish'}},
+  instagram: {store: 'igAppId', url: 'https://www.instagram.com/oauth/authorize', id: 'client_id', extra: {enable_fb_login: '0', force_authentication: '1',
+    scope: 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_comments,instagram_business_manage_insights'}},
+}[document.documentElement.dataset.platform];
+const STATE = 'oauth_' + P.store;   // {s, t}: made by this browser when the sign-in started, good once and for 15 minutes
+
+document.addEventListener('DOMContentLoaded', () => {
+  const $ = id => document.getElementById(id), fail = why => { $('fail').hidden = false; $('why').textContent = why; };
+  if (!q.get('error') && !q.get('code')) {
+    $('start').hidden = false; $('key').value = localStorage.getItem(P.store) || '';
+    $('go').onclick = () => {
+      const key = $('key').value.trim(); if (!key) return;
+      const s = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem(P.store, key); localStorage.setItem(STATE, JSON.stringify({s, t: Date.now()}));
+      location.href = P.url + '?' + new URLSearchParams({[P.id]: key, redirect_uri: REDIRECT, response_type: 'code', ...P.extra, state: s});
+    };
+    return;
+  }
+  const st = JSON.parse(localStorage.getItem(STATE) || 'null'); localStorage.removeItem(STATE);
+  if (q.get('error')) return fail(q.get('error') + (q.get('error_description') ? ': ' + q.get('error_description') : ''));
+  // a code that this browser did not ask for could connect somebody else's account
+  if (!st || st.s !== (q.get('state') || '').split('#')[0] || Date.now() - st.t > 15 * 6e4)
+    return fail('This sign-in was not started here, or it is older than 15 minutes. · Login ini bukan dimulai dari browser ini, atau sudah lewat 15 menit. Ulangi dari awal di browser yang sama.');
+  $('done').hidden = false; $('code').textContent = q.get('code').split('#')[0];
+  $('copy').onclick = () => navigator.clipboard.writeText($('code').textContent).then(() => { $('copy').textContent = 'Copied ✓ · Tersalin ✓'; });
+});

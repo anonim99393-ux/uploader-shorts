@@ -80,3 +80,9 @@ CREATE TABLE IF NOT EXISTS captions (
   tiktok_caption TEXT NOT NULL,
   at             TEXT NOT NULL
 );
+
+-- Penyalinan Git -> database: waktu commit terakhir tiap bagian, supaya salinan lama tidak menimpa yang baru.
+CREATE TABLE IF NOT EXISTS sync_marks (
+  part        TEXT PRIMARY KEY,
+  at          TEXT NOT NULL
+);

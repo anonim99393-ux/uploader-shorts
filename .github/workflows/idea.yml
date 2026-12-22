@@ -42,3 +42,10 @@ jobs:
           [ -n "$P" ] && [ "$T" = "$(git rev-parse "$P^{tree}")" ] && exit 0
           C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" ${P:+-p "$P"} -m "Idea: $ACTION")
           git push -q origin "$C:refs/heads/ideas"
+      - name: Copy to the database (Git stays the reference)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py sync

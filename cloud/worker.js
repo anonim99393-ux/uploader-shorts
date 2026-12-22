@@ -6,7 +6,15 @@
 //   POST /result  {content_id, platform, repost_no, run_id, ok, link, error, format, publish_at}   after it
 //   POST /sync    copies of the Git branches (tools/gp_db.py sync); only the parts that are sent are touched
 //   GET  /dump    everything in the database (tools/gp_db.py check compares it with Git)
+//   GET  /queue   the waiting videos (the scheduler)
+// The app (app.html) has no key: POST /login {token} asks GitHub whether that token's user runs the repo, and answers
+// with a pass for 12 hours that opens only PUT /video and these. The GitHub token is not stored or logged:
+//   GET  /app?stats=<updated_at>&trends=<updated_at>   all the app shows, in the shapes of the Git files
+//   POST /app/queue {edits: [{video, post_at | start, edited}]} or {add: {...}}      POST /app/state {captions, target}
 // Videos cannot be read, listed or deleted here.
+const REPO = 'anonim99393-ux/uploader-shorts', APP = 'https://anonim99393-ux.github.io';
+const CORS = {'Access-Control-Allow-Origin': APP, 'Access-Control-Allow-Methods': 'GET, POST, PUT', 'Vary': 'Origin',
+  'Access-Control-Allow-Headers': 'authorization, content-type, x-content-sha256', 'Access-Control-Max-Age': '86400'};
 const json = (status, body) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
 const sha = t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -16,6 +24,25 @@ const PLATFORMS = ['youtube', 'tiktok', 'instagram'];
 async function allowed(req, key) {
   const got = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
   return !!key && key.length >= 32 && crypto.subtle.timingSafeEqual(await sha(got), await sha(key));
+}
+
+// ---- the app's pass: "<expires>.<HMAC>", made from GP_API_KEY (a new key ends every pass) ----
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function sign(env, exp) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.GP_API_KEY), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('app:' + exp)));
+}
+async function passOk(req, env) {
+  const m = (req.headers.get('Authorization') || '').match(/^Bearer (\d{13})\.([0-9a-f]{64})$/);
+  return !!m && +m[1] > Date.now() && !!env.GP_API_KEY && crypto.subtle.timingSafeEqual(await sha(m[2]), await sha(await sign(env, m[1])));
+}
+async function login(req, env) {
+  const t = String((await req.json().catch(() => ({})))?.token || '');
+  if (!env.GP_API_KEY || !/^(github_pat_|ghp_|gho_|ghu_)[A-Za-z0-9_]{20,255}$/.test(t)) return json(401, {error: 'unauthorized'});
+  const r = await fetch('https://api.github.com/repos/' + REPO, {headers: {Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json', 'User-Agent': 'gp-api'}});
+  if (!r.ok || (await r.json()).permissions?.admin !== true) return json(r.status >= 500 ? 502 : 401, {error: 'unauthorized'});
+  const exp = Date.now() + 12 * 36e5;
+  return json(200, {pass: exp + '.' + await sign(env, exp), exp});
 }
 
 async function putVideo(req, env, m) {
@@ -57,32 +84,92 @@ async function result(db, b) {
 
 // One statement per table (rows come as one JSON list), and only rows that really changed are written.
 const from = cols => 'SELECT ' + cols.map(c => `json_extract(value, '$.${c}')`).join(', ') + ' FROM json_each(?1) WHERE true';
-function upsert(table, cols, keys, extra = '') {
+function upsert(table, cols, keys, extra = '', only = '1') {
   const rest = cols.filter(c => !keys.includes(c));
   return `INSERT INTO ${table} (${cols.join(', ')}) ${from(cols)} ON CONFLICT (${keys.join(', ')}) DO UPDATE SET `
-    + rest.map(c => `${c} = excluded.${c}`).join(', ') + extra + ' WHERE ' + rest.map(c => `${table}.${c} IS NOT excluded.${c}`).join(' OR ');
+    + rest.map(c => `${c} = excluded.${c}`).join(', ') + extra + ` WHERE (${only}) AND (` + rest.map(c => `${table}.${c} IS NOT excluded.${c}`).join(' OR ') + ')';
 }
 const gone = (table, key) => `DELETE FROM ${table} WHERE ${key} NOT IN (SELECT json_extract(value, '$.${key}') FROM json_each(?1))`;
 const SYNC = {
   post_queue: [upsert('post_queue', ['video', 'content_id', 'storage', 'r2_key', 'size_bytes', 'post_json', 'post_at', 'started_at', 'status'], ['video'],
-      ", version = post_queue.version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')"),
+      ", version = post_queue.version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')",
+      // a time the owner just changed in the app ("edited") is not undone by a Git copy that does not have it yet
+      "post_queue.status = 'done' OR excluded.started_at IS NOT NULL OR (post_queue.started_at IS NULL AND COALESCE(json_extract(excluded.post_json, '$.edited'), '') >= COALESCE(json_extract(post_queue.post_json, '$.edited'), ''))"),
     "UPDATE post_queue SET status = 'done', updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE status != 'done' AND video NOT IN (SELECT json_extract(value, '$.video') FROM json_each(?1))"],
   post_log: [upsert('post_log', ['content_id', 'platform', 'repost_no', 'video', 'status', 'link', 'format', 'publish_at', 'at'], ['content_id', 'platform', 'repost_no'])],
-  stats: [upsert('stats', ['name', 'json', 'updated_at'], ['name'])],
+  stats: [upsert('stats', ['name', 'json', 'updated_at'], ['name'], '', 'excluded.updated_at >= stats.updated_at')],
   ideas: [upsert('ideas', ['id', 'text', 'src', 'from_text', 'done', 'at'], ['id']), gone('ideas', 'id')],
-  app_state: [upsert('app_state', ['key', 'value', 'at'], ['key']), gone('app_state', 'key')],
+  app_state: [upsert('app_state', ['key', 'value', 'at'], ['key'], '', 'excluded.at >= app_state.at'),   // younger than 10 minutes: maybe not in Git yet
+    gone('app_state', 'key') + " AND at < (strftime('%s', 'now') - 600) * 1000"],
   captions: [upsert('captions', ['video', 'tiktok_caption', 'at'], ['video']), gone('captions', 'video')],
   // history (json) covers only the last 100 comments: an id that left it keeps the json it had
   comments_seen: [`INSERT INTO comments_seen (purpose, platform, comment_id, json) ${from(['purpose', 'platform', 'comment_id', 'json'])}
     ON CONFLICT (purpose, platform, comment_id) DO UPDATE SET json = excluded.json WHERE excluded.json IS NOT NULL AND comments_seen.json IS NOT excluded.json`],
 };
-async function sync(db, b) {
+// b.at = {part: time of the Git commit it was read from}: a slower, older copy never overwrites a newer one.
+async function sync(db, {at = {}, ...b}) {
+  const marks = Object.fromEntries((await db.prepare('SELECT part, at FROM sync_marks').all()).results.map(r => [r.part, r.at])), old = [];
+  for (const n of Object.keys(b)) if (at[n] && at[n] < (marks[n] || '')) { delete b[n]; old.push(n); }
   const names = Object.keys(b);
+  if (!names.length && old.length) return json(200, {ok: true, changed: {}, old});
   if (!names.length || names.some(n => !SYNC[n] || !Array.isArray(b[n]))) return json(400, {error: 'unknown or empty parts'});
   const st = names.flatMap(n => SYNC[n].map(q => [n, db.prepare(q).bind(JSON.stringify(b[n]))]));
+  for (const n of names) if (at[n]) st.push(['', db.prepare('INSERT INTO sync_marks (part, at) VALUES (?1, ?2) ON CONFLICT (part) DO UPDATE SET at = excluded.at').bind(n, String(at[n]))]);
   const res = await db.batch(st.map(x => x[1])), changed = {};   // one transaction: all of it or nothing
   res.forEach((r, i) => { changed[st[i][0]] = (changed[st[i][0]] || 0) + (r.meta?.changes || 0); });
-  return json(200, {ok: true, changed});
+  delete changed['']; return json(200, {ok: true, changed, old});
+}
+
+// ---- the app ----
+const VIDEO = /^[A-Za-z0-9._-]{1,120}\.mp4$/, ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
+const waiting = db => db.prepare("SELECT video, content_id, post_json, post_at, started_at FROM post_queue WHERE status != 'done' ORDER BY post_at");
+const queueOut = rows => rows.map(r => ({video: r.video, blob: r.content_id, post: {...JSON.parse(r.post_json), post_at: r.post_at || undefined, started: r.started_at || undefined}}));
+async function appData(db, q) {
+  const [queue, log, caps, com, ideas, state, docs] = (await db.batch([waiting(db),
+    db.prepare("SELECT video, content_id AS blob, platform, link, at, format, publish_at FROM post_log WHERE status = 'posted' ORDER BY at, id"),
+    db.prepare('SELECT video, at, tiktok_caption FROM captions ORDER BY at'),
+    db.prepare("SELECT platform, comment_id, json FROM comments_seen WHERE purpose = 'reply'"),
+    db.prepare('SELECT id, text, src, from_text, done, at FROM ideas ORDER BY at, id'),
+    db.prepare('SELECT key, value, at FROM app_state'),
+    db.prepare("SELECT name, updated_at, CASE WHEN updated_at = CASE name WHEN 'stats' THEN ?1 ELSE ?2 END THEN NULL ELSE json END AS json FROM stats WHERE name IN ('stats', 'trends')")
+      .bind(q.get('stats') || '', q.get('trends') || '')])).map(r => r.results);
+  const replied = {youtube: [], instagram: []}, st = {captions: {}};
+  for (const c of com) (replied[c.platform] ||= []).push(c.comment_id);
+  replied.history = com.filter(c => c.json).map(c => JSON.parse(c.json)).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-100);
+  for (const s of state) {
+    if (s.key === 'target') { st.target = {v: s.value, at: s.at}; continue; }
+    const i = s.key.lastIndexOf(':'), v = s.key.slice(8, i); (st.captions[v] ||= {})[s.key.slice(i + 1)] = s.at;
+  }
+  const doc = n => docs.find(d => d.name === n), clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
+  const rest = JSON.stringify({queue: queueOut(queue), posted: log.map(clean), pins: caps, replied, state: st,
+    ideas: ideas.map(({from_text, done, ...i}) => clean({...i, from: from_text, done: !!done})), at: {stats: doc('stats')?.updated_at, trends: doc('trends')?.updated_at}});
+  // stats and trends go out as the text they are stored as (null = the app already has this one)
+  return new Response(rest.slice(0, -1) + `,"stats":${doc('stats')?.json || 'null'},"trends":${doc('trends')?.json || 'null'}}`,
+    {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
+}
+async function appQueue(db, b) {
+  if (b.add) {   // ➕ Upload manual, right after its post.json went to Git
+    const a = b.add, p = a.post, r2 = p && p.r2;
+    if (!VIDEO.test(a.video || '') || !/^[0-9a-f]{40}$/.test(a.blob || '') || !p || typeof p !== 'object' || (r2 && r2.key !== `queue/${a.blob}/${a.video}`)) return json(400, {error: 'bad video'});
+    if ([p.post_at, p.started].some(t => t && !ISO.test(t))) return json(400, {error: 'bad time'});
+    await db.prepare(SYNC.post_queue[0]).bind(JSON.stringify([{video: a.video, content_id: a.blob, storage: r2 ? 'r2' : 'git', r2_key: r2 ? r2.key : null, size_bytes: r2 ? r2.size | 0 : null,
+      post_json: JSON.stringify(p), post_at: p.post_at || null, started_at: p.started || null, status: p.started ? 'started' : 'queued'}])).run();
+    return json(200, {ok: true});
+  }
+  const ed = b.edits;
+  if (!Array.isArray(ed) || !ed.length || ed.length > 30 || ed.some(e => !VIDEO.test(e?.video || '') || !ISO.test(e.edited || '') || Date.parse(e.edited) > Date.now() + 3e5 || (e.post_at && !ISO.test(e.post_at)))) return json(400, {error: 'bad edits'});
+  const res = await db.batch(ed.map(e => db.prepare(`UPDATE post_queue SET version = version + 1, updated_at = ?2, post_json = json_set(post_json, '$.edited', ?2), `
+    + (e.start ? "started_at = ?2, status = 'started'" : 'post_at = ?3') + ' WHERE video = ?1 AND started_at IS NULL AND status != \'done\' RETURNING video')
+    .bind(...[e.video, e.edited, ...(e.start ? [] : [e.post_at || null])])));
+  return json(200, {ok: true, changed: res.flatMap(r => r.results.map(x => x.video))});   // missing ones: started already, or not here yet
+}
+async function appState(db, b) {
+  const st = [], max = Date.now() + 3e5, ok = t => Number.isInteger(t) && t > 0 && t <= max;
+  const put = (k, v, at) => st.push(db.prepare('INSERT INTO app_state (key, value, at) VALUES (?1, ?2, ?3) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at WHERE excluded.at > app_state.at').bind(k, v, at));
+  for (const [v, c] of Object.entries(b.captions || {})) for (const k of ['copied', 'hidden']) if (VIDEO.test(v) && ok(c?.[k])) put(`caption:${v}:${k}`, 1, c[k]);
+  if (b.target && Number.isInteger(b.target.v) && b.target.v >= 1 && b.target.v <= 50 && ok(b.target.at)) put('target', b.target.v, b.target.at);
+  if (!st.length || st.length > 200) return json(400, {error: 'nothing to save'});
+  await db.batch(st); return json(200, {ok: true});
 }
 
 async function dump(db) {
@@ -90,19 +177,28 @@ async function dump(db) {
   return json(200, Object.fromEntries(names.map((n, i) => [n, res[i].results])));
 }
 
+async function answer(req, env) {
+  const url = new URL(req.url), path = url.pathname, op = req.method + ' ' + path;
+  if (op === 'POST /login') return login(req, env);
+  const key = await allowed(req, env.GP_API_KEY);
+  if (!key && !await passOk(req, env)) return json(401, {error: 'unauthorized'});
+  const m = path.match(/^\/video\/([0-9a-f]{40})\/([A-Za-z0-9._-]{1,120}\.mp4)$/);
+  if (req.method === 'PUT' && m) return putVideo(req, env, m);
+  if (op === 'GET /health') return json(200, {ok: true});
+  if (op === 'GET /app') return appData(env.DB, url.searchParams);
+  if (key && op === 'GET /dump') return dump(env.DB);
+  if (key && op === 'GET /queue') return json(200, queueOut((await waiting(env.DB).all()).results));
+  const post = {'POST /app/queue': appQueue, 'POST /app/state': appState, ...(key ? {'POST /claim': claim, 'POST /result': result, 'POST /sync': sync} : {})}[op];
+  if (!post) return json(404, {error: 'not found'});
+  let b; try { b = await req.json(); } catch { return json(400, {error: 'not JSON'}); }
+  return b && typeof b === 'object' ? post(env.DB, b) : json(400, {error: 'not an object'});
+}
+
 export default {
   async fetch(req, env) {
-    if (!await allowed(req, env.GP_API_KEY)) return json(401, {error: 'unauthorized'});
-    const path = new URL(req.url).pathname, op = req.method + ' ' + path;
-    const m = path.match(/^\/video\/([0-9a-f]{40})\/([A-Za-z0-9._-]{1,120}\.mp4)$/);
-    if (req.method === 'PUT' && m) return putVideo(req, env, m);
-    try {
-      if (op === 'GET /health') return json(200, {ok: true});
-      if (op === 'GET /dump') return await dump(env.DB);
-      const post = {'POST /claim': claim, 'POST /result': result, 'POST /sync': sync}[op];
-      if (!post) return json(404, {error: 'not found'});
-      let b; try { b = await req.json(); } catch { return json(400, {error: 'not JSON'}); }
-      return b && typeof b === 'object' ? await post(env.DB, b) : json(400, {error: 'not an object'});
-    } catch (e) { return json(500, {error: 'database: ' + e.message}); }
+    if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: CORS});
+    let r; try { r = await answer(req, env); } catch (e) { r = json(500, {error: 'database: ' + e.message}); }
+    r = new Response(r.body, r); for (const [k, v] of Object.entries(CORS)) r.headers.set(k, v);
+    return r;
   },
 };

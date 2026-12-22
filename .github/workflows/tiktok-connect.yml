@@ -24,10 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Exchange the code for tokens
-        env:
-          TIKTOK_CODE: ${{ inputs.code }}
         run: |
-          echo "::add-mask::$TIKTOK_CODE"
+          # read from the event file, not "env:": GitHub prints a step's env in the public log before anything can mask it
+          TIKTOK_CODE=$(python3 -c "import json,os; print(json.load(open(os.environ['GITHUB_EVENT_PATH']))['inputs'].get('code') or '')")
+          [ -n "$TIKTOK_CODE" ] || { echo "kodenya kosong"; exit 1; }
+          echo "::add-mask::$TIKTOK_CODE"; export TIKTOK_CODE
           python3 tools/tiktok_upload.py connect --token-file "$RUNNER_TEMP/tok.json"
       - name: Store the tokens encrypted
         run: |

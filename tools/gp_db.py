@@ -8,6 +8,8 @@ Turn off: "db_mode": "git" in cloud/config.json on main. Env: GP_API_KEY (or inj
         right before an upload. exit 0: go ahead; 10: already posted (prints "uploaded: <link>" like the uploaders do);
         11: another run holds it, or one died half-way: look on the platform first
   result --state claim.json --res res/x.json --outcome success|failure|cancelled --post post.json
+  due --commit SHA   the queued video whose time has come (post-scheduled.yml): Git's queue, with the times the owner
+        changed in the app when those are newer. exit 0 prints its name, or nothing; other: database down, use Git alone
   sync  copy the Git branches into the database         check  compare both, exit 1 when they differ
   selftest  the anti-double rules, with a made-up video ("tes-db.mp4")
 """
@@ -96,7 +98,9 @@ def read(commit, path, default):
 
 
 def from_git():
-    out, c = {}, branch('post-queue'); rows = []
+    out, marks, c = {}, {}, branch('post-queue'); rows = []
+    stamp = lambda commit: utc(git('show', '-s', '--format=%cI', commit).strip()) if commit else dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    marks['post_queue'] = stamp(c)
     ids = {l.split('\t')[1]: l.split()[2] for l in git('ls-tree', '-r', c).splitlines()} if c else {}
     for p in ids:
         if not p.startswith('queue/') or not p.endswith('.mp4.post.json'): continue
@@ -116,6 +120,7 @@ def from_git():
             rows.append({'content_id': e['blob'], 'platform': e['platform'], 'repost_no': n[k], 'video': e['video'], 'status': 'posted',
                          'link': e.get('link') or None, 'format': e.get('format'), 'publish_at': utc(e.get('publish_at')), 'at': utc(e['at'])})
         out['post_log'] = rows
+        marks['captions'] = stamp(c)
         out['captions'] = list({x['video']: {'video': x['video'], 'tiktok_caption': x['tiktok_caption'], 'at': utc(x['at'])}
                                 for x in read(c, 'pins.json', []) if x.get('tiktok_caption')}.values())
         rep = read(c, 'replied.json', {}); hist = {(h.get('p'), str(h.get('cid'))): h for h in rep.get('history', []) if h.get('cid')}
@@ -123,6 +128,7 @@ def from_git():
                                 for p, i in dict.fromkeys([(p, str(i)) for p in ('youtube', 'instagram') for i in rep.get(p, [])] + list(hist))]
     c = branch('ideas')
     if c:
+        marks['ideas'] = stamp(c)
         out['ideas'] = [{'id': str(i['id']), 'text': i['text'], 'src': i.get('src'), 'from_text': i['from'] if isinstance(i.get('from'), str) else json.dumps(i['from'], ensure_ascii=False) if i.get('from') else None,
                          'done': int(bool(i.get('done'))), 'at': utc(i['at'])} for i in read(c, 'ideas.json', [])]
         out.setdefault('comments_seen', []).extend({'purpose': 'idea', 'platform': s.split(':', 1)[0], 'comment_id': s.split(':', 1)[1], 'json': None}
@@ -139,13 +145,29 @@ def from_git():
             d = read(c, name + '.json', None)
             if d is not None: docs.append({'name': name, 'json': json.dumps(d, ensure_ascii=False), 'updated_at': utc(d.get('updated_at')) or '1970-01-01T00:00:00Z'})
     if docs: out['stats'] = docs
-    return out
+    return out, marks
 
 
 def cmd_sync(a):
     if not on(): print('db_mode git: database tidak dipakai'); return
-    r = api('POST', '/sync', from_git())
+    data, at = from_git(); r = api('POST', '/sync', {**data, 'at': at})
     print('database disamakan dengan Git; baris berubah:', ', '.join(f'{k} {v}' for k, v in r['changed'].items() if v) or 'tidak ada')
+
+
+def newer(g, d):   # the time that counts: Git's texts g, the database's d ("edited" = when the owner changed it)
+    return d if d and (d.get('edited') or '') > (g.get('edited') or '') else g
+
+
+def cmd_due(a):
+    if not on(): sys.exit(3)
+    db = {r['video']: r['post'] for r in api('GET', '/queue', tries=2)}; now = dt.datetime.now(dt.timezone.utc); due = []
+    for p in git('ls-tree', '--name-only', a.commit, 'queue/').split():
+        if not p.endswith('.mp4.post.json'): continue
+        v = p[6:-10]; g = json.loads(git('show', f'{a.commit}:{p}')); at = newer(g, db.get(v)).get('post_at')
+        if g.get('started') or not at: continue
+        when = dt.datetime.fromisoformat(at.replace('Z', '+00:00'))
+        if when <= now: due.append((when, v))
+    if due: print(min(due)[1])
 
 
 KEYS = {'post_queue': ('video',), 'post_log': ('content_id', 'platform', 'repost_no'), 'captions': ('video',), 'ideas': ('id',),
@@ -153,7 +175,7 @@ KEYS = {'post_queue': ('video',), 'post_log': ('content_id', 'platform', 'repost
 
 
 def cmd_check(a):
-    want, have, bad = from_git(), api('GET', '/dump'), []
+    (want, _), have, bad = from_git(), api('GET', '/dump'), []
     have['post_queue'] = [r for r in have['post_queue'] if r['status'] != 'done']
     have['post_log'] = [r for r in have['post_log'] if r['status'] == 'posted']   # claims and failures are not in Git
     for t, rows in want.items():
@@ -190,6 +212,7 @@ if __name__ == '__main__':
     for o in ('--blob', '--video', '--state'): c.add_argument(o, required=True)
     c = s.add_parser('result'); c.add_argument('--post')
     for o in ('--state', '--res', '--outcome'): c.add_argument(o, required=True)
+    s.add_parser('due').add_argument('--commit', required=True)
     for n in ('sync', 'check', 'selftest'): s.add_parser(n)
     a = p.parse_args()
     try: globals()['cmd_' + a.cmd](a)
