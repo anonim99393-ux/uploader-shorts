@@ -1,4 +1,4 @@
-import bpy, math, random
+import bpy, math, random, os
 import numpy as np
 from mathutils import Vector, Matrix, Euler, Quaternion
 FPS=24
@@ -8,7 +8,7 @@ PI=math.pi
 FONT=None
 def font():
     global FONT
-    if FONT is None: FONT=bpy.data.fonts.load('/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf')
+    if FONT is None: FONT=bpy.data.fonts.load(next(f for f in (os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/fonts/InterDisplay-ExtraBold.otf','/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf') if os.path.exists(f)))
     return FONT
 COLL={}
 CUR=[S.collection]

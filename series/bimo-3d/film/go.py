@@ -1,4 +1,4 @@
-"""still name@t,... dir w spp | anim names w spp [k/n] | sheet k n every(s) w"""
+"""still name@t,... dir w spp | anim names w spp [k/n] | sheet k n every(s) w | range from to w spp [every]"""
 import sys,os,time; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from shots2 import *
 HERE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,17 +18,18 @@ if __name__=='__main__':
             if j%n_!=k_: continue
             P,se,dr,a_,b_=play(nm_); se(); i=0
             while i<len(P): dr(round(i)); shoot(f'{od}/{a_+i/FPS:06.2f}_{nm_}.jpg'); i+=ev*FPS
-    if m=='anim':
-        conf(int(sys.argv[3]),int(sys.argv[4])); od=HERE+'/frames'; os.makedirs(od,exist_ok=True)
-        for nm_ in sys.argv[2].split(','):
-            P,se,dr,a_,b_=play(nm_); se(); f0=round(a_*FPS)
-            mb=nm_[:2]=='01'; S.render.use_motion_blur=mb; S.render.motion_blur_shutter=1.0; [o.animation_data_clear() for o in bpy.data.objects if o.animation_data]
+    if m in('anim','range'):
+        if m=='anim': want=None; names=sys.argv[2].split(','); conf(int(sys.argv[3]),int(sys.argv[4]))
+        else: want=set(range(int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[6]) if len(sys.argv)>6 else 1)); names=[n for n,a,b in SHOTS if any(round(a*FPS)<=f<round(b*FPS) for f in want)]; conf(int(sys.argv[4]),int(sys.argv[5]))
+        od=HERE+'/frames'; os.makedirs(od,exist_ok=True)
+        for nm_ in names:
+            P,se,dr,a_,b_=play(nm_); se(); f0=round(a_*FPS); mb=nm_[:2]=='01'; S.render.use_motion_blur=mb; S.render.motion_blur_shutter=1.0; [o.animation_data_clear() for o in bpy.data.objects if o.animation_data]
             BO=[CAM]+[o for o in COLL['robot'].objects if o.type=='EMPTY']
             for i in range(len(P)):
                 o_=f'{od}/{f0+i:05d}.jpg'
-                if os.path.exists(o_): continue
+                if (want is not None and f0+i not in want) or os.path.exists(o_): continue
                 T_=time.time()
-                if mb:   # real motion blur: keys on this frame and the next, rendered in between
+                if mb:   # real motion blur: keys on this frame and the next, rendered in between; none across a cut
                     j2=min(i+1,len(P)-1); dr(j2); c1_=CAM.location.copy(); dr(i); j2=i if (CAM.location-c1_).length>.5 else j2
                     for fr,j in((1,i),(3,j2)):
                         dr(j)
