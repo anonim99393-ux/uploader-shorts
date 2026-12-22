@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'claude/**']
-    paths: ['cloud/**', 'tools/r2.py', '.github/workflows/cloud-setup.yml']
+    paths: ['cloud/**', 'tools/r2.py', 'tools/gp_db.py', '.github/workflows/cloud-setup.yml']
 permissions:
   contents: read
 concurrency: cloud-setup
@@ -38,3 +38,20 @@ jobs:
         run: |
           set -o pipefail
           python3 tools/r2.py workertest | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test the anti-double rules in the database
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: |
+          set -o pipefail
+          python3 tools/gp_db.py selftest | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remove the test rows
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 cloud/setup.py cleanup > /dev/null
+      - name: Copy Git to the database and compare
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: |
+          set -o pipefail
+          { python3 tools/gp_db.py sync && python3 tools/gp_db.py check; } | tee -a "$GITHUB_STEP_SUMMARY"
