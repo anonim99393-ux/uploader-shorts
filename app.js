@@ -1242,7 +1242,7 @@ async function loadQueue(force) {
         continue;
       }
       const others = items.filter(x => x.v !== v && x.d.post_at).map(x => +new Date(x.d.post_at));
-      if (going) { if (d.post_at) QTAKEN.push(+new Date(d.post_at)); } else QITEMS.push({v, at: d.post_at});
+      if (going) { if (d.post_at) QTAKEN.push(+new Date(d.post_at)); } else QITEMS.push({v, at: d.post_at, title});
       qh.push(`<div class="sc" data-v="${esc(v)}"><div class="cv" style="background:${cover(v)}"><span class="when">${esc(badge)}</span><div class="t">${esc(title)}</div></div>
         <div class="bd">${going ? '' : r2Warn(d)}${Object.keys(jobs).length ? `<div class="tiles">${PLATS.map(k => tile(k, jst(k))).join('')}</div>` : ''}
         ${TOKEN && !going ? `<input type="datetime-local" min="${toLocalInput(new Date().toISOString())}" value="${toLocalInput(d.post_at)}">
@@ -1253,10 +1253,7 @@ async function loadQueue(force) {
     }
     FAILV = fv; $('actq').innerHTML = ah.join(''); renderQueue();
     $('n-sch').textContent = qh.length;
-    const pk = peakHours();
-    $('peakbar').innerHTML = TOKEN && QITEMS.length ? `<button class="bigb sec" id="peakall">🔥 Atur ${QITEMS.length > 1 ? 'semua' : ''} ke jam rame penonton</button>
-      <div class="mute small" style="margin:6px 4px 0">Jam rame: ${pk.hours.map(h => String(h).padStart(2, '0') + '.00').join(', ')} WIB
-      ${pk.data ? '(dari views video lu + jam rame umum)' : '(jam rame umum penonton Indonesia; nanti ikut data views lu)'}. Atau pilih jam sendiri di kartu.</div>` : '';
+    renderPeak();
     $('sched').innerHTML = qh.length ? qh.join('') : '<div class="card mute small" style="flex:1">Antrean kosong: semua video sudah terupload.</div>';
     $('sched').querySelectorAll('.sc').forEach(c => c.classList.toggle('solo', qh.length === 1));
     // recent results
@@ -1301,7 +1298,7 @@ $('sched').onclick = $('actq').onclick = async e => {
 // Writing files needs the token's Contents permission (Read and write): a file cannot go through a workflow input.
 const MU_FORMATS = ['Skit Raka', 'Mitos vs fakta', 'Tebak-tebakan', 'Dialog Raka vs Raka 2027', 'Eksperimen "kalau X…"', 'Countdown "N hal…"',
   'Gimana X dibangun?', 'Kenapa…? (penjelasan)', 'Proses pembuatan', 'Tips & trik', 'Lainnya'];
-let MU_WHEN = 'peak';
+let MU_WHEN = 'peak', MU_LONG = false;
 $('mu-format').innerHTML = MU_FORMATS.map(f => `<option>${esc(f)}</option>`).join('');
 const muPeak = () => { const t = peakHours().hours.map(h => peakAt(h, [...QTAKEN, ...QITEMS.filter(x => x.at).map(x => +new Date(x.at))])).filter(Boolean).sort((a, b) => a - b)[0];
   return t ? new Date(t).toISOString().replace(/\.\d+Z$/, 'Z') : null; };
@@ -1311,9 +1308,16 @@ function muHint() {
   $('mu-whenhint').textContent = MU_WHEN === 'peak' ? (p ? 'Jam rame berikutnya yang kosong: ' + when(p) + ' WIB' : '')
     : MU_WHEN === 'now' ? 'Langsung diupload begitu file selesai terkirim.' : 'Jam bisa diubah lagi nanti di kartu antrean.';
   ['yt', 'tt', 'ig'].forEach(k => $('mu-' + k + 'box').style.display = $('mu-' + k).checked ? '' : 'none');
+  $('mu-go').textContent = MU_WHEN === 'now' ? '🚀 Upload sekarang' : '⬆️ Kirim ke antrean'; $('mu-long').style.display = MU_LONG ? '' : 'none';
 }
-$('mu-when').onclick = e => { const b = e.target.closest('button'); if (!b) return; MU_WHEN = b.dataset.w;
-  $('mu-when').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+const muWhen = w => { MU_WHEN = w; $('mu-when').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.w === w)); };
+// Over 3 minutes = a normal YouTube video, not a Short (owner 22 Dec 2026): it goes out at once, to YouTube only, and
+// takes no busy hour. Only the starting choice: everything can still be changed. A short file puts the usual choice back.
+function muLong(on) {
+  if (on !== MU_LONG) { MU_LONG = on; muWhen(on ? 'now' : 'peak'); $('mu-yt').checked = true; $('mu-tt').checked = $('mu-ig').checked = !on; }
+  muHint();
+}
+$('mu-when').onclick = e => { const b = e.target.closest('button'); if (!b) return; muWhen(b.dataset.w);
   if (MU_WHEN === 'pick' && !$('mu-at').value) $('mu-at').value = toLocalInput(muPeak()); muHint(); };
 ['mu-yt', 'mu-tt', 'mu-ig'].forEach(id => $(id).onchange = muHint);
 $('manual').addEventListener('toggle', () => { if (!$('manual').open) return; muHint();
@@ -1321,10 +1325,10 @@ $('manual').addEventListener('toggle', () => { if (!$('manual').open) return; mu
 $('mu-file').onchange = () => { const f = $('mu-file').files[0]; $('mu-info').textContent = '';
   if (!f) return;
   const v = document.createElement('video'); v.preload = 'metadata'; v.src = URL.createObjectURL(f);
-  v.onloadedmetadata = () => { URL.revokeObjectURL(v.src);
+  v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); if ($('mu-file').files[0] !== f) return;
+    muLong(v.duration > 180);
     $('mu-info').textContent = `${(f.size / 1e6).toFixed(1)} MB · ${Math.round(v.duration)} detik · ${v.videoWidth}×${v.videoHeight}`
-      + (v.duration > 180 ? ' · lebih dari 3 menit: di YouTube jadi video biasa, bukan Shorts' : '')
-      + (v.videoWidth > v.videoHeight ? ' · ⚠️ video mendatar, Shorts/TikTok paling bagus vertikal' : ''); };
+      + (v.duration <= 180 && v.videoWidth > v.videoHeight ? ' · ⚠️ video mendatar, Shorts/TikTok paling bagus vertikal' : ''); };
   if (!$('mu-title').value) $('mu-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 91);
 };
 const fileB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]);
@@ -1408,7 +1412,7 @@ $('mu-go').onclick = () => working(async () => {
     prog.value = 100;
     toast(MU_WHEN === 'now' ? 'Upload dimulai 🚀 hasilnya muncul di tab Upload' : 'Masuk antrean ✅ diupload ' + when(at) + ' WIB', 6000);
     msg('✅ ' + (MU_WHEN === 'now' ? 'Lagi diupload ke ' : 'Dijadwal ' + when(at) + ' WIB ke ') + PLATS.filter(k => on[k]).map(k => QPL[k]).join(', ') + '.');
-    ['mu-file', 'mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap'].forEach(id => $(id).value = ''); $('mu-info').textContent = '';
+    ['mu-file', 'mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap'].forEach(id => $(id).value = ''); $('mu-info').textContent = ''; muLong(false);
     setTimeout(() => loadQueue(true), 2500);
   } catch (e) {
     if (e.message === 'batal') msg('');
@@ -1420,20 +1424,52 @@ $('mu-go').onclick = () => working(async () => {
 });
 
 ['focusin', 'input', 'change'].forEach(ev => $('sched').addEventListener(ev, e => { if (e.target.matches('input')) QEDIT = Date.now(); }));
-$('peakbar').onclick = async e => {
-  if (!e.target.closest('#peakall')) return;
-  const hours = peakHours().hours, taken = [...QTAKEN], plan = [];
-  for (const it of [...QITEMS].sort((a, b) => (a.at || '9').localeCompare(b.at || '9'))) {
+// 🔥 All to busy hours: the button opens a list where the owner ticks which videos move (22 Dec 2026). Unticked ones keep
+// their time, and the others stay clear of it. PEAK = null (closed) | {off: unticked videos, plan: [[video, new time]], busy}.
+let PEAK = null;
+function peakPlan() {
+  const hours = peakHours().hours, off = QITEMS.filter(x => PEAK.off.has(x.v)), plan = [];
+  const taken = [...QTAKEN, ...off.filter(x => x.at).map(x => +new Date(x.at))];
+  for (const it of QITEMS.filter(x => !PEAK.off.has(x.v)).sort((a, b) => (a.at || '9').localeCompare(b.at || '9'))) {
     const t = hours.map(h => peakAt(h, taken)).filter(Boolean).sort((a, b) => a - b)[0];
     if (!t) break; taken.push(t); plan.push([it.v, new Date(t).toISOString().replace(/\.\d+Z$/, 'Z')]);
   }
-  if (!plan.length || !confirm('Jadwal baru (jam rame penonton):\n\n' + plan.map(([v, t]) => '• ' + when(t) + ' — ' + nice(v)).join('\n') + '\n\nSimpan?')) return;
-  e.target.disabled = true;
-  let how = '';
+  return plan;
+}
+function renderPeak() {
+  if (PEAK?.busy) return;
+  if (!TOKEN || !QITEMS.length) { PEAK = null; $('peakbar').innerHTML = ''; return; }
+  const pk = peakHours(), hint = `<div class="mute small" style="margin:6px 4px 0">Jam rame: ${pk.hours.map(h => String(h).padStart(2, '0') + '.00').join(', ')} WIB
+      ${pk.data ? '(dari views video lu + jam rame umum)' : '(jam rame umum penonton Indonesia; nanti ikut data views lu)'}. Atau pilih jam sendiri di kartu.</div>`;
+  if (!PEAK) { $('peakbar').innerHTML = `<button class="bigb sec" id="peakall">🔥 Atur ${QITEMS.length > 1 ? 'semua' : ''} ke jam rame penonton</button>` + hint; return; }
+  PEAK.plan = peakPlan();
+  const to = Object.fromEntries(PEAK.plan), n = PEAK.plan.length, on = QITEMS.filter(x => !PEAK.off.has(x.v)).length;
+  $('peakbar').innerHTML = `<div class="rowl pkl"><label class="rw"><input type="checkbox" id="pk-all"><b class="grow">Centang semua</b><span class="mute small">${on} / ${QITEMS.length}</span></label>
+    ${QITEMS.map(x => { const old = x.at ? when(x.at) : 'Belum dijadwal', off = PEAK.off.has(x.v);
+      return `<label class="rw${off ? ' off' : ''}"><input type="checkbox" data-v="${esc(x.v)}"${off ? '' : ' checked'}><span class="grow"><span class="t">${esc(x.title)}</span>
+        <span class="w">${off ? `${esc(old)} · nggak diubah` : !to[x.v] ? 'nggak ada jam rame yang kosong' : to[x.v] === x.at ? `${esc(old)} · udah pas` : `${esc(old)} → <b>${esc(when(to[x.v]))}</b>`}</span></span></label>`; }).join('')}</div>
+    <div class="pkb"><button class="bigb sec" id="pk-no">Batal</button><button class="bigb" id="pk-ok"${n ? '' : ' disabled'}>💾 Simpan (${n} video)</button></div>` + hint;
+  const all = $('pk-all'); all.checked = on === QITEMS.length; all.indeterminate = on > 0 && on < QITEMS.length;
+}
+$('peakbar').onchange = e => {
+  if (!PEAK || PEAK.busy) return;
+  const v = e.target.dataset.v;
+  if (e.target.id === 'pk-all') PEAK.off = new Set(e.target.checked ? [] : QITEMS.map(x => x.v));
+  else if (e.target.checked) PEAK.off.delete(v); else PEAK.off.add(v);
+  renderPeak(); (v ? [...$('peakbar').querySelectorAll('input[data-v]')].find(x => x.dataset.v === v) : $('pk-all'))?.focus({preventScroll: true});
+};
+$('peakbar').onclick = async e => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'peakall') { PEAK = {off: new Set()}; return renderPeak(); }
+  if (id === 'pk-no') { PEAK = null; return renderPeak(); }
+  if (id !== 'pk-ok' || PEAK.busy) return;
+  const plan = PEAK.plan; let how = '';
+  if (plan.some(([, t]) => +new Date(t) < Date.now() + 6e4)) { renderPeak(); return toast('Jamnya baru aja lewat, udah gua hitung ulang. Cek lagi lalu Simpan.', 5000); }
+  PEAK.busy = true; $('peakbar').querySelectorAll('button,input').forEach(x => x.disabled = true);
   try { how = await queueEdit(plan.map(([video, post_at]) => ({video, post_at})));
-    QEDIT = 0; toast(`${plan.length} video dijadwal ke jam rame ✅` + viaWf(how), 5000); }
-  catch (err) { toast(err.message, 6000); }
-  setTimeout(() => loadQueue(true), how === 'wf' ? 45e3 : 2500);
+    QEDIT = 0; PEAK = null; toast(`${plan.length} video dijadwal ke jam rame ✅` + viaWf(how), 5000); }
+  catch (err) { PEAK.busy = false; toast(err.message, 6000); }
+  renderPeak(); setTimeout(() => loadQueue(true), how === 'wf' ? 45e3 : 2500);
 };
 
 function stamp() {
@@ -1740,10 +1776,14 @@ const EN_PHRASES = [
   ['Titik penonton kabur', 'Where viewers drop off'], ['Titik kabur & analisa', 'Drop-off & analysis'], ['Analisa video', 'Analyze video'],
   ['Lagi rame di Indonesia', 'Trending in Indonesia'], ['Jadikan ide', 'Save as idea'], ['Topik lain (nggak cocok)', 'Other topics (not a fit)'], ['Masuk kotak ide', 'Saved to ideas'],
   ['Upload manual', 'Manual upload'], ['video dari HP / laptop', 'a video from your phone / laptop'], ['File video (.mp4, maks 95 MB)', 'Video file (.mp4, max 95 MB)'],
+  ['Video panjang (lebih dari 3 menit): langsung diupload ke YouTube sebagai video biasa, bukan Shorts, dan nggak nunggu jadwal. Mau TikTok/Instagram atau jam lain? Tinggal ubah di bawah.',
+   'Long video (over 3 minutes): uploaded to YouTube right away as a normal video, not a Short, without waiting for a slot. Want TikTok/Instagram or another time? Just change it below.'],
   ['Kirim ke antrean', 'Send to the queue'], ['Kapan diupload', 'When to upload'], ['Pilih jam', 'Pick a time'], ['Sekarang', 'Now'], ['Jam rame', 'Busy hour'],
   ['Kirim ke', 'Send to'], ['Judul YouTube', 'YouTube title'], ['Deskripsi YouTube', 'YouTube description'], ['(pisah koma)', '(comma separated)'],
   ['(kosong = sama dengan TikTok)', '(empty = same as TikTok)'], ['(#shorts ditambah otomatis kalau ≤ 3 menit)', '(#shorts added automatically if ≤ 3 minutes)'],
   ['Atur semua ke jam rame penonton', 'Move all to busy viewer hours'], ['Atur  ke jam rame penonton', 'Move to busy viewer hours'],
+  ['Centang semua', 'Select all'], ['nggak diubah', 'not changed'], ['udah pas', 'already there'], ['nggak ada jam rame yang kosong', 'no free busy hour'],
+  ['Jamnya baru aja lewat, udah gua hitung ulang. Cek lagi lalu Simpan.', 'That time just passed, so the times were worked out again. Check them, then Save.'],
   ['(dari views video lu + jam rame umum)', '(from your video views + usual busy hours)'],
   ['(jam rame umum penonton Indonesia; nanti ikut data views lu)', '(usual busy hours of Indonesian viewers; later from your views)'],
   ['Atau pilih jam sendiri di kartu.', 'Or pick your own time on the card.'], ['Jam rame:', 'Busy hours:'],
@@ -1996,7 +2036,7 @@ const EN_PHRASES = [
   ['Coba kata lain', 'Try other words'], ['atau cari di 🏆 Terbaik buat semua platform', 'or search in 🏆 Best for every platform'],
   ['Mantap.', 'Nice.'],
 ];
-const EN_EXACT = {'Ide': 'Ideas', 'Udah': 'Done', 'Balikin': 'Restore', 'Tahan': 'Hold', 'Udah dibikin': 'Made', 'batal': 'cancelled',
+const EN_EXACT = {'Batal': 'Cancel', 'Ide': 'Ideas', 'Udah': 'Done', 'Balikin': 'Restore', 'Tahan': 'Hold', 'Udah dibikin': 'Made', 'batal': 'cancelled',
                   'Subscriber': 'Subscribers', 'Normal': 'Normal', 'Video': 'Videos', 'Upload': 'Upload', 'Lainnya': 'Other', 'Post': 'Posts', 'Profil': 'Profile', 'Semua': 'All'};
 const EN_RX = [[/Try again (\d+) detik/g, 'Try again in $1 s'], [/🔁 Ulangi (YouTube|TikTok|Instagram)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
   [/(\d[\d.,]*) rb\b/g, '$1K'], [/(\d[\d.,]*) jt\b/g, '$1M'], [/(\d[\d.,]*) jam\b/g, '$1 h'], [/(\d+) hari\b/g, '$1 days'],

@@ -213,6 +213,8 @@
   .cv .t{font-weight:800;font-size:1rem;line-height:1.25;text-shadow:0 1px 4px rgba(0,0,0,.5);word-break:break-word}
   .sc .bd{padding:12px} .sc .bd input{margin-top:0} .sc .sq{margin-top:8px} .sc .sq{flex-wrap:nowrap;gap:6px} .sc .sq button{min-width:0;flex:1 1 0;min-height:46px;padding:0 4px;font-size:.82rem;white-space:nowrap}
   .sc .tiles{margin:0 0 10px}
+  .pkl .rw{cursor:pointer;min-height:52px} .pkl input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--accent)} .pkl .grow>span{display:block} .pkl .w b{color:var(--accent)} .pkl .off .t{opacity:.55}
+  .pkb{display:flex;gap:8px} .pkb .bigb{margin-top:0;flex:2} .pkb .sec{flex:1} #pk-ok{background:var(--accent)}
   .mu summary{font-weight:800;font-size:1.05rem;padding:2px 0;color:var(--ink)} .mul{display:block;font-weight:700;font-size:.9rem;margin:14px 2px 6px}
   .mu input[type=text],.mu textarea,.mu select,.mu input[type=file]{width:100%;min-height:46px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.95rem}
   .muplat{display:flex;gap:14px;flex-wrap:wrap;font-weight:700} .muplat input{width:20px;height:20px;vertical-align:-4px;accent-color:var(--accent)}
@@ -290,6 +292,7 @@
   <details class="card mu" id="manual"><summary>➕ Upload manual <span class="mute small">video dari HP / laptop</span></summary>
     <label class="mul">🎬 File video (.mp4, maks 95 MB)</label><input type="file" id="mu-file" accept="video/mp4,.mp4">
     <div class="mute small" id="mu-info"></div>
+    <div class="aipl small" id="mu-long" style="display:none">🎞️ Video panjang (lebih dari 3 menit): langsung diupload ke YouTube sebagai video biasa, bukan Shorts, dan nggak nunggu jadwal. Mau TikTok/Instagram atau jam lain? Tinggal ubah di bawah.</div>
     <label class="mul">Kirim ke</label>
     <div class="muplat"><label><input type="checkbox" id="mu-yt" checked> YouTube</label><label><input type="checkbox" id="mu-tt" checked> TikTok</label><label><input type="checkbox" id="mu-ig" checked> Instagram</label></div>
     <div class="aipl" style="margin-top:12px"><label class="mul" style="margin-top:0">✨ Bikinin teks pakai AI <span class="mute small">(Gemini)</span></label>
@@ -380,6 +383,6 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igg" cx="30%" cy="107%" r="150%">
   <stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs></svg>
 
-<script src="app.js?v=032811a292"></script>
+<script src="app.js?v=2196c64c27"></script>
 </body>
 </html>
