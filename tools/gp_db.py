@@ -143,7 +143,7 @@ def from_git():
         c = branch(b)
         for name in names:
             d = read(c, name + '.json', None)
-            if d is not None: docs.append({'name': name, 'json': json.dumps(d, ensure_ascii=False), 'updated_at': utc(d.get('updated_at')) or '1970-01-01T00:00:00Z'})
+            if d is not None: docs.append({'name': name, 'json': json.dumps(d, ensure_ascii=False), 'updated_at': utc(d.get('updated_at') or d.get('at')) or '1970-01-01T00:00:00Z'})
     if docs: out['stats'] = docs
     return out, marks
 
