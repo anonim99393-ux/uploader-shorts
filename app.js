@@ -1102,7 +1102,11 @@ function renderComments() {
       komentar yang dibalas bot muncul di sini.<br><br>Total dibalas sejauh ini: YouTube ${(LOG.replied?.youtube || []).length}, Instagram ${(LOG.replied?.instagram || []).length}</div>`;
     return;
   }
-  $('cms').innerHTML = err + hist.map(h => {
+  // On top only what may need the owner: comments the bot skipped in the last 3 days. Everything answered (and older skips)
+  // waits folded in the archive, one line each (owner, 23 Dec 2026: the answered ones cluttered the screen).
+  const box = $('cms'), wasOpen = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.k)), typed = {};
+  box.querySelectorAll('textarea.mrep').forEach(t => { if (t.value) typed[t.dataset.cid] = t.value; });
+  const card = h => {
     const key = h.p + ':' + h.rid, del = h.deleted, wait = !del && gone[key] && Date.now() - gone[key] < 5 * 6e4;
     return `<div class="card cm">
       <div class="plat" style="margin-bottom:6px"><span class="badge" style="background:${PL[h.p]?.color || '#888'};width:36px;height:36px;font-size:.8rem">${PL[h.p]?.short || '?'}</span>
@@ -1115,8 +1119,13 @@ function renderComments() {
       <div class="acts">${h.url ? `<a class="act sec" ${ext(h.url)}>Buka ↗</a>` : ''}
         ${h.reply && h.rid ? (del ? '<span class="mute small" style="align-self:center">🗑 Balasan udah dihapus</span>'
           : wait ? '<span class="mute small" style="align-self:center">⏳ Lagi dihapus…</span>'
-          : `<button class="act bad" data-p="${esc(h.p)}" data-rid="${esc(h.rid)}">🗑 Hapus balasan</button>`) : ''}</div></div>`;
-  }).join('');
+          : `<button class="act bad" data-p="${esc(h.p)}" data-rid="${esc(h.rid)}">🗑 Hapus balasan di ${esc(PL[h.p]?.label || h.p)}</button>`) : ''}</div></div>`;
+  };
+  const need = hist.filter(h => !h.reply && Date.now() - new Date(h.at) < 3 * 864e5), rest = hist.filter(h => !need.includes(h));
+  const kOf = h => h.p + ':' + (h.cid || h.rid || h.at), fold = h => `<details class="cmf" data-k="${esc(kOf(h))}" ${wasOpen.has(kOf(h)) ? 'open' : ''}><summary><span class="cml">${h.reply ? h.deleted ? '🗑' : '✅' : '⏭️'} <b class="who">${esc(h.author)}</b> <span class="q">${esc(h.text)}</span></span></summary>${card(h)}</details>`;
+  box.innerHTML = err + (need.length ? need.map(card).join('') : '<div class="calm">✨ Aman, nggak ada komentar yang perlu lu jawab.</div>')
+    + (rest.length ? `<details class="card cmarch" data-k="arch" ${wasOpen.has('arch') ? 'open' : ''}><summary>📁 Arsip komentar (${rest.length})</summary>${rest.map(fold).join('')}</details>` : '');
+  box.querySelectorAll('textarea.mrep').forEach(t => { if (typed[t.dataset.cid]) t.value = typed[t.dataset.cid]; });   // a redraw keeps a half-written reply
   $('cms').querySelectorAll('button[data-send]').forEach(b => b.onclick = async () => {
     const [p, cid] = b.dataset.send.split('|'), ta = b.closest('.cm').querySelector('textarea.mrep'), text = ta.value.trim();
     if (!text) return toast('Tulis balasannya dulu ya');
@@ -2049,6 +2058,7 @@ const EN_PHRASES = [
   ['Ketik sekali lagi buat ngecek', 'Type it once more to confirm'], ['PIN nggak sama. Ulangi bikin PIN baru', 'PINs do not match. Create it again'],
   ['Kebanyakan salah.', 'Too many wrong tries.'], ['PIN salah', 'Wrong PIN'], ['Coba lagi', 'Try again'], ['(4 angka)', '(4 digits)'],
   ['Lupa PIN?', 'Forgot PIN?'], ['Nyalakan PIN', 'Turn on PIN'], ['Kunci sekarang', 'Lock now'], ['Ganti PIN', 'Change PIN'], ['Matikan PIN', 'Turn off PIN'],
+  ['Aman, nggak ada komentar yang perlu lu jawab.', 'All good, no comment needs your answer.'], ['Arsip komentar', 'Comment archive'], ['Hapus balasan di', 'Delete the reply on'],
   ['Hapus semua arsip', 'Delete the whole archive'], ['Arsip jawaban', 'Answer archive'], ['Jawaban dihapus', 'Answer deleted'], ['jawaban di arsip? Jawaban terbaru tetap ada.', 'answers in the archive? The newest one stays.'],
   ['App terkunci sendiri kalau 5 menit nggak dipakai.', 'The app locks itself after 5 minutes without use.'],
   ['Ngirim video lewat GitHub… jangan tutup app', 'Sending the video through GitHub… keep the app open'], ['Ngirim video… jangan tutup app', 'Sending the video… keep the app open'],
