@@ -71,9 +71,11 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    nyalakan lagi hanya kalau owner minta: variabel repo `TG_REPORT` (video+caption+laporan) / `COMMENT_TG` / `SUB_NOTIFY` = `on`.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
-   Facebook: secret `FB_PAGE_TOKEN` (token user long-lived dari Access Token Debugger, dibuat lewat konfigurasi "Uploader"
-   di app Meta "Gabut Produktif Uploader"; opsional variabel `FB_PAGE_ID`). Cek sambungan: workflow `facebook-connect.yml`
-   (tidak memposting). Video > 90 detik diposting sebagai video Page biasa, bukan Reels.
+   Facebook: sambungkan lewat `facebook-callback.html` (ID Aplikasi Meta "Gabut Produktif Uploader", konfigurasi Login for Business
+   "Uploader" = izin pages_*) → kode → workflow `facebook-connect.yml` (input `code`; secret `FB_APP_ID` + `FB_APP_SECRET`) → token Page
+   yang nggak kedaluwarsa, terenkripsi di release `facebook`. Tanpa kode, workflow itu cuma cek sambungan + daftar izin token.
+   Cadangan: secret `FB_PAGE_TOKEN` (token user/Page). Popup Graph API Explorer error terus di app ini (23 Des 2026), jangan dipakai.
+   Semua video dicoba sebagai Reels dulu (juga yang > 90 detik); ditolak = video Page biasa (izin publish_video nggak ada di app Meta baru).
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
    (caption ada di tab Upload app); owner buka notifikasi TikTok, tempel caption, lalu posting.

@@ -3,18 +3,21 @@
 
   post: upload VIDEO with --caption-file to the Page; prints "uploaded: <link>"
   info: check the token and print the Page it posts to (no upload)
+  connect: trade the code from facebook-callback.html (env FB_CODE) for a never-expiring Page token -> --token-file
+           (needs FB_APP_ID, FB_APP_SECRET; FB_REDIRECT_URI = the callback page's address)
 Env: FB_PAGE_TOKEN (secret) = a long-lived USER token (Access Token Debugger, "Extend Access Token") with
      pages_show_list, pages_read_engagement, pages_manage_posts (+ pages_manage_engagement for auto-replies),
      or a Page token. FB_PAGE_ID (repo variable, optional) picks the Page when the account has several.
      FB_APP_ID + FB_APP_SECRET (optional): a short-lived user token is then extended here automatically.
 The Page token got from a long-lived user token never expires; it is saved in --token-file (the workflow keeps it
 encrypted in the "facebook" release), so posting keeps working after the 60-day user token runs out.
-Reels must be 3-90 seconds and vertical; a longer video is posted as a normal Page video instead.
+Every video is sent as a Reel first (Meta's docs say 3-90 seconds; longer ones are tried anyway); when Facebook refuses
+the Reel, it is posted as a normal Page video (that needs a permission newer Meta apps may not offer).
 """
 import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-VER = os.environ.get('FB_VERSION', 'v21.0')
+VER = os.environ.get('FB_VERSION', 'v24.0')
 GRAPH = os.environ.get('FB_GRAPH', 'https://graph.facebook.com')
 RUPLOAD = os.environ.get('FB_RUPLOAD', 'https://rupload.facebook.com')
 REEL_MAX = 90
@@ -177,26 +180,59 @@ def long_video(tok, video, caption):
     return f'https://www.facebook.com/{tok["page_id"]}/videos/{j["id"]}'
 
 
+def connect(a):
+    """Code from the Facebook Login for Business dialog -> user token -> 60-day user token -> Page token (never expires)."""
+    code = urllib.parse.unquote(os.environ.get('FB_CODE', '')).split('#')[0].strip(); mask(code)
+    app_id, secret = os.environ.get('FB_APP_ID', '').strip(), os.environ.get('FB_APP_SECRET', '').strip()
+    redirect = os.environ.get('FB_REDIRECT_URI', '').strip()
+    if not (code and app_id and secret and redirect): raise Fail('perlu FB_CODE, FB_APP_ID, FB_APP_SECRET dan FB_REDIRECT_URI')
+    j = call('GET', f'{GRAPH}/{VER}/oauth/access_token', {'client_id': app_id, 'client_secret': secret,
+                                                         'redirect_uri': redirect, 'code': code})
+    short = j['access_token']; mask(short)
+    j = call('GET', f'{GRAPH}/{VER}/oauth/access_token', {'grant_type': 'fb_exchange_token', 'client_id': app_id,
+                                                         'client_secret': secret, 'fb_exchange_token': short})
+    user = j['access_token']; mask(user)
+    os.environ['FB_PAGE_TOKEN'] = user          # page_from_secret() turns the user token into the Page token
+    os.environ.pop('FB_APP_SECRET', None)       # already long-lived: no second exchange
+    tok = page_from_secret()
+    save(a.token_file, tok)
+    print(f'Facebook connected: Page "{tok["page_name"]}" (id {tok["page_id"]}), '
+          + ('never expires' if not tok.get('expires_at') else 'expires ' + time.strftime('%Y-%m-%d', time.gmtime(tok['expires_at']))))
+
+
 def post(a):
     import mp4info
     caption = open(a.caption_file, encoding='utf-8').read().strip() if a.caption_file else ''
     tok = fresh(a.token_file)
     d = mp4info.duration(a.video) or 0
-    if d > REEL_MAX: print(f'video is {d:.0f} s (Reels allow {REEL_MAX}): posting it as a normal Page video')
-    link = long_video(tok, a.video, caption) if d > REEL_MAX else reel(tok, a.video, caption)
+    try:
+        if d > REEL_MAX: print(f'video is {d:.0f} s (Reels officially allow {REEL_MAX}): trying it as a Reel anyway')
+        link = reel(tok, a.video, caption)
+    except Fail as e:
+        print(f'Reel refused ({e}); posting it as a normal Page video')
+        try:
+            link = long_video(tok, a.video, caption)
+        except Fail as e2:
+            raise Fail(f'Reel ditolak: {e} | video biasa ditolak: {e2}')
     print(f'uploaded: {link} ({tok["page_name"]})')
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('cmd', choices=['post', 'info'])
+    p.add_argument('cmd', choices=['post', 'info', 'connect'])
     p.add_argument('video', nargs='?')
     p.add_argument('--caption-file')
     p.add_argument('--token-file', required=True)
     a = p.parse_args()
     try:
+        if a.cmd == 'connect': connect(a); a.cmd = 'info'
         if a.cmd == 'info':
-            t = fresh(a.token_file); print(f'OK: posting to Page "{t["page_name"]}" (id {t["page_id"]})')
+            t = fresh(a.token_file)
+            sc = debug(t['access_token']).get('scopes') or []
+            print('permissions on the Page token: ' + (', '.join(sc) or 'unknown'))
+            miss = [x for x in ('pages_manage_posts', 'pages_read_engagement', 'pages_show_list') if sc and x not in sc]
+            if miss: die('token belum punya izin ' + ', '.join(miss) + ': bikin token baru dengan izin itu dicentang')
+            print(f'OK: posting to Page "{t["page_name"]}" (id {t["page_id"]})')
         else:
             if not a.video or not os.path.exists(a.video): die('video file missing')
             post(a)
