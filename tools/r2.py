@@ -2,7 +2,8 @@
 """Cloudflare R2 (S3 API) through signed URLs. Stdlib only.
 Env: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY; the account and bucket come from cloud/config.json (or R2_ACCOUNT_ID, R2_BUCKET).
 A queued video in R2 has "r2": {"key", "blob", "sha256", "size"} in its queue/<video>.post.json (tools/post_all.sh).
-  python3 tools/r2.py get --post post.json --out v.mp4    download it and check its bytes (exit 3: not an R2 video)
+  python3 tools/r2.py get --post post.json --out v.mp4    download it and check its bytes (exit 3: not an R2 video);
+                                                          from done/ when it was already posted everywhere
   python3 tools/r2.py link --post post.json               a link Instagram can download for 2 hours
   python3 tools/r2.py done --post post.json               posted everywhere: move it to done/ (deleted after 3 days)
   python3 tools/r2.py selftest     put / get / delete a small file in test/, and check that strangers are refused
@@ -74,10 +75,12 @@ def r2_of(path):   # the "r2" part of a queued post.json, checked
 
 def cmd_get(a):
     r = r2_of(a.post); s = b = None
-    for i in range(3):
-        s, b = fetch('GET', signed_url('GET', r['key']))
-        if s == 200 or s == 404: break
-        time.sleep(5 * (i + 1))
+    for key in (r['key'], 'done/' + r['key'][6:]):   # done/: already posted everywhere, now sent to a new platform
+        for i in range(3):
+            s, b = fetch('GET', signed_url('GET', key))
+            if s == 200 or s == 404: break
+            time.sleep(5 * (i + 1))
+        if s != 404: break
     if s != 200: sys.exit(f'R2: video tidak bisa diambil (HTTP {s})')
     if hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest() != r['blob']: sys.exit('R2: isi video tidak cocok dengan catatannya')
     with open(a.out, 'wb') as f: f.write(b)
@@ -85,7 +88,10 @@ def cmd_get(a):
 
 
 def cmd_done(a):
-    key = r2_of(a.post)['key']; e = move(key, 'done/' + key[6:])
+    key = r2_of(a.post)['key']
+    if fetch('HEAD', signed_url('HEAD', key))[0] == 404 and fetch('HEAD', signed_url('HEAD', 'done/' + key[6:]))[0] == 200:
+        return print('R2: video sudah di done/')
+    e = move(key, 'done/' + key[6:])
     sys.exit(f'R2: gagal memindah ke done/ (HTTP {e})') if e else print('R2: video dipindah ke done/, terhapus sendiri dalam 3 hari')
 
 
