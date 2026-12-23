@@ -49,32 +49,15 @@ jobs:
             fi
           fi
           python3 "$GITHUB_WORKSPACE/tools/facebook_upload.py" $CMD --token-file tok.json 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Which numbers this Page token can read (for the app; posts nothing)
+      - name: The numbers the app shows (read like stats.yml does; posts nothing)
         continue-on-error: true
         run: |
           cd "$RUNNER_TEMP"
           python3 - <<'EOF'
-          import json, sys, os
+          import json, os, sys
           sys.path.insert(0, os.path.join(os.environ['GITHUB_WORKSPACE'], 'tools'))
-          import facebook_upload as fb
-          t = json.load(open('tok.json')); pid = t['page_id']; fb.mask(t['access_token'])
-          def go(name, path, **q):
-              try: r = fb.call('GET', f'{fb.GRAPH}/{fb.VER}/{path}', {**q, 'access_token': t['access_token']})
-              except fb.Fail as e: r = str(e)
-              r = json.dumps(r, ensure_ascii=False).replace(t['access_token'], '***')
-              print(f'== {name}: {r[:2500]}')
-              try: return json.loads(r)
-              except ValueError: return {}
-          go('page', pid, fields='name,username,link,followers_count,fan_count,picture{url}')
-          r = go('reels', f'{pid}/video_reels', fields='id,description,created_time,permalink_url,picture,length,views,published,status,likes.summary(true).limit(0),comments.summary(true).limit(0)', limit=5)
-          go('videos', f'{pid}/videos', fields='id,title,description,created_time,permalink_url,views,length', type='uploaded', limit=5)
-          go('posts', f'{pid}/published_posts', fields='id,created_time,permalink_url,shares,attachments{target,media_type}', limit=5)
-          for v in ((r.get('data') if isinstance(r, dict) else None) or [])[:2]:
-              go('insights ' + v['id'], f'{v["id"]}/video_insights')
-              for m in ('blue_reels_play_count', 'fb_reels_total_plays', 'post_video_view_time', 'post_video_avg_time_watched', 'post_video_social_actions', 'post_media_view', 'post_video_retention_graph'):
-                  go(m, f'{v["id"]}/video_insights', metric=m)
-          for m in ('page_media_view', 'page_video_views', 'page_views_total', 'page_follows', 'page_video_view_time'):
-              go(m, f'{pid}/insights', metric=m, period='day')
+          import stats_collect
+          print('FACEBOOK ' + json.dumps(stats_collect.facebook('tok.json'), ensure_ascii=False))
           EOF
       - name: Store the Page token encrypted
         run: |
