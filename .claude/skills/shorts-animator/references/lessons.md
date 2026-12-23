@@ -658,3 +658,30 @@ under the right heading, and commit it.
 - mix.py dapat kind baru `chip` (pulse 25%, triangle 4-bit, noise) dan `jazz` (vibrafon, walking bass, brush, snap) + SFX `blip/coin/err/fanfare/creak/trombone`. Chip ×0,38, jazz ×0,5 → 10–15 dB di bawah suara, −14,0 LUFS.
 - Upload hari ini sudah 3 video YouTube (merinding, petir, roket) sebelum dua ini: cek `post-log` dulu sebelum posting, aturan maks 2–3 video/hari.
 - Topik selesai: internet mati seminggu, makin dilarang makin pengen.
+
+## Kurir Terakhir Sebelum Malam Tahun Baru (3D path tracing Blender, 16:9, 3:36, 24 fps) — 22 Des 2026
+- Format: film pendek (drama komedi, tanpa Raka): robot kurir kuning, kucing oren, Nenek Sari. Naskah + prompt 3D dari owner; VO owner tidak diubah, CTA wajib ditaruh di ekor adegan terakhir. Kode: `series/blender-3d/`.
+- **3D beneran bisa gratis:** `pip install bpy` (±430 MB, ±5 menit) → Blender Cycles di CPU, tanpa GPU dan tanpa AI video. 1280×720, **2 sampel + OpenImageDenoise** sudah bersih (±1,9 dtk/frame di 4 vCPU). Denoise cuma 0,1 dtk; yang mahal sampelnya. Light tree mati = −25%, pantulan diffuse/glossy cukup 1, `use_persistent_data` wajib.
+- **Render 12 fps lalu `minterpolate` ke 24 fps** (per shot, jangan lewat batas cut; ekor diisi 3 frame terakhir): beda dengan frame asli nyaris tidak kelihatan dan setengah waktu render. Shot ngebut pakai motion blur asli dan dirender 24 fps penuh.
+- Animatic 1 frame/dtk 384 px dengan 3 proses (< 1 menit) dulu sebelum render panjang: ketahuan pegangan tangga nutupin muka, bel pintu tenggelam di dinding melengkung, kamera kedekatan.
+- LED/neon di AgX jadi putih kalau emission > 3: pakai 1–2,5 dan warna jenuh. Teks Blender kecil (size < .06) hurufnya rusak: bikin size 1 lalu scale objeknya.
+- `from modul import *` menimpa variabel pendek (`k`, `sp`): argumen skrip pakai nama panjang.
+- TTS: `gemini-2.5-flash-preview-tts` kena 429 di request kedua → ulang semua di `gemini-3.1-flash-tts-preview` (suara Algieba, 2 request untuk 17 baris) biar warna suaranya sama. Pemotong otomatis salah di baris pendek (hitung mundur): potong manual dari silencedetect 0,12 dtk, lalu STT.
+- **Render panjang wajib punya pos cek.** Keyframe motion blur dari shot 01a–01c nempel ke kamera + robot, jadi semua frame sesudah detik 15,6 salah posisi, dan baru ketahuan setelah render 1,5 jam selesai (animatic tidak menangkapnya karena jalan tanpa blur). → `animation_data_clear()` sebelum shot tanpa blur, dan lihat frame asli dari render penuhnya beberapa menit setelah pindah shot, bukan di akhir.
+- **Interpolasi berbayang di gerakan cepat** (naik tangga dekat pagar, percikan roda): ukur ketajaman frame interpolasi dibanding tetangganya (`film/ghost.py`, ambang 0,80), render asli yang jelek saja (223 dari 2.400 frame, ±7 menit).
+- `timeout 60 python3 mix.py` mati diam-diam waktu CPU sibuk, jadi MP4 sempat memakai audio versi lama (214 dtk, video 216 dtk). → Selalu bandingkan durasi stream audio vs video, dan cek posisi tiap baris VO di MP4 jadi (korelasi) sebelum upload.
+- 1080p 3:36 dengan grain di CRF 20 = 147 MB (batas antrean ±95 MB) → CRF 21, maxrate 3,1 Mbps = 90 MB. Teks libass untuk Bungee tampil jauh lebih kecil dari angka fontsize: cek ukuran di frame dulu.
+- Topik selesai: kurir terakhir malam tahun baru. Format: Skit (drama pendek), post.json `Skit Raka` karena belum ada pilihan "film pendek".
+
+## Bimo Part 1, revisi total (kartun 3D tanpa narator, 16:9, 3:37) — 23 Des 2026
+- Owner: serial Bimo harus terasa **kartun hidup**: suara karakter sendiri, tanpa narator, tanpa outro CTA/promo (cuma untuk serial ini). Kode: `series/bimo-3d/`.
+- **Satu `story.py` untuk gambar dan suara.** Mulut + kilau LED digerakkan amplop suara; SFX (derit, "tok" roda, motor, paket mendarat) dibuat dari data gerak, jadi tidak bisa meleset.
+- Gerakan "loop" hilang kalau: goyangan pakai noise halus (bukan sinus), antena/syal/paket pakai simulasi pegas, roda mengikuti profil anak tangga (dilasi lingkaran, celah 0,000 m), tangan pakai IK dua ruas ke titik kontak.
+- Cek contact sheet khusus **muka**: di versi awal Bimo membelakangi kamera di hampir semua momen akting (lift, kucing, kembang api). Tambah shot balasan; taruh kamera di sisi yang dilihat tokoh.
+- Layar muka robot bisa bercerita tanpa kata: "5%", "LT 8", "?", "!", "1%", hati.
+- Suara cuitan sintetis: tanh + nada tinggi terdengar pecah/melengking. Turunkan nada 20%, low-pass, tanpa saturasi. Gemini (`gemini-3.5-flash-lite`) bisa dipakai "mendengar" potongan mix: tanya emosi, ucapan, dan detik yang kekerasan.
+- Suara Nenek: Gemini `gemini-3.1-flash-tts-preview`, voice `Gacrux`, 1 request; potong manual dari silencedetect.
+- **Render dibagi ke 12 mesin GitHub Actions** (izin owner, `bimo-render.yml`, picu dengan `render.json`): 5.052 frame selesai ±40 menit, dibanding ±3 jam di satu container. Artifact GitHub **tidak bisa diunduh dari sesi** (blob.core.windows.net diblokir) → `bimo-collect.yml` menaruh klip di branch sementara (minta izin dulu). Sesi tidak bisa menghapus branch: minta owner yang hapus.
+- `git ls-tree` dari subfolder cuma menampilkan isi subfolder itu: jalankan dari root repo.
+- Topik selesai: Bimo Part 1 (paket untuk dirinya sendiri dari Nenek Sari). Ide Part 2: Bimo tinggal di rumah Nenek Sari.
+- **Ganti video yang masih di antrean:** upload lagi dengan nama file yang sama. Kalau jadwalnya pernah diubah/ditahan (ada `"edited"`), D1 menolak salinan Git yang baru (`gp_db.py check` → BEDA). Setelah `post_all.sh`, simpan jamnya lewat `queue-edit.yml` dengan `edited` = sekarang, lalu `check` lagi.
