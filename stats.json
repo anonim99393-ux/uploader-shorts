@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-23T01:08:00+00:00",
+ "updated_at": "2026-12-23T01:23:24+00:00",
  "platforms": {
   "youtube": {
    "name": "Gabut Produktif",
@@ -19,8 +19,8 @@
      "views": 0,
      "likes": 0,
      "comments": 0,
-     "format": "Lainnya",
-     "format_guess": true
+     "format": "Skit Raka",
+     "format_guess": false
     },
     {
      "title": "Kenapa Kucing Oren Kesurupan Jam 3 Pagi? 🐈 #shorts",
@@ -40,9 +40,9 @@
      "thumb": "https://i.ytimg.com/vi/rCVFXv414xs/mqdefault.jpg",
      "at": "2026-12-23T00:01:35Z",
      "privacy": "public",
-     "views": 15,
+     "views": 251,
      "likes": 0,
-     "comments": 0,
+     "comments": 1,
      "format": "Tebak-tebakan",
      "format_guess": false
     },
@@ -88,8 +88,8 @@
      "thumb": "https://i.ytimg.com/vi/GH3yHOOtkfo/mqdefault.jpg",
      "at": "2026-12-22T14:02:05Z",
      "privacy": "public",
-     "views": 730,
-     "likes": 11,
+     "views": 752,
+     "likes": 12,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
      "format_guess": false
@@ -100,7 +100,7 @@
      "thumb": "https://i.ytimg.com/vi/57cgTRzB6do/mqdefault.jpg",
      "at": "2026-12-22T13:01:26Z",
      "privacy": "public",
-     "views": 1113,
+     "views": 1121,
      "likes": 7,
      "comments": 0,
      "format": "Eksperimen \"kalau X…\"",
@@ -112,7 +112,7 @@
      "thumb": "https://i.ytimg.com/vi/Dy_E08TSIME/mqdefault.jpg",
      "at": "2026-12-22T12:41:31Z",
      "privacy": "public",
-     "views": 848,
+     "views": 861,
      "likes": 9,
      "comments": 0,
      "format": "Kenapa…? (penjelasan)",
@@ -196,7 +196,7 @@
      "thumb": "https://i.ytimg.com/vi/gI8ATFZ68no/mqdefault.jpg",
      "at": "2026-12-21T14:48:51Z",
      "privacy": "public",
-     "views": 240,
+     "views": 241,
      "likes": 1,
      "comments": 0,
      "format": "Tebak-tebakan",
@@ -249,7 +249,7 @@
      "thumb": "https://i.ytimg.com/vi/RTQ6qruzhpU/mqdefault.jpg",
      "at": "2026-12-21T05:21:01Z",
      "privacy": "public",
-     "views": 356,
+     "views": 358,
      "likes": 2,
      "comments": 0,
      "shares": 0,
@@ -1603,15 +1603,28 @@
   "instagram": {
    "name": "@gabutproduktifofficial",
    "url": "https://www.instagram.com/gabutproduktifofficial/",
-   "avatar": "https://scontent-ord5-2.xx.fbcdn.net/v/t51.82787-15/957892687_18218422165367632_5947483267686542945_n.jpg?_nc_cat=106&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=7d201b&_nc_ohc=PqUFvK5LMAUQ7kNvwFmXAu-&_nc_oc=AdqTTVO81Gr60fjCde2zbvNuVrrXMv9EJBTKTMzTEhCAUiqwbHtYW4xqOu_s0_6ApcM&_nc_zt=23&_nc_ht=scontent-ord5-2.xx&edm=AJ-jyNUEAAAA&_nc_gid=lQ8BtotUiqea5ISs-q0iwA&oh=00_AQWF89LdoHgxfmmzttkGtrT-QCa8g79jDhGx4CZM0iYTgA&oe=6B310342",
+   "avatar": "https://scontent-ord5-2.xx.fbcdn.net/v/t51.82787-15/957892687_18218422165367632_5947483267686542945_n.jpg?_nc_cat=106&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=7d201b&_nc_ohc=PqUFvK5LMAUQ7kNvwHsF8Bv&_nc_oc=AdqHNEieF3Ee9ecTCuCOXhli8qATJ0N3frCMBzbqYhbTffBiSpSks2vAQbfWSZBquhM&_nc_zt=23&_nc_ht=scontent-ord5-2.xx&edm=AJ-jyNUEAAAA&_nc_gid=YGP6xrjxqSWo56j-ZpndTg&oh=00_AQVA21JMuz7kGkxJ9CAzT6L4HNxP5MdqKxGhSqhEfRXckg&oe=6B310342",
    "followers": 7,
-   "posts": 37,
-   "views": 4226,
+   "posts": 38,
+   "views": 4115,
    "recent": [
+    {
+     "title": "Bimo, kurir terakhir sebelum malam tahun baru 🤖📦🎆 Part 1 Baterai 5%, lantai 8, lift rusak,…",
+     "url": "https://www.instagram.com/reel/DhRaU26qYTW/",
+     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/958233044_1696145952210606_2287108507440303296_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=110&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=XSfOB7h4J6cQ7kNvwFnlkuK&_nc_oc=AdpNDtud6MbqEzJpqcL3LNMY74D6AERSr4H37sPZLxS0uCAFkEYtatzIsn-tK8aPFbM&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQKVD_pJjvpYztbZ9WXErqqK6FeDPmHtV5YbxnC6XfUg5vh8rYFArzvMlEgqMC3JGYT-QOiPrArHDA&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQWWpAFfe-wPCyxXKS2HFJOo5vFZB0pfI5SGcNQf0LG_sg&oe=6B30E7DB",
+     "at": "2026-12-23T01:08:59+0000",
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "id": "18134351504297361",
+     "shares": 0,
+     "format": "Skit Raka",
+     "format_guess": false
+    },
     {
      "title": "Dokumenter alam liar: kucing oren jam 3 pagi 🐈🌙 Nama resminya frenetic random activity per…",
      "url": "https://www.instagram.com/reel/DhRZryghTnJ/",
-     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/958332068_3036376660096772_9137101700485300411_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=-Exzt1zFsWwQ7kNvwFZBZ0g&_nc_oc=AdrbBweRb8yvU9Yjhg91KBrjLX_BjjvQtvFOed0L0-jU_91N6L8QKh1bS-GPyHP7eqU&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQK0wZfIstwEf_hiGvsgYkqV_6zDikyKmNEfDav39NROi3HOpLVKBzseNV9OzJlqjyqmwbCn8Gcz-g&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVXw352oJ-v9k7Ggs9WhdZXWf6mLptn-f6dfnsZlmning&oe=6B30F9B3",
+     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/958332068_3036376660096772_9137101700485300411_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=-Exzt1zFsWwQ7kNvwG9pfB1&_nc_oc=AdrCTH0feLFrp_zWctcRnyfSUrmFltNYyiCg5N2uYN59uSVYMmxq6NHpVR3S1Ah-ep4&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQKOn8K0bxLnsxkros77g1CS4T8wP3aON8Xw07tv5rJQiZpXu-BND3bdCIaLiA01q2jmFpbb4_wUXQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQWd3OCE3GQBAL2a0HHfrfgODW7xwwaNTnnk5c7UUmTx7Q&oe=6B30F9B3",
      "at": "2026-12-23T01:02:55+0000",
      "views": 0,
      "likes": 0,
@@ -1624,9 +1637,9 @@
     {
      "title": "Gajah kalah kuat sama pemakan kotoran?! 🐘🐜🪲 Kumbang kotoran pernah diukur narik beban 1.14…",
      "url": "https://www.instagram.com/reel/DhRStvWBKqj/",
-     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/966320869_1220815177288269_4317575863738064587_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=100&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=_xLM8Q6o8xwQ7kNvwFfWwgu&_nc_oc=AdpcS9kXE8MLIT4DDdI3TNxJzbpWb_X2NMQ8Eki3hlNk-H6Y4OCyO2nZjRae8exGnR0&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQKaxEM9ZWFyBY-7HtC5Hh4FQXFYCnIHjLf6h9Wg9VlKcl3C7qQ_VG89kf1zTl-r4NM8zoiio8-Ovw&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVZOOBc72RCPhl2MUHAe-iEgWvNeqtORDq1xE5xihlPag&oe=6B31002F",
+     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/966320869_1220815177288269_4317575863738064587_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=100&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=_xLM8Q6o8xwQ7kNvwGc0DC-&_nc_oc=AdoThR6ICjCgd3lF8KGlXFcILA8C-MdK6IVLV-QJpkPuud02hqetQQY28Vus7cX2GZY&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQIkqoDWkFUplZrYCYXu5t1lA9d-daJxR4zVSBzSZ6SPvbZOvgaBSG1bFRezp2RFbp6fdBDChqO-pg&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVCJdIG1XxVdTJX-L-9EqKf57Z4JKXJsow23fKjjO4QSg&oe=6B31002F",
      "at": "2026-12-23T00:02:10+0000",
-     "views": 139,
+     "views": 142,
      "likes": 0,
      "comments": 0,
      "id": "18143224243727733",
@@ -1637,9 +1650,9 @@
     {
      "title": "Kenapa negara nggak cetak uang aja yang banyak? 💸 Karena yang nambah cuma uangnya. Rotinya…",
      "url": "https://www.instagram.com/reel/DhRL47iO6TH/",
-     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/958296411_1911094180082948_322305770965970364_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=111&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=_8UtX35BgJEQ7kNvwFweorm&_nc_oc=Ado9MebrMZCgbEa686kM1qE3IHhVMUb7SKwxZp8xGBynQSSYE4ueFV6hI5hNcUzHc9Y&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQJZX3k0QtwDXL7V2Ovn_YX5H0H9izqOhY3mzdKF9H-mbAHQmR5YraWz2i8-5mMW9YMdjInMzyU9GA&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQXtVPexLIny8flRu1VOcAyi2jVbtwqcyWPYYprV5w_gXA&oe=6B30FCB8",
+     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/958296411_1911094180082948_322305770965970364_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=111&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=_8UtX35BgJEQ7kNvwH4fZsW&_nc_oc=AdqPw08f1AsqeQcatc49LNXJYBfvC2Q50O2ivsvONb_5i2CWHcV0LOWjyY6lMFEPwqE&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQKmjH6kNVpdbHt3vakdBg2U_jYUZuTBl31GPv90zxEW_yiiOosNFSLZ28P3yLSafbhoKSA7J1iwDA&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVTR0CnlYYV5wm1blm-EhwgF5tMWsA4Gbmn-KYz2v_T2g&oe=6B30FCB8",
      "at": "2026-12-22T23:02:27+0000",
-     "views": 123,
+     "views": 124,
      "likes": 0,
      "comments": 0,
      "id": "17998747920064739",
@@ -1650,7 +1663,7 @@
     {
      "title": "Tebak harga emas: naik atau turun? 🪙 Cuma 3 soal. Skor lu berapa? Tulis di komen, jujur ya…",
      "url": "https://www.instagram.com/reel/DhRE7J8RsGW/",
-     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/959091529_3075872549428418_4311637124725062889_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=Oomvppi0NZsQ7kNvwFc1-d5&_nc_oc=AdoMvA13PpyJDYQx2ovY-QNb5W4KwY5pzdlMQ_Ktw5giA1ospn3t2cQ1ojlQ65VLDPU&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQKyBN7IW341IYpshxom7qvOOrB8AfjkGSF5olh6BNc5RNqVFIXlIyF3sXHh7QJKn7iTWMraEMgvyQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQUw8q_iA-mqoNRzEv7_odo5fOzFqnrvBuaSl5bzF5_YjA&oe=6B30D80E",
+     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/959091529_3075872549428418_4311637124725062889_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=Oomvppi0NZsQ7kNvwHn1B7e&_nc_oc=AdqT-lXhRk1aIMP_tuxGiQ2wJYQooV4yImNTBCiNheJ28MZqZd5Ghs1oIp-wLuUVDKA&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQKyjhBJonO7K1EDys4NLj0O19PRop531OgLUHorfYhqSqX4Cdxfr2AySz1PCP-0AEeWuauODHqOUQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQUROnpavhtQGjTuGsBLYBbtrQYHqRyoIACMPdLqDDAotQ&oe=6B31104E",
      "at": "2026-12-22T22:01:41+0000",
      "views": 139,
      "likes": 1,
@@ -1663,7 +1676,7 @@
     {
      "title": "Kalau AI punya asisten AI sendiri, kerjaan beres semua? 🤖 25 AI pernah ditaruh di satu kot…",
      "url": "https://www.instagram.com/reel/DhQ_RKShmSl/",
-     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/958152068_1886270422573925_980680294870189445_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=109&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=NqFlXQUucLkQ7kNvwGu4IVi&_nc_oc=Adot7Qvxlusp34quq3ksRwmUw-ka0jRpHv4Gw--yHEyDHXy-w7BUCr7cdOk2-6vBncY&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQIy5KJ-ah0hqvrScog_6UOxVQCpp94Aegbhnedz7PAmxrYrhIUlOd8_dZkNASoS6gmbrvzgWGhLAw&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQXX1fQRTCKbVEkzH5tfutUsUpTzE19dA5IdSIdFfkO_bA&oe=6B30EA7F",
+     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/958152068_1886270422573925_980680294870189445_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=109&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=NqFlXQUucLkQ7kNvwGm0qWD&_nc_oc=AdpQkJFO2_V4-WplPESbuhnIjcuxdBvBN89raqFjDp_85H7tX64KfwyCKAetxS21hRA&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQLmYMwnTwTGo1L3f2fYu8O89xTfAJsMn7hOj4Ng7kLObEM4Rn1gg79dtY1LNSKVcK78zk2tTaifCQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQW-Yqy8qkkFI5jW_A7Pa04l5h5vgSg8QRdfrprbVTBHVw&oe=6B30EA7F",
      "at": "2026-12-22T21:12:05+0000",
      "views": 1,
      "likes": 0,
@@ -1676,9 +1689,9 @@
     {
      "title": "Kenapa nonton konser langsung rasanya beda banget dibanding dengerin di HP? 🎤🧠 Pusat emosi…",
      "url": "https://www.instagram.com/reel/DhQOL4mgkmI/",
-     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/960691641_1888940375644044_6809183889084613506_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=nJrYvhk6vycQ7kNvwFGLyNY&_nc_oc=AdqdhjbwadZFkZ_AdGBe_auM5MCeiL9a8Y6ovoBf8dMMYxCFlCuw-1ob8YdQq7Bee4E&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQI36gkzZYk0_JEdun0RMm81ycYE6Eklp3T6Qq24tyu4K-FhKOE0tBLLgtVt_SUeI4ay7pF9kJqWEw&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQUXzCIFfGPZaHVfb-i3O_WmsLUv_fCFbu4QGS5bMnU9Eg&oe=6B31074D",
+     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/960691641_1888940375644044_6809183889084613506_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=nJrYvhk6vycQ7kNvwESyWi9&_nc_oc=Adp_RKwYe7eWjpXsGJZiQhHVL_WApS0NOPBU5b1JxgMLj4oMEzVy5pyr6t0-OkNWkP4&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQISXqdWLDpHHOtEcGipqGMPvryL9H39CZSjfDeTpd5uT1kxNsYSKiLaGzgwmb7zquBrS9f_iDheLQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQWf_XgYpXaNrguydKDWNzDqMpDhLeSGph-yRlZ0-njUOg&oe=6B31074D",
      "at": "2026-12-22T14:03:19+0000",
-     "views": 1203,
+     "views": 1204,
      "likes": 64,
      "comments": 0,
      "id": "18082742780576731",
@@ -1689,9 +1702,9 @@
     {
      "title": "Macet, tapi ujungnya nggak ada apa-apa? 🚗👻 Itu macet hantu. Satu mobil ngerem dikit, belak…",
      "url": "https://www.instagram.com/reel/DhQHIzSBFjU/",
-     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/958838325_1492596139730934_6533370588379407979_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=107&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=1gOmm8MrUKEQ7kNvwExBZ-x&_nc_oc=Adr4BKlf8T_PimVRdNLHGN3ssX63kMIovp1DC2jqe-W4uG_BRoryAzmi_g40r4xUXKY&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQK_jZnGXVPVVd2KLIfBbklR-xOqTU2VpMjLD_kht5plmu6ZFa_KgB1QzFAFOnaW_W1MX-3zR-6y3g&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQWwctNT7lHLh9E5doYhd_Vexf3WzJ0I5rNSC6NCx7HwhA&oe=6B30EE72",
+     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/958838325_1492596139730934_6533370588379407979_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=107&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=1gOmm8MrUKEQ7kNvwGhP9tg&_nc_oc=AdroJQxcrf4FI82lsDujjMfkqqmVXghrbaZRhrcBNn98nSxNHXuE2fZ1pqzd8iPGx8Q&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQKve0MqcrwMQXQCzTu1oDGsCIT266xclv6Gus1PagedzhtiJz_Mh3ZNRqjRcLiDH80bQTuLwf1aaQ&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQUx2JvO0UYd175dhaUiLmUR5yvjyqFDluMsCmy3VXpmCg&oe=6B30EE72",
      "at": "2026-12-22T13:01:47+0000",
-     "views": 215,
+     "views": 220,
      "likes": 0,
      "comments": 0,
      "id": "18149867704517580",
@@ -1702,9 +1715,9 @@
     {
      "title": "Kenapa lapangan NBA pakai kayu, bukan semen? 🏀🕵️ 29 dari 30 lapangan pakai kayu maple. Sat…",
      "url": "https://www.instagram.com/reel/DhQAUs_RvP3/",
-     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/958232702_1729413962228894_2055735086676645982_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=109&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=FR5sIlwGFlYQ7kNvwE_UGJp&_nc_oc=Adp2Numgt2ZPQvGJxo0_O-wwQ2Yb06qG9e3RlVcV4oB77WXvsBDjmbachh_jqt1c2nM&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQIizx0Og79aXKzkEJ50fQocMBgIEhrTtWUwWr3cSPlTm-yz3kOuRUwh4sd8Coqe8CL94jBsWwaTNw&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQU13Frp69BOeCe1X7bokIZfMxEvg8DBbH31q068Xe3ojA&oe=6B30F9CE",
+     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/958232702_1729413962228894_2055735086676645982_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=109&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=FR5sIlwGFlYQ7kNvwGz2mRZ&_nc_oc=AdpyOHPG_8w5QMD2pPp5OYgf_teJBAqskSwL2t4tFFG38EK6p2oFK_hL_EpJ6HWbP-0&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQIHVBSjiOw462-guyXpjNfX47M6yvBrzmJygC6LVIB_h35gGg3XxMoMVScZkawQVn1ycQxHLvvT3w&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQUDTmf8zzb5CRiNnJYAO6Ajs7SAkmSoQ4RvVx7l2G5FvQ&oe=6B30F9CE",
      "at": "2026-12-22T12:02:05+0000",
-     "views": 1364,
+     "views": 1366,
      "likes": 42,
      "comments": 0,
      "id": "18396494650226800",
@@ -1715,9 +1728,9 @@
     {
      "title": "Bulannya kelihatan raksasa pas baru terbit? Itu tipuan otak lu 🌕 Coba petang 23 atau 24 De…",
      "url": "https://www.instagram.com/reel/DhPrzKPB9if/",
-     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/958232009_2328153734412458_4550932030539330749_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=h3dlyBnRQaIQ7kNvwFTjP59&_nc_oc=AdpCHVvKIll9mCGAJTc27BSJ6V8PYp0R49PyExpS-9KGLHF2MeGWJmMQBxdxtpLAMpQ&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQLrN1Kw1l3f6CPibTNiOEBm9nt71EVfztxBeQTuHyCswngyN6tx0O2WU675H30YGFqjcOdsltKOOw&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQXTOjxX5pVw-l9JcQdf0yCmHZwao3XVS33WmwOPsgoL-Q&oe=6B310ABC",
+     "thumb": "https://scontent-ord5-1.cdninstagram.com/v/t51.71878-15/958232009_2328153734412458_4550932030539330749_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=h3dlyBnRQaIQ7kNvwFvQ4DR&_nc_oc=AdrDhwpjYaOb0M1xkXFmKnmvb9DFnO13xOoh_vHelyEjXnOphimtlbLeXb0n_W6yLtY&_nc_zt=23&_nc_ht=scontent-ord5-1.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQLoyjSQ9OSHUTDRXrGInRYa8bItkrq_0xssQ31BbKr6-rlPGzbCB_TByeb8NdHxky9yIei7utK17g&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQV1TjH41lupBQ5rI2cwnkkCO6Ur5yJGkgfRDCtm0Cd2gQ&oe=6B310ABC",
      "at": "2026-12-22T09:02:47+0000",
-     "views": 133,
+     "views": 134,
      "likes": 1,
      "comments": 0,
      "id": "17899324893616348",
@@ -1728,9 +1741,9 @@
     {
      "title": "Duit Rp10.000 di masa depan bisa beli apa? 💸 Raka ngobrol sama Raka dari 2027 soal inflasi…",
      "url": "https://www.instagram.com/reel/DhPXGNxOdSn/",
-     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/966511125_1185228650751685_1142042220432338501_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=109&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=htc3K65iWL8Q7kNvwHIBiP3&_nc_oc=AdqpH8rvoRFzV4DBa9rIpAxngN5cS7UGSK05is2NDr_L_VGXtmoZgGiyPkm1vnQHobk&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQKwJn-KrQT0_t1CjL6sMaHJl0AGi6yWMrqo4f2_OlUTQrXWA4xqqavO-vJ8r5RQ3AwbbWCINxTVMw&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVk-166O572WfQSGE4eL6hs9TjAHPCSXojFKjt7hyTZiw&oe=6B30D701",
+     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/966511125_1185228650751685_1142042220432338501_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=109&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=htc3K65iWL8Q7kNvwHsqudT&_nc_oc=Adpyqo1-gbZBRBC1_8PyQmVXfTFRh_FlVAQYlS6VeCuFKInE5lttrMcHfLKw0L9xgPM&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQKzsbtklHoqSTAiJvogBT8lplvolTnKdkMfzbuAG8tZ_6hng26CobcD0LF0MpFWEHtJsxtW5Ynfkg&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQVcccX120eNRcWK1zb0Bhh5cYgSYEXyKWFKnCVfhsxuaQ&oe=6B310F41",
      "at": "2026-12-22T06:01:41+0000",
-     "views": 631,
+     "views": 636,
      "likes": 8,
      "comments": 0,
      "id": "17984309408917975",
@@ -1741,7 +1754,7 @@
     {
      "title": "3 hal aneh yang terjadi ke badan astronot 🚀 Nomor 1 paling serem! Mau fakta luar angkasa a…",
      "url": "https://www.instagram.com/reel/DhPQR7IBXnO/",
-     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/972899863_1174558538807870_2174914515651533363_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=101&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=lvVXIyh0s3YQ7kNvwE42fdI&_nc_oc=AdoMJm2sOYJHtHj02EeRNV1Y2FhHec_xwROgI9r6eqccJW_7qudxXTvgC-oxQOvC6fo&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQIjAu9mFC_vLs-dJmeLGlg2t7_f0Tg24dI-di9FgCRFYnPJ0Lo4PTDBUa7jAHyPA4uYYvRZRqNGMw&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQX6AcmN03QvXynK2R2zqlfxOLLV8bPFdD6zaFpvb6MsRQ&oe=6B31092C",
+     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/972899863_1174558538807870_2174914515651533363_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=101&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=lvVXIyh0s3YQ7kNvwGBQl6A&_nc_oc=Adp9yzu8rImZgwcPWbo3p2hL-kQEjr-5I345eELBss8IwdEKETiQ1msfF7pcR0gn4W0&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=O7Djh5oN1C71OSriMXVsww&_nc_tpa=Q5bMBQJs3Km0ar_R2pGXWZSJjvPYYImthx5A9vKP0ltcjLzdY9nrY3FisMZv5_20Gem4ztVYF0FOymKj3Q&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQXhBsOQavJRs9zQ-rMOHNrW2oXGjZSxsXYgxVO1lrNqEw&oe=6B31092C",
      "at": "2026-12-22T05:02:06+0000",
      "views": 149,
      "likes": 1,
@@ -1749,19 +1762,6 @@
      "id": "17988389325143299",
      "shares": 0,
      "format": "Countdown \"N hal…\"",
-     "format_guess": false
-    },
-    {
-     "title": "Kedelai keras kok bisa nyatu jadi tempe? 🫘 Rahasianya: jamur Rhizopus! Mau tahu proses mak…",
-     "url": "https://www.instagram.com/reel/DhPCduzuaUd/",
-     "thumb": "https://scontent-ord5-2.cdninstagram.com/v/t51.71878-15/964508067_1849903769467692_7158637564780964530_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiQ0xJUFMuYmVzdF9pbWFnZV91cmxnZW4uQzMifQ%3D%3D&_nc_ohc=cY0Baj4pxP8Q7kNvwFtSx2j&_nc_oc=AdoexooeLG6PkEMAnDVBror0yJr-b9_6fGqSHuEUuvwcg4o2EfNPjY-osTUv4OwEa74&_nc_zt=23&_nc_ht=scontent-ord5-2.cdninstagram.com&edm=AFF3FJ0EAAAA&_nc_gid=laymJBXrB4IZbazJXZ9LWg&_nc_tpa=Q5bMBQKrIOjLPBa-vCQvRlkmgjD6GGcU6Gj4-z7yzHGOeF3_h8DPcfloBgRPSE2cIk16Wl6LmlQwLSRJTA&_nc_ct=FQQlBhUKLDwVChUKAAAA&oh=00_AQXhYbjGMY8bT_8onQIFnLHNehy2pXTnBmm5tnW7r_X7ZQ&oe=6B30EAE3",
-     "at": "2026-12-22T03:01:23+0000",
-     "views": 129,
-     "likes": 3,
-     "comments": 0,
-     "id": "18138849343707091",
-     "shares": 0,
-     "format": "Proses pembuatan",
      "format_guess": false
     }
    ],
@@ -1771,7 +1771,7 @@
   "tiktok": {
    "name": "GabutProduktif",
    "url": "https://www.tiktok.com/",
-   "avatar": "https://p16-common-sign.tiktokcdn.com/tos-alisg-avt-0068/67886764e87270b3c5e5f2a50f01e336~tplv-tiktokx-cropcenter:168:168.jpeg?dr=14577&refresh_token=4a7ac6b8&x-expires=1798160400&x-signature=T38CeR7VLzm%2Frq%2Buo8riodWwNc8%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=8aecc5ac&idc=my3",
+   "avatar": "https://p19-common-sign.tiktokcdn.com/tos-alisg-avt-0068/67886764e87270b3c5e5f2a50f01e336~tplv-tiktokx-cropcenter:168:168.jpeg?dr=14577&refresh_token=fa61a506&x-expires=1798160400&x-signature=%2F0Tep6WWD8gKv%2FlUv7ovUIUAIyU%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=8aecc5ac&idc=sg1",
    "followers": null,
    "likes": null,
    "posts": null,
@@ -1843,8 +1843,8 @@
    {
     "d": "2026-12-23",
     "f": 7,
-    "v": 4226,
-    "n": 37,
+    "v": 4115,
+    "n": 38,
     "s": 2,
     "w": null
    }
@@ -1970,6 +1970,30 @@
   ]
  },
  "posted": [
+  {
+   "video": "kurir-terakhir-tahun-baru.mp4",
+   "blob": "a93caf2331ebccd53a7d511c85efc73420305051",
+   "platform": "tiktok",
+   "link": "https://www.tiktok.com/@gabutproduktifofficial",
+   "at": "2026-12-23T01:10:01+00:00",
+   "format": "Skit Raka"
+  },
+  {
+   "video": "kurir-terakhir-tahun-baru.mp4",
+   "blob": "a93caf2331ebccd53a7d511c85efc73420305051",
+   "platform": "instagram",
+   "link": "https://www.instagram.com/reel/DhRaU26qYTW/",
+   "at": "2026-12-23T01:10:01+00:00",
+   "format": "Skit Raka"
+  },
+  {
+   "video": "kurir-terakhir-tahun-baru.mp4",
+   "blob": "a93caf2331ebccd53a7d511c85efc73420305051",
+   "platform": "youtube",
+   "link": "https://youtube.com/watch?v=O4kCopPIYKM",
+   "at": "2026-12-23T01:10:01+00:00",
+   "format": "Skit Raka"
+  },
   {
    "video": "kucing-oren-jam-3.mp4",
    "blob": "42f74638484cdc91be478423d2596da55fd16525",
@@ -2425,30 +2449,6 @@
    "link": "https://youtube.com/shorts/RTQ6qruzhpU",
    "at": "2026-12-21T05:21:59+00:00",
    "format": "Kenapa…? (penjelasan)"
-  },
-  {
-   "video": "tahun-baru-duluan.mp4",
-   "blob": "104cc6f1d194992631c462cc4d0bd2778c02e74f",
-   "platform": "tiktok",
-   "link": "https://www.tiktok.com/@gabutproduktifofficial",
-   "at": "2026-12-21T04:07:44+00:00",
-   "format": "Tebak-tebakan"
-  },
-  {
-   "video": "proses-cokelat.mp4",
-   "blob": "07fa88efa26d28ef70e8f9ae4367c7524e8431bf",
-   "platform": "tiktok",
-   "link": "https://www.tiktok.com/@gabutproduktifofficial",
-   "at": "2026-12-21T04:06:51+00:00",
-   "format": "Proses pembuatan"
-  },
-  {
-   "video": "pesawat-400-ton.mp4",
-   "blob": "6811286c6af9a73ef32890646f96600771ad7453",
-   "platform": "tiktok",
-   "link": "https://www.tiktok.com/@gabutproduktifofficial",
-   "at": "2026-12-21T03:39:26+00:00",
-   "format": "Dialog Raka vs Raka 2027"
   }
  ],
  "replied": {
