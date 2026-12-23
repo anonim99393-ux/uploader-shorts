@@ -66,6 +66,16 @@ jobs:
               try: r = fb.call('GET', f'{fb.GRAPH}/{fb.VER}/{path}', {'fields': f, 'limit': 10, 'access_token': t['access_token']}); r.pop('paging', None)
               except fb.Fail as e: r = str(e)
               print(name + ' ' + json.dumps(r, ensure_ascii=False).replace(t['access_token'], '***'))
+          aid, sec = os.environ.get('FB_APP_ID', '').strip(), os.environ.get('FB_APP_SECRET', '').strip()
+          at = f'{aid}|{sec}' if aid and sec else t['access_token']; fb.mask(at)
+          print('app secret set:', bool(aid and sec))
+          for path, tk, fs in (('app', at, 'privacy_policy_url category subcategory logo_url icon_url restrictions contact_email_set app_type'.split()),
+                               (t['page_id'] + '/settings', t['access_token'], ['']),
+                               (t['page_id'], t['access_token'], ['is_unclaimed', 'is_permanently_closed', 'promotion_eligible', 'restrictions', 'can_post', 'is_community_page', 'followers_count'])):
+              for f in fs:   # one by one: an unknown field fails the whole request
+                  try: r = fb.call('GET', f'{fb.GRAPH}/{fb.VER}/{path}', {**({'fields': f} if f else {}), 'access_token': tk}); r.pop('paging', None)
+                  except fb.Fail as e: r = str(e)[-150:]
+                  print('CEK', path, f, json.dumps(r, ensure_ascii=False)[:900].replace(t['access_token'], '***'))
           print('FACEBOOK ' + json.dumps(stats_collect.facebook('tok.json'), ensure_ascii=False))
           EOF
       - name: Store the Page token encrypted
