@@ -1114,10 +1114,10 @@ $('ideasave').onclick = async () => {
 function renderComments() {
   const hist = [...(LOG?.replied?.history || [])].reverse(), gone = store('cmDeleting') || {}, sending = store('cmSending') || {};
   if (!LOG) { $('cms').innerHTML = '<div class="empty">Memuat…</div>'; return; }
-  const err = ['youtube', 'instagram'].map(k => LOG.replied?.[k + '_error'] ? `<div class="msg err">⚠️ ${PL[k].label}: ${esc(LOG.replied[k + '_error'])}</div>` : '').join('');
+  const err = ['youtube', 'instagram', 'facebook'].map(k => LOG.replied?.[k + '_error'] ? `<div class="msg err">⚠️ ${PL[k].label}: ${esc(LOG.replied[k + '_error'])}</div>` : '').join('');
   if (!hist.length) {
     $('cms').innerHTML = err + `<div class="empty">Belum ada catatan komentar.<br>Mulai dari run auto-balas berikutnya (tiap jam),
-      komentar yang dibalas bot muncul di sini.<br><br>Total dibalas sejauh ini: YouTube ${(LOG.replied?.youtube || []).length}, Instagram ${(LOG.replied?.instagram || []).length}</div>`;
+      komentar yang dibalas bot muncul di sini.<br><br>Total dibalas sejauh ini: YouTube ${(LOG.replied?.youtube || []).length}, Instagram ${(LOG.replied?.instagram || []).length}, Facebook ${(LOG.replied?.facebook || []).length}</div>`;
     return;
   }
   // On top only what may need the owner: comments the bot skipped in the last 3 days. Everything answered (and older skips)
