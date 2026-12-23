@@ -20,6 +20,7 @@ defaults:
 env:
   GH_TOKEN: ${{ github.token }}
   GP_API_KEY: ${{ secrets.GP_API_KEY }}   # the database (tools/gp_db.py)
+  PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
 jobs:
   due:
     runs-on: ubuntu-latest
@@ -29,12 +30,23 @@ jobs:
       - name: Hand each due video to post-all, on time
         run: |
           # The python snippets below start at column 0 of the script on purpose.
+          # Fail-safe: without the database nothing is handed over. The videos simply wait, and go up when it is back.
+          DOWN=0
+          dbdown() {
+            DOWN=$((DOWN + 1)); echo "$(date -u +%H:%M) database mati: semua video menunggu (menit ke-$DOWN)"
+            [ $DOWN != 15 ] || python3 tools/push.py notify --title "🗄️ Database lagi mati" --body "Upload ditahan dulu biar nggak dobel. Lanjut sendiri begitu database hidup lagi." --url app.html#upload --tag db-down || true
+            return 1
+          }
           due() {   # returns 0 = nothing due or handed over (HANDED=1), 1 = try again next minute
             HANDED=
+            timeout 150 python3 tools/gp_db.py state || { dbdown; return 1; }
             git fetch -q --depth 1 origin post-queue 2>/dev/null || return 0   # no queue
             SHA=$(git rev-parse FETCH_HEAD)
-            # the database knows a time changed in the app a moment ago; when it is down, Git's queue alone decides
-            VIDEO=$(timeout 60 python3 tools/gp_db.py due --commit "$SHA" 2>/dev/null) || VIDEO=$(for f in $(git ls-tree --name-only "$SHA" queue/ | grep '\.post\.json$'); do
+            # the database knows a time changed in the app a moment ago
+            RC=0; VIDEO=$(timeout 60 python3 tools/gp_db.py due --commit "$SHA") || RC=$?
+            [ $RC = 0 ] || [ $RC = 3 ] || { dbdown; return 1; }
+            DOWN=0
+            [ $RC = 0 ] || VIDEO=$(for f in $(git ls-tree --name-only "$SHA" queue/ | grep '\.post\.json$'); do
                 git show "$SHA:$f" | python3 -c '
           import json, sys, datetime as dt
           d = json.load(sys.stdin); t = d.get("post_at")
@@ -55,11 +67,11 @@ jobs:
             T=$(GIT_INDEX_FILE="$RUNNER_TEMP/idx" sh -c 'git read-tree "$1" && git update-index --add --cacheinfo "100644,$(git hash-object -w post.json),queue/$2.post.json" && git write-tree' _ "$SHA" "$VIDEO") || return 1
             C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p "$SHA" -m "Start $VIDEO") || return 1
             git push -q origin "$C:refs/heads/post-queue" || return 1   # the app changed the queue meanwhile: next minute
+            timeout 600 python3 tools/gp_db.py sync || return 1   # the app sees "started" at once; no database = no upload
             gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=all \
               || gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=all
             echo "$(date -u +%H:%M) UTC diserahkan ke post-all: $VIDEO" | tee -a "$GITHUB_STEP_SUMMARY"
             HANDED=1
-            timeout 90 python3 tools/gp_db.py sync || true   # the app sees "started" at once
           }
 
           # Stay awake ~5h50m and look every minute, then hand over to a fresh run (a job stops at 6h).

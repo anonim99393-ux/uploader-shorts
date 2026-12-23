@@ -2,8 +2,8 @@
 // waiting for the network (22 Dec 2026: every open downloaded them again and felt slow). They still never get old: a new
 // version changes CACHE below, the browser checks this file at every open, fetches the whole new set in the background,
 // and the next open (the app reloads each time it locks) shows it. The numbers are always fetched live by the page.
-const CACHE = 'pantau-3a151b941c';   // set by tools/app_version.py: a new version drops every older copy
-const SHELL = ['app.html', 'app-head.js?v=885b0a93a9', 'app.js?v=9747f0a7cb', 'monitor.html', 'monitor.webmanifest', 'assets/monitor-192.png', 'assets/monitor-512.png'];
+const CACHE = 'pantau-dcc90e0160';   // set by tools/app_version.py: a new version drops every older copy
+const SHELL = ['app.html', 'app-head.js?v=885b0a93a9', 'app.js?v=754155ecae', 'monitor.html', 'monitor.webmanifest', 'assets/monitor-192.png', 'assets/monitor-512.png'];
 // ?sw= : straight past every cache on the way, so the set is never a mix of two versions
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(async f => {
   const r = await fetch(f + (f.includes('?') ? '&' : '?') + 'sw=' + CACHE, {cache: 'no-store'}); if (!r.ok) throw new Error(f + ' HTTP ' + r.status);

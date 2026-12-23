@@ -30,7 +30,12 @@ const POLL = 60e3;
 // Everything still also goes to Git, and whenever the database is off ("db_mode": "git" in cloud/config.json), cannot be
 // reached or has old numbers, the app reads and writes Git exactly as before (every db... function then gives null).
 let CFG = null, PASS = null, SAVED = 0, DBDOWN = 0, DBMEMO = null, TRAT = '';
-const cfg = () => CFG ||= fetch('cloud/config.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => { CFG = null; return {}; });
+// The last good copy stays on this phone: when it cannot be read the app must not fall back to Git once Git is let go.
+const cfg = () => CFG ||= fetch('cloud/config.json', {cache: 'no-store'}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(c => { store('gp_cfg', c); return c; })
+  .catch(() => { CFG = null; return store('gp_cfg') || {}; }).then(c => { GITON = c.git_write !== false; return c; });
+let GITON = true;   // "git_write" in cloud/config.json: false = the database is the only place, nothing reads or writes the Git branches
+const DBERR = 'Database lagi nggak bisa dihubungi. Belum ada yang berubah, coba lagi sebentar.';
+let DBAT = 0;       // when the database last answered (for the badges)
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 // The last numbers stay on this phone (they are public anyway, in the repo), so the app shows them the moment the owner is
 // in, and only the changes come over the network after that.
@@ -48,7 +53,7 @@ function showLast() {
 }
 async function dbPass() {   // the Worker checks the GitHub token with GitHub once and gives a 12-hour pass (memory only)
   const c = await cfg();
-  if (LOCKED || !TOKEN || (c.db_mode || 'git') === 'git' || !c.api_url || Date.now() < DBDOWN) return null;
+  if (LOCKED || !TOKEN || (GITON && (c.db_mode || 'git') === 'git') || !c.api_url || Date.now() < DBDOWN) return null;
   if (!PASS || (PASS.exp && PASS.exp < Date.now() + 6e4)) PASS = fetch(c.api_url + '/login', {method: 'POST', body: JSON.stringify({token: TOKEN}), signal: AbortSignal.timeout(12e3)})
     .then(async r => { if (!r.ok) throw new Error('HTTP ' + r.status); return PASS = await r.json(); });
   try { return {url: c.api_url, pass: (await PASS).pass}; } catch { PASS = null; DBDOWN = Date.now() + 60e3; return null; }
@@ -72,13 +77,14 @@ function dbAll() {   // everything the app shows; calls within 4 seconds share o
   const have = DATA && String(SHA).startsWith('db:') ? SHA.slice(3) : '';
   const p = db(`/app?stats=${encodeURIComponent(have)}&trends=${encodeURIComponent(TRENDS ? TRAT : '')}`).then(d => {
     if (!d) return null;
-    if (!d.at.stats || Date.now() - new Date(d.at.stats) > 3 * 36e5) { DBDOWN = Date.now() + 5 * 6e4; return null; }   // the copying stopped: Git is fresher
-    return d; });
+    if (GITON && (!d.at.stats || Date.now() - new Date(d.at.stats) > 3 * 36e5)) { DBDOWN = Date.now() + 5 * 6e4; return null; }   // the copying stopped: Git is fresher
+    DBAT = Date.now(); setTimeout(paintSrc); return d; });
   DBMEMO = {t: Date.now(), p}; return p;
 }
 // The waiting videos: [{v: name, d: its post.json, blob: git's id of the video}]
 async function queueItems() {
   const d = await dbAll(); if (d) return d.queue.map(q => ({v: q.video, d: q.post, blob: q.blob}));
+  if (!GITON) throw new Error(DBERR);
   const br = await gh('/branches/post-queue'); if (!br.ok) return [];
   const c = (await br.json()).commit, tree = (await (await gh(`/git/trees/${c.sha}?recursive=1`)).json()).tree || [];
   return Promise.all(tree.filter(t => /^queue\/[^/]+\.mp4\.post\.json$/i.test(t.path)).map(async t => {   // the .mp4 itself is in R2, or next to it (older videos)
@@ -287,7 +293,7 @@ function renderWeek(d) {
   const ch = (a, b) => { if (!b) return a > 0 ? '<span class="ch up">▲ baru</span>' : '<span class="ch mute">—</span>';
     const p = Math.round((a - b) / Math.abs(b) * 100);
     return `<span class="ch ${p > 0 ? 'up' : p < 0 ? 'down' : 'mute'}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}%</span>`; };
-  $('week').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📅 Minggu ini vs minggu lalu</div><div class="mute small">👥 = pengikut baru selama 7 hari.</div>` + (rows.length
+  $('week').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📅 Minggu ini vs minggu lalu ${SRC('stat')}</div><div class="mute small">👥 = pengikut baru selama 7 hari.</div>` + (rows.length
     ? `<table class="wk"><tr><th></th><th>7 hari ini</th><th>7 hari lalu</th><th></th></tr>${rows.map(([l, a, b, f]) =>
         `<tr><td>${l}</td><td>${f(a)}</td><td class="mute">${f(b)}</td><td>${ch(a, b)}</td></tr>`).join('')}</table>`
     : '<div class="mute small" style="margin-top:6px">Muncul setelah ada data 2 minggu (angkanya dicatat tiap hari).</div>');
@@ -339,7 +345,7 @@ function renderTraffic(d) {
   el.style.display = '';
   const total = tr0.reduce((a, r) => a + r.v, 0) || 1, top = tr0.slice(0, 6), rest = tr0.slice(6).reduce((a, r) => a + r.v, 0);
   const rows = [...top.map(r => [TRAFFIC[r.k] || r.k, r.v]), ...(rest ? [['Lainnya', rest]] : [])];
-  el.innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">🚦 Dari mana penonton YouTube (28 hari)</div>` + rows.map(([n, v]) => `<div class="barrow hbar" title="${esc(n)}: ${fmt(v)} views">
+  el.innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">🚦 Dari mana penonton YouTube (28 hari) ${SRC('stat')}</div>` + rows.map(([n, v]) => `<div class="barrow hbar" title="${esc(n)}: ${fmt(v)} views">
       <div class="lb"><span>${esc(n)}</span><b>${Math.round(v / total * 100)}% <span class="mute small">(${fmt(v)})</span></b></div>
       <div class="bar"><i style="width:${Math.max(2, v / total * 100).toFixed(1)}%;background:var(--yt)"></i></div></div>`).join('')
     + `<div class="mute small">Feed Shorts besar = algoritma lagi dorong. Pencarian/hashtag besar = judul & hashtag ngaruh.</div>`;
@@ -359,7 +365,7 @@ function renderSum(d) {
         <div class="bar"><i style="width:${Math.max(2, P[k][key] / max * 100).toFixed(1)}%;background:${PL[k].color}"></i></div></div>`).join('');
   };
   const yt = P.youtube || {};
-  $('sum').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📈 Per akun</div>
+  $('sum').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📈 Per akun ${SRC('stat')}</div>
     ${group('views', '👁 Views')}
     <div class="mainl" style="margin-top:12px;font-weight:700;color:var(--ink)">⏱ Jam tonton</div>
     <div class="barrow"><div class="lb"><span>YouTube</span><b>${yt.watch_hours != null ? fmtH(yt.watch_hours) : 'belum terbaca'}</b></div></div>
@@ -378,7 +384,7 @@ function renderDaily(d) {
   }
   const mets = [['v', 'Views'], ['w', 'Jam tonton'], ['s', 'Dibagikan']].filter(([k]) => rows.some(r => r[k] != null));
   if (!mets.some(([k]) => k === DMET)) DMET = 'v';
-  if (rows.length < 2) { $('daily').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📊 Grafik harian YouTube</div>
+  if (rows.length < 2) { $('daily').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📊 Grafik harian YouTube ${SRC('stat')}</div>
       <div class="mute small" style="margin-top:6px">Grafik batang muncul setelah ada data 2 hari${yt.note ? '. ' + esc(yt.note) : '.'}</div>`; return; }
   const name = Object.fromEntries(mets)[DMET], val = r => r[DMET] ?? 0, fv = v => DMET === 'w' ? fmtH(Math.round(v * 10) / 10) : fmt(v);
   const W = 300, H = 150, T = 14, B = 2, n = rows.length, gap = 2, bw = (W - gap * (n - 1)) / n, max = Math.max(1, ...rows.map(val));
@@ -386,7 +392,7 @@ function renderDaily(d) {
   const bar = (r, i) => { const x = i * (bw + gap), y = Y(val(r)), h = H - B - y, rr = Math.min(4, bw / 2, h);   // rounded top, flat on the baseline
     return h <= 0 ? '' : `<path d="M${x.toFixed(1)},${(H - B).toFixed(1)}V${(y + rr).toFixed(1)}Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)}H${(x + bw - rr).toFixed(1)}Q${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw).toFixed(1)},${(y + rr).toFixed(1)}V${(H - B).toFixed(1)}Z" fill="var(--yt)" data-i="${i}"/>`; };
   const total = rows.reduce((a, r) => a + val(r), 0);
-  $('daily').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📊 Grafik harian YouTube · ${name}</div>
+  $('daily').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📊 Grafik harian YouTube · ${name} ${SRC('stat')}</div>
     ${mets.length > 1 ? `<div class="rng" id="dmet">${mets.map(([k, t]) => `<button data-m="${k}" class="${k === DMET ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
     <div class="mute small" style="margin-top:6px">${n} hari: ${fv(total)} · tertinggi ${fv(max)} — sentuh batang buat lihat angkanya</div>
     <div class="bars"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${name} harian YouTube, ${n} hari, total ${fv(total)}">
@@ -483,7 +489,7 @@ function renderYpp(d) {
   const row = (label, v, max, txt, sub) => `<div class="barrow"><div class="lb"><span>${label}</span><b>${txt}</b></div>
     ${bar(v, max, v >= max ? 'var(--ok)' : 'var(--accent)')}${sub ? `<div class="mute small">${sub}</div>` : ''}</div>`;
   const step = YPP_STEPS.find(s => !(subs >= s.subs && (sv ?? 0) >= s.views && (!s.ups || (ups ?? 0) >= s.ups))) || null;
-  el.innerHTML = `<h2 style="margin:0 0 6px">🏁 Target YPP</h2>
+  el.innerHTML = `<h2 style="margin:0 0 6px">🏁 Target YPP ${SRC('stat')}</h2>
     ${step ? `<div class="mute small">Lagi ngejar <b>${step.n}</b>: ${step.what}.</div>` : '<div class="goodl">🎉 Semua syarat kelihatan udah lewat. Cek YouTube Studio > Hasilkan uang buat daftar.</div>'}
     ${YPP_STEPS.map(s => `<details class="ypp" ${s === step ? 'open' : ''}><summary><b>${s.n}</b> <span class="mute small">· ${s.what}</span></summary>
       ${row('👥 Subscriber', subs, s.subs, `${fmt(subs)} / ${fmt(s.subs)}`, subs >= s.subs ? '' : 'Perkiraan tembus: ' + eta(s.subs - subs, subsDay)
@@ -592,7 +598,11 @@ const AIWAIT = {};   // id -> {kind, q, ref, t}: asked, no answer yet
 const AIFRESH = new Set();   // answered while the app was open: shown unfolded
 async function aiLoad(force) {
   if (!force && Date.now() - aiAt < 60e3 && AIDB) return; aiAt = Date.now();
-  try { const [sha, db] = await branchFile('ai', 'ai.json'); if (!AIDB || sha !== AISHA) { AISHA = sha; AIDB = db || {}; aiRender(); } aiSweep(); } catch {}
+  try {
+    await cfg(); const d = GITON ? null : await db('/app/ai'); if (!GITON && !d) return;
+    const [sha, v] = d ? [d.updated_at || '', d] : await branchFile('ai', 'ai.json');
+    if (!AIDB || sha !== AISHA) { AISHA = sha; AIDB = v || {}; aiRender(); } aiSweep();
+  } catch {}
 }
 // 🗑️ Deleted answers disappear here at once; ai.yml then takes them out of ai.json for every device, a few taps in one run.
 // What is still there later (GitHub dropped the run) is asked again. Never while a question waits: the runs share a queue.
@@ -707,14 +717,14 @@ function aiPlan(id) {   // 💡 the newest plan for idea `id`, or the waiting no
 let TRENDS = null;
 function renderTrends() {
   const t = TRENDS, el = $('trends'); if (!el) return;
-  if (!t || !t.items) { el.innerHTML = `<div class="card"><div class="setl">📈 Lagi rame di Indonesia</div><div class="mute small" style="margin-top:6px">Belum ada data. Diambil tiap 3 jam${TOKEN ? ', atau tekan 🔄.' : '.'}</div>
+  if (!t || !t.items) { el.innerHTML = `<div class="card"><div class="setl">📈 Lagi rame di Indonesia ${SRC('trend')}</div><div class="mute small" style="margin-top:6px">Belum ada data. Diambil tiap 3 jam${TOKEN ? ', atau tekan 🔄.' : '.'}</div>
     ${TOKEN ? '<div class="acts"><button class="act sec" id="trgo">🔄 Ambil sekarang</button></div>' : ''}</div>`; bindTrends(); return; }
   const fit = t.items.filter(x => x.fit), rest = t.items.filter(x => !x.fit);
   const card = (x, i) => `<div class="tr"><div class="trq">${esc(x.q)} ${x.traffic ? `<span class="mute small">· ${esc(x.traffic)} pencarian</span>` : ''}</div>
     ${x.fit ? `<div class="trf">🎭 ${esc(x.format || '')}</div><div>${esc(x.angle || '')}</div>${x.hook ? `<div class="mute small">🪝 “${esc(x.hook)}”</div>` : ''}` : x.why ? `<div class="mute small">${esc(x.why)}</div>` : ''}
     ${x.news?.[0] ? `<a class="mute small" style="display:block;margin-top:4px" ${ext(x.news[0].url)}>📰 ${esc(x.news[0].title)}${x.news[0].source ? ' — ' + esc(x.news[0].source) : ''}</a>` : ''}
     ${x.fit ? `<button class="act sec" data-tr="${i}" style="margin-top:8px">➕ Jadikan ide</button>` : ''}</div>`;
-  el.innerHTML = `<div class="card"><div class="pinhd"><div><div class="setl">📈 Lagi rame di Indonesia</div>
+  el.innerHTML = `<div class="card"><div class="pinhd"><div><div class="setl">📈 Lagi rame di Indonesia ${SRC('trend')}</div>
       <div class="mute small">Google Trends · ${esc(ago(t.at))}${fit.length ? ` · ${fit.length} cocok buat channel` : ''}</div></div>
       ${TOKEN ? '<button class="act sec" id="trgo" aria-label="Ambil sekarang">🔄</button>' : ''}</div>
     ${t.note ? `<div class="msg note">ℹ️ ${esc(t.note)}</div>` : ''}
@@ -819,7 +829,7 @@ function renderToday() {
   const ROT = DATA.formats?.rotation || ['Skit Raka', 'Mitos vs fakta', 'Tebak-tebakan', 'Dialog Raka vs Raka 2027', 'Eksperimen "kalau X…"', 'Countdown "N hal…"', 'Gimana X dibangun?'];
   const recentF = new Set(vids.slice(0, 6).map(v => v.format).filter(Boolean)), fresh = ROT.filter(x => !recentF.has(x));
   if (fresh.length) lines.push(`<div class="mute small" style="margin-top:10px">💡 Format gilir yang belum dipakai di 6 video terakhir: ${fresh.map(esc).join(', ')}</div>`);
-  $('today').innerHTML = `<div class="mainl">📅 Hari ini (WIB)</div>
+  $('today').innerHTML = `<div class="mainl">📅 Hari ini (WIB) ${SRC('live')}</div>
     <div class="row2"><div class="mini"><div class="v">${n} / ${TARGET}</div><div class="l">Video diupload</div></div>
       <div class="mini"><div class="v">${last ? esc(ago(last.at)) : '—'}</div><div class="l">Upload terakhir</div></div></div>
     <div class="bar" style="margin-top:12px"><i style="width:${Math.min(100, n / TARGET * 100).toFixed(0)}%"></i></div>${lines.join('')}`;
@@ -835,6 +845,7 @@ async function branchFile(branch, file) {   // [commit sha, parsed file] or [nul
 }
 async function ideasNow() {   // [version, list]
   const d = await dbAll(); if (d) return [JSON.stringify(d.ideas), d.ideas];
+  if (!GITON) throw new Error(DBERR);
   const [sha, list] = await branchFile('ideas', 'ideas.json'); return [sha, Array.isArray(list) ? list : []];
 }
 async function loadExtras(force) {
@@ -842,7 +853,7 @@ async function loadExtras(force) {
   if (!force && Date.now() - extrasAt < (TOKEN ? 45e3 : 300e3)) return;   // without a token GitHub allows 60 calls an hour
   extrasAt = Date.now(); const all = await dbAll();
   if (all) { LOG = {posted: all.posted, replied: all.replied, pins: all.pins}; LOGSHA = null; }
-  else try {
+  else if (GITON) try {
     const b = await gh('/branches/post-log');
     if (b.ok) {
       const sha = (await b.json()).commit.sha;
@@ -865,7 +876,7 @@ async function loadExtras(force) {
     QUEUE = list;
   } catch { QUEUE = QUEUE || null; }
   try { const [sha, list] = await ideasNow(); IDEASHA = sha; IDEAS = list; } catch {}
-  try { if (all) stateApply(all.state); else await stateLoad(); } catch {}
+  try { if (all) stateApply(all.state); else if (GITON) await stateLoad(); } catch {}
   renderQueue(); renderIdeas(); renderComments(); renderToday(); renderPins();
 }
 
@@ -905,7 +916,9 @@ function stateSave(patch) {   // quick taps within 2 seconds go to GitHub as one
 }
 async function stateFlush() {
   const p = STATE_PATCH; STATE_PATCH = null; clearTimeout(STATE_T); if (!p || !TOKEN) return;
-  try { db('/app/state', p); await dispatch('app-state.yml', {patch: JSON.stringify(p)}); }
+  const saved = db('/app/state', p);
+  if (!GITON) { if (!await saved && !LOCKED) { toast('Belum kesimpan buat HP/web lain, dicoba lagi', 5000); if (!STATE_PATCH) { STATE_PATCH = p; STATE_T = setTimeout(stateFlush, 30e3); } } return; }
+  try { await dispatch('app-state.yml', {patch: JSON.stringify(p)}); }
   catch (e) { toast('Belum kesimpan buat HP/web lain: ' + e.message, 5000); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stateFlush(); });   // app closed right after a tap
@@ -1218,6 +1231,13 @@ const queueEdit = list => working(async () => {
   const edited = nowIso(), edits = list.map(e => ({...e, edited})), start = edits.some(e => e.start);
   const saved = !start && (await db('/app/queue', {edits}))?.changed.length === edits.length;
   DBMEMO = null;
+  if (!GITON) {   // the database only: it says itself when an upload has begun already
+    const ok = start ? (await db('/app/queue', {edits}))?.changed : saved && edits;
+    if (!ok) throw new Error(DBERR);
+    if (ok.length < edits.length) throw new Error('video ini sudah mulai diupload');
+    if (start) for (const e of edits) await runPost(e.video);
+    DBMEMO = null; return 'db';
+  }
   let how; try { how = await queueEditGit(edits); } catch (e) { if (!saved) throw e; how = 'db'; }
   if (start) await db('/app/queue', {edits});
   DBMEMO = null; return saved ? 'db' : how;
@@ -1429,7 +1449,7 @@ $('mu-go').onclick = () => working(async () => {
     msg('Ngecek anti-dobel…');
     const blobId = await gitBlobId(f);
     let log = [];
-    try { log = (await dbAll())?.posted || await (await fetch(`https://raw.githubusercontent.com/${REPO}/post-log/posted.json?t=${Date.now()}`, {cache: 'no-store'})).json(); } catch {}
+    try { log = (await dbAll())?.posted || GITON && await (await fetch(`https://raw.githubusercontent.com/${REPO}/post-log/posted.json?t=${Date.now()}`, {cache: 'no-store'})).json(); } catch {}
     const dup = PLATS.filter(k => on[k] && Array.isArray(log) && log.some(e => e.platform === k && e.blob === blobId));
     if (dup.length && !confirm(`Video yang sama persis udah pernah diupload ke ${dup.map(k => QPL[k]).join(', ')}. Platform itu bakal dilewati (anti-dobel). Lanjut?`)) throw new Error('batal');
     const post = {format: $('mu-format').value};
@@ -1441,21 +1461,25 @@ $('mu-go').onclick = () => working(async () => {
     msg('Ngirim video… jangan tutup app');
     const r2 = await r2Put(f, blobId, name, x => { prog.value = 5 + x * 85; }); let vsha = null;
     if (r2) post.r2 = r2;
+    else if (!GITON) throw new Error('Penyimpanan video lagi nggak bisa dihubungi. Belum ada yang masuk antrean, coba lagi sebentar.');
     else { msg('Ngirim video lewat GitHub… jangan tutup app'); vsha = await postBlobXhr(await fileB64(f), x => { prog.value = 5 + x * 85; }); }
-    const jsha = (await ghJson('/git/blobs', {content: b64(JSON.stringify(post, null, 1)), encoding: 'base64'})).sha;
     prog.value = 92; msg('Masukin ke antrean…');
-    for (let i = 0; ; i++) {   // the scheduler may commit to post-queue at the same moment: try again on top of it
-      const ref = await gh('/git/ref/heads/post-queue'), parent = ref.ok ? (await ref.json()).object.sha : null;
-      const base = parent ? (await ghJson(`/git/commits/${parent}`)).tree.sha : null;
-      const tree = await ghJson('/git/trees', {...(base ? {base_tree: base} : {}), tree: [
-        ...(vsha ? [{path: 'queue/' + name, mode: '100644', type: 'blob', sha: vsha}] : []), {path: `queue/${name}.post.json`, mode: '100644', type: 'blob', sha: jsha}]});
-      const c = await ghJson('/git/commits', {message: 'Queue ' + name + ' (upload manual dari app)', tree: tree.sha, parents: parent ? [parent] : []});
-      const r = parent ? await gh('/git/refs/heads/post-queue', {method: 'PATCH', body: JSON.stringify({sha: c.sha})})
-        : await gh('/git/refs', {method: 'POST', body: JSON.stringify({ref: 'refs/heads/post-queue', sha: c.sha})});
-      if (r.ok) break;
-      if (i >= 2 || r.status !== 422) throw Object.assign(new Error('GitHub menolak (HTTP ' + r.status + ')'), {code: r.status});
+    if (GITON) {
+      const jsha = (await ghJson('/git/blobs', {content: b64(JSON.stringify(post, null, 1)), encoding: 'base64'})).sha;
+      for (let i = 0; ; i++) {   // the scheduler may commit to post-queue at the same moment: try again on top of it
+        const ref = await gh('/git/ref/heads/post-queue'), parent = ref.ok ? (await ref.json()).object.sha : null;
+        const base = parent ? (await ghJson(`/git/commits/${parent}`)).tree.sha : null;
+        const tree = await ghJson('/git/trees', {...(base ? {base_tree: base} : {}), tree: [
+          ...(vsha ? [{path: 'queue/' + name, mode: '100644', type: 'blob', sha: vsha}] : []), {path: `queue/${name}.post.json`, mode: '100644', type: 'blob', sha: jsha}]});
+        const c = await ghJson('/git/commits', {message: 'Queue ' + name + ' (upload manual dari app)', tree: tree.sha, parents: parent ? [parent] : []});
+        const r = parent ? await gh('/git/refs/heads/post-queue', {method: 'PATCH', body: JSON.stringify({sha: c.sha})})
+          : await gh('/git/refs', {method: 'POST', body: JSON.stringify({ref: 'refs/heads/post-queue', sha: c.sha})});
+        if (r.ok) break;
+        if (i >= 2 || r.status !== 422) throw Object.assign(new Error('GitHub menolak (HTTP ' + r.status + ')'), {code: r.status});
+      }
     }
-    prog.value = 97; await db('/app/queue', {add: {video: name, blob: blobId, post}}); DBMEMO = null;
+    prog.value = 97; const added = await db('/app/queue', {add: {video: name, blob: blobId, post}}); DBMEMO = null;
+    if (!GITON && !added) throw new Error(DBERR);
     if (MU_WHEN === 'now') await runPost(name);
     prog.value = 100;
     toast(MU_WHEN === 'now' ? 'Upload dimulai 🚀 hasilnya muncul di tab Upload' : 'Masuk antrean ✅ diupload ' + when(at) + ' WIB', 6000);
@@ -1520,7 +1544,20 @@ $('peakbar').onclick = async e => {
   renderPeak(); setTimeout(() => loadQueue(true), how === 'wf' ? 45e3 : 2500);
 };
 
+// Where a block's data comes from: "Live" is read from the database at every look, "Berkala" was fetched from the platforms
+// earlier. One look at the clock beside it tells how old it is.
+function srcOf(k) {   // [class, text]
+  if (k === 'trend') return ['per', 'Berkala · 3 jam' + (TRENDS?.at ? ' · ' + hm(TRENDS.at) : '')];
+  if (k === 'stat') { const at = DATA?.updated_at; return [!at || Date.now() - new Date(at) > 45 * 6e4 ? 'late' : 'per', 'Berkala · 15 mnt' + (at ? ' · ' + hm(at) : '')]; }
+  const now = DBAT && Date.now() - DBAT < 3 * 6e4, at = DBAT ? ' · ' + hm(new Date(DBAT).toISOString()) : '';
+  return now ? ['on', 'Live · D1' + at] : !DBAT && !DBDOWN ? ['', ''] : ['late', GITON ? 'Cadangan · Git' : 'D1 mati · terakhir' + at];
+}
+const SRC = k => { const [c, x] = srcOf(k); return `<span class="src ${c}" data-src="${k}">${tr(x)}</span>`; };
+function paintSrc() {
+  document.querySelectorAll('.src').forEach(e => { const [c, x] = srcOf(e.dataset.src), y = tr(x); if (e.textContent !== y) e.textContent = y; e.className = 'src ' + c; });
+}
 function stamp() {
+  setTimeout(paintSrc);
   if (DATA) $('upd').textContent = 'Diperbarui ' + ago(DATA.updated_at);
   const on = !!DATA && Date.now() - new Date(DATA.updated_at) < 30 * 6e4;
   $('live').classList.toggle('on', on);
@@ -1538,6 +1575,7 @@ async function load() {
       setTimeout(() => saveLast(all), 500);
       stamp(); loadExtras(); return SHA;
     }
+    if (!GITON) throw new Error('database lagi nggak bisa dihubungi' + (DATA ? ', ini data terakhir' : ''));
     const b = await gh('/branches/stats');
     if (b.status === 404) throw new Error('belum ada data');
     if (b.status === 403) throw new Error('batas cek GitHub habis, coba lagi nanti');
@@ -1557,24 +1595,16 @@ async function load() {
   return SHA;
 }
 
+// ⚡ = read the database again, now (GET /app, no-store): a second, not a workflow. The numbers of the platforms themselves
+// are fetched by stats.yml every 15 minutes (owner, 23 Dec 2026).
 $('now').onclick = async () => {
   if (busy) return;
-  if (!TOKEN && !askToken()) {   // no token on this phone: just re-check for new numbers
-    busy = true; $('now').classList.add('spin'); SHA = null; await load(); $('now').classList.remove('spin'); busy = false;
-    toast('Data dicek ulang. Buat ambil angka baru saat itu juga, tekan ⚡ lagi lalu tempel token GitHub.', 5000);
-    return;
-  }
+  if (!TOKEN) return askToken();
   busy = true; $('now').disabled = true; $('now').classList.add('spin');
-  const before = SHA;
-  try {
-    await dispatch('stats.yml');
-    toast('Lagi ngambil angka terbaru… sekitar 30 detik', 30000);
-    for (let i = 0; i < 24; i++) {
-      await new Promise(ok => setTimeout(ok, 5000));
-      if (i % 2 && (await load()) !== before) break;
-    }
-    toast(SHA !== before ? 'Angka terbaru udah masuk ✅' : 'Belum selesai, nanti muncul sendiri');
-  } catch (e) { toast(e.message, 6000); }
+  DBDOWN = 0; DBMEMO = null; const all = await dbAll();
+  await load(); loadExtras(true); if (location.hash === '#upload') loadQueue(true);
+  toast(all ? `⚡ Data terbaru dari database, ${hm(new Date().toISOString())}. Angka platform terakhir diambil ${DATA ? hm(DATA.updated_at) : '-'} (tiap 15 menit).`
+    : GITON ? 'Database lagi nggak bisa dihubungi, ini data dari Git.' : DBERR, 5000);
   busy = false; $('now').disabled = false; $('now').classList.remove('spin');
 };
 
@@ -2062,6 +2092,8 @@ const EN_PHRASES = [
   ['Hapus semua arsip', 'Delete the whole archive'], ['Arsip jawaban', 'Answer archive'], ['Jawaban dihapus', 'Answer deleted'], ['jawaban di arsip? Jawaban terbaru tetap ada.', 'answers in the archive? The newest one stays.'],
   ['App terkunci sendiri kalau 5 menit nggak dipakai.', 'The app locks itself after 5 minutes without use.'],
   ['Ngirim video lewat GitHub… jangan tutup app', 'Sending the video through GitHub… keep the app open'], ['Ngirim video… jangan tutup app', 'Sending the video… keep the app open'],
+  ['Berkala · 15 mnt', 'Every 15 min'], ['Berkala · 3 jam', 'Every 3 hours'], ['Data terbaru dari database,', 'Latest data from the database,'], ['Angka platform terakhir diambil', 'Platform numbers last fetched'], ['(tiap 15 menit)', '(every 15 minutes)'],
+  ['Database lagi nggak bisa dihubungi. Belum ada yang berubah, coba lagi sebentar.', 'The database cannot be reached. Nothing was changed, try again shortly.'], ['Database lagi nggak bisa dihubungi, ini data dari Git.', 'The database cannot be reached, this is from Git.'],
   ['File videonya udah terhapus otomatis (lewat 30 hari).', 'The video file was deleted automatically (over 30 days old).'], ['Jadwalnya lewat dari batas simpan 30 hari. Pilih jam yang lebih cepat.', 'The time is past the 30-day storage limit. Pick an earlier one.'],
   ['File video kehapus otomatis hari ini', 'The video file is deleted automatically today'], ['File video kehapus otomatis', 'The video file is deleted automatically in'], ['hari lagi. Upload sebelum itu.', 'days. Upload it before then.'], ['. Upload sebelum itu.', '. Upload it before then.'],
   ['Waktunya tiba · nunggu giliran', 'Time reached · waiting its turn'],
@@ -2152,7 +2184,7 @@ new ResizeObserver(fitTop).observe($('top')); fitTop();
 function appStart() {   // right after login
   const dr = JSON.parse(sessionStorage.getItem('gp_draft') || '{}'); sessionStorage.removeItem('gp_draft');
   for (const id of DRAFTS) if (dr[id] && !$(id).value) $(id).value = dr[id];
-  showLast(); fitTop(); show(location.hash.slice(1)); renderVideo(); renderPush(); load(); aiRender(); aiLoad(true);
+  showLast(); fitTop(); show(location.hash.slice(1)); renderVideo(); paintSrc(); renderPush(); load(); aiRender(); aiLoad(true);
   setInterval(() => { if (!busy && !document.hidden) load(); }, POLL);
   setInterval(() => { if (!document.hidden && location.hash === '#upload') loadQueue(); }, 60e3);
   setInterval(() => DATA && stamp(), 30e3);

@@ -37,7 +37,7 @@ jobs:
   ai:
     if: vars.AI != 'off'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 18
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
@@ -50,6 +50,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - name: Ask Gemini
         run: |
           case "$KIND" in ask|caption|idea|weekly|delete) ;; *) echo "kind: ask, caption, idea, weekly atau delete"; exit 1;; esac
@@ -83,3 +87,11 @@ jobs:
           body = (o.get('headline') or '') + ('\n💡 ' + o['tips'][0] if o.get('tips') else '')
           push.notify(f"🩺 Rapor minggu ini: {o.get('score') or '?'}/10", body, 'app.html#ai', 'ai-weekly')
           PY
+      - name: Save to the database
+        if: always()
+        timeout-minutes: 10
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: |
+          unset GIT_INDEX_FILE
+          python3 tools/gp_db.py sync

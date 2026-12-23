@@ -71,14 +71,14 @@ jobs:
         if: failure()
         run: python3 tools/push.py notify --title "🗄️ Backup database gagal" --body "Buka tab Actions GitHub, workflow Backup database. Upload tetap jalan." --url app.html --tag db-backup || true
   repo:
-    if: inputs.mode == 'repo' || github.event_name == 'schedule'
+    if: inputs.mode == 'repo' || github.event_name == 'schedule' || contains(github.event.head_commit.message, '[repo-backup]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Full copy of the repository to R2
         run: |
-          [ "$MODE" = repo ] || [ "$(date -u +%u)" = 7 ] || { echo "cuma Senin pagi WIB"; exit 0; }
+          [ "$MODE" = repo ] || [ "$GITHUB_EVENT_NAME" = push ] || [ "$(date -u +%u)" = 7 ] || { echo "cuma Senin pagi WIB"; exit 0; }
           cd "$RUNNER_TEMP"; git clone -q --mirror "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY" m.git
           git -C m.git bundle create -q "$RUNNER_TEMP/repo.bundle" --all
           rm -rf t && git clone -q repo.bundle t --bare && [ "$(git -C t rev-parse main)" = "$(git -C m.git rev-parse main)" ] && echo "bundle bisa di-clone lagi, main cocok"

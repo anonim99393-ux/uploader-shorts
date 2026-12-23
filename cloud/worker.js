@@ -7,9 +7,13 @@
 //   POST /sync    copies of the Git branches (tools/gp_db.py sync); only the parts that are sent are touched
 //   GET  /dump    everything in the database (tools/gp_db.py check compares it with Git)
 //   GET  /queue   the waiting videos (the scheduler)
+//   GET  /ready   ok only when the database really answers      GET /posted?content_id=<id>  where this video is already up
+//   POST /delta   {rows: {table: [...]}, del: {table: [...]}}: only what one workflow changed (once Git is let go:
+//                 "git_write": false in cloud/config.json; /sync is then refused, a stale Git copy must not come back)
 // The app (app.html) has no key: POST /login {token} asks GitHub whether that token's user runs the repo, and answers
 // with a pass for 12 hours that opens only PUT /video and these. The GitHub token is not stored or logged:
 //   GET  /app?stats=<updated_at>&trends=<updated_at>   all the app shows, in the shapes of the Git files
+//   GET  /app/ai  the AI's answers
 //   POST /app/queue {edits: [{video, post_at | start, edited}]} or {add: {...}}      POST /app/state {captions, target}
 // Videos cannot be read, listed or deleted here.
 const REPO = 'anonim99393-ux/uploader-shorts', APP = 'https://anonim99393-ux.github.io';
@@ -94,7 +98,7 @@ const SYNC = {
   post_queue: [upsert('post_queue', ['video', 'content_id', 'storage', 'r2_key', 'size_bytes', 'post_json', 'post_at', 'started_at', 'status'], ['video'],
       ", version = post_queue.version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')",
       // a time the owner just changed in the app ("edited") is not undone by a Git copy that does not have it yet
-      "post_queue.status = 'done' OR excluded.started_at IS NOT NULL OR (post_queue.started_at IS NULL AND COALESCE(json_extract(excluded.post_json, '$.edited'), '') >= COALESCE(json_extract(post_queue.post_json, '$.edited'), ''))"),
+      "post_queue.status = 'done' OR excluded.started_at IS NOT NULL OR COALESCE(json_extract(excluded.post_json, '$.edited'), '') > COALESCE(json_extract(post_queue.post_json, '$.edited'), '') OR (post_queue.started_at IS NULL AND COALESCE(json_extract(excluded.post_json, '$.edited'), '') >= COALESCE(json_extract(post_queue.post_json, '$.edited'), ''))"),
     "UPDATE post_queue SET status = 'done', updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE status != 'done' AND video NOT IN (SELECT json_extract(value, '$.video') FROM json_each(?1))"],
   post_log: [upsert('post_log', ['content_id', 'platform', 'repost_no', 'video', 'status', 'link', 'format', 'publish_at', 'at'], ['content_id', 'platform', 'repost_no'])],
   stats: [upsert('stats', ['name', 'json', 'updated_at'], ['name'], '', 'excluded.updated_at >= stats.updated_at')],
@@ -124,6 +128,7 @@ async function sync(db, {at = {}, ...b}) {
 const VIDEO = /^[A-Za-z0-9._-]{1,120}\.mp4$/, ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 const waiting = db => db.prepare("SELECT video, content_id, post_json, post_at, started_at FROM post_queue WHERE status != 'done' ORDER BY post_at");
 const queueOut = rows => rows.map(r => ({video: r.video, blob: r.content_id, post: {...JSON.parse(r.post_json), post_at: r.post_at || undefined, started: r.started_at || undefined}}));
+const list = t => { try { const v = JSON.parse(t); return Array.isArray(v) ? v : undefined; } catch { return undefined; } };   // the comments an idea came from
 async function appData(db, q) {
   const [queue, log, caps, com, ideas, state, docs] = (await db.batch([waiting(db),
     db.prepare("SELECT video, content_id AS blob, platform, link, at, format, publish_at FROM post_log WHERE status = 'posted' ORDER BY at, id"),
@@ -134,15 +139,16 @@ async function appData(db, q) {
     db.prepare("SELECT name, updated_at, CASE WHEN updated_at = CASE name WHEN 'stats' THEN ?1 ELSE ?2 END THEN NULL ELSE json END AS json FROM stats WHERE name IN ('stats', 'trends')")
       .bind(q.get('stats') || '', q.get('trends') || '')])).map(r => r.results);
   const replied = {youtube: [], instagram: []}, st = {captions: {}};
-  for (const c of com) (replied[c.platform] ||= []).push(c.comment_id);
-  replied.history = com.filter(c => c.json).map(c => JSON.parse(c.json)).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-100);
+  for (const c of com) if (c.comment_id !== '_error') (replied[c.platform] ||= []).push(c.comment_id);
+    else if (c.json && JSON.parse(c.json)) replied[c.platform + '_error'] = JSON.parse(c.json);
+  replied.history = com.filter(c => c.json && c.comment_id !== '_error').map(c => JSON.parse(c.json)).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-100);
   for (const s of state) {
     if (s.key === 'target') { st.target = {v: s.value, at: s.at}; continue; }
     const i = s.key.lastIndexOf(':'), v = s.key.slice(8, i); (st.captions[v] ||= {})[s.key.slice(i + 1)] = s.at;
   }
   const doc = n => docs.find(d => d.name === n), clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   const rest = JSON.stringify({queue: queueOut(queue), posted: log.map(clean), pins: caps, replied, state: st,
-    ideas: ideas.map(({from_text, done, ...i}) => clean({...i, from: from_text, done: !!done})), at: {stats: doc('stats')?.updated_at, trends: doc('trends')?.updated_at}});
+    ideas: ideas.map(({from_text, done, ...i}) => clean({...i, from: list(from_text), done: !!done})), at: {stats: doc('stats')?.updated_at, trends: doc('trends')?.updated_at}});
   // stats and trends go out as the text they are stored as (null = the app already has this one)
   return new Response(rest.slice(0, -1) + `,"stats":${doc('stats')?.json || 'null'},"trends":${doc('trends')?.json || 'null'}}`,
     {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
@@ -172,6 +178,24 @@ async function appState(db, b) {
   await db.batch(st); return json(200, {ok: true});
 }
 
+const KEYS = {ideas: 'id', app_state: 'key', captions: 'video'};
+async function delta(db, b) {
+  const rows = b.rows || {}, del = b.del || {}, st = [];
+  if (Object.entries({...rows, ...del}).some(([n, v]) => !SYNC[n] || !Array.isArray(v)) || Object.keys(del).some(n => !KEYS[n] && n !== 'post_queue')) return json(400, {error: 'unknown parts'});
+  for (const [n, v] of Object.entries(rows)) if (v.length) st.push([n, db.prepare(SYNC[n][0]).bind(JSON.stringify(v))]);
+  for (const [n, v] of Object.entries(del)) if (v.length) st.push([n, db.prepare(n === 'post_queue'
+    ? "UPDATE post_queue SET status = 'done', updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE status != 'done' AND video IN (SELECT value FROM json_each(?1))"
+    : `DELETE FROM ${n} WHERE ${KEYS[n]} IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(v))]);
+  const res = st.length ? await db.batch(st.map(x => x[1])) : [], changed = {};
+  res.forEach((r, i) => { changed[st[i][0]] = (changed[st[i][0]] || 0) + (r.meta?.changes || 0); });
+  return json(200, {ok: true, changed});
+}
+
+async function posted(db, id) {
+  if (!/^[0-9a-f]{40}$/.test(id || '')) return json(400, {error: 'content_id'});
+  return json(200, {rows: (await db.prepare("SELECT platform, status, link, at, video, repost_no FROM post_log WHERE content_id = ?1 AND status = 'posted' ORDER BY at").bind(id).all()).results});
+}
+
 async function dump(db) {
   const names = Object.keys(SYNC), res = await db.batch(names.map(n => db.prepare(`SELECT * FROM ${n}`)));
   return json(200, Object.fromEntries(names.map((n, i) => [n, res[i].results])));
@@ -186,9 +210,13 @@ async function answer(req, env) {
   if (req.method === 'PUT' && m) return putVideo(req, env, m);
   if (op === 'GET /health') return json(200, {ok: true});
   if (op === 'GET /app') return appData(env.DB, url.searchParams);
+  if (op === 'GET /app/ai') return new Response((await env.DB.prepare("SELECT json FROM stats WHERE name = 'ai'").first())?.json || '{}', {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
+  if (key && op === 'GET /ready') { await env.DB.prepare('SELECT id FROM post_log LIMIT 1').all(); return json(200, {ok: true}); }
+  if (key && op === 'GET /posted') return posted(env.DB, url.searchParams.get('content_id'));
+  if (key && op === 'POST /sync' && env.GIT_WRITE === 'off') return json(409, {error: 'Git sudah dilepas: ambil main terbaru dulu (git fetch origin main), lalu ulangi'});
   if (key && op === 'GET /dump') return dump(env.DB);
   if (key && op === 'GET /queue') return json(200, queueOut((await waiting(env.DB).all()).results));
-  const post = {'POST /app/queue': appQueue, 'POST /app/state': appState, ...(key ? {'POST /claim': claim, 'POST /result': result, 'POST /sync': sync} : {})}[op];
+  const post = {'POST /app/queue': appQueue, 'POST /app/state': appState, ...(key ? {'POST /claim': claim, 'POST /result': result, 'POST /sync': sync, 'POST /delta': delta} : {})}[op];
   if (!post) return json(404, {error: 'not found'});
   let b; try { b = await req.json(); } catch { return json(400, {error: 'not JSON'}); }
   return b && typeof b === 'object' ? post(env.DB, b) : json(400, {error: 'not an object'});

@@ -47,8 +47,19 @@ for k in ('tiktok', 'instagram'):
     if k in d and len((d[k] or {}).get('caption', '')) > 2200: sys.exit(f'{k}.caption is over 2200 characters')
 print('post.json ok:', ', '.join(k for k in ('youtube', 'tiktok', 'instagram') if k in d))
 EOF
+# Where the queue and the log live: the Git branches, or (once "git_write" is false in cloud/config.json on main) the
+# database, handed out as a throw-away local repository. Without the database nothing is queued then: try again later.
+git fetch -q --depth 1 origin main 2>/dev/null && MAIN=$(git rev-parse FETCH_HEAD) || MAIN=""
+cfg() { { git show "$MAIN:cloud/config.json" 2>/dev/null || cat "$(dirname "$0")/../cloud/config.json"; } | python3 -c "import json,sys; v = json.load(sys.stdin).get(sys.argv[1]); print('' if v is None else v)" "$1"; }
+O=origin; GP_GIT_WRITE=on
+if [ "$(cfg git_write)" = False ]; then
+  S=$(mktemp -d); export GP_GIT_WRITE=off GP_BASE="$S/base.json"
+  python3 "$(dirname "$0")/gp_db.py" state --dir "$S/state.git" || { echo "Database mati: video BELUM masuk antrean. Ulangi perintah yang sama nanti." >&2; exit 1; }
+  O="file://$S/state.git"; export GP_ORIGIN="$O"
+fi
+export GP_GIT_WRITE
 # Anti-double-upload: refuse a platform this very video (same content, any name) was already posted to. FORCE=1 overrides.
-LOG=$(mktemp); { git fetch -q --depth 1 origin post-log && git show FETCH_HEAD:posted.json; } > "$LOG" 2>/dev/null || echo '[]' > "$LOG"
+LOG=$(mktemp); { git fetch -q --depth 1 "$O" post-log && git show FETCH_HEAD:posted.json; } > "$LOG" 2>/dev/null || echo '[]' > "$LOG"
 BLOB=$(git hash-object "$F"); DUP=""
 for P in $(python3 -c "import json,sys; print(' '.join(k for k in ('youtube','tiktok','instagram') if k in json.load(open(sys.argv[1]))))" "$J"); do
   if [ "$PL" != all ] && ! printf ',%s,' "$PL" | tr -d ' ' | grep -q ",$P,"; then continue; fi
@@ -56,7 +67,7 @@ for P in $(python3 -c "import json,sys; print(' '.join(k for k in ('youtube','ti
   [ -z "$D" ] || { echo "DOBEL: video ini sudah pernah diupload ke $P: $D" >&2; DUP=1; }
 done
 # Schedules: "post_at" (the whole video waits in the queue) and youtube "publish_at" ("auto" -> next free slot)
-QT=$(mktemp); { git fetch -q --depth 1 origin post-queue 2>/dev/null && for f in $(git ls-tree --name-only FETCH_HEAD queue/ | grep '\.post\.json$'); do git show "FETCH_HEAD:$f"; echo; echo @@@; done; } > "$QT" 2>/dev/null || :
+QT=$(mktemp); { git fetch -q --depth 1 "$O" post-queue 2>/dev/null && for f in $(git ls-tree --name-only FETCH_HEAD queue/ | grep '\.post\.json$'); do git show "FETCH_HEAD:$f"; echo; echo @@@; done; } > "$QT" 2>/dev/null || :
 python3 - "$J" "$LOG" "$QT" <<'EOF2'
 import json, sys, random, datetime as dt
 j, logf, qf = sys.argv[1:4]; d = json.load(open(j)); y = d.get('youtube') or {}
@@ -91,8 +102,6 @@ rm -f "$LOG"
 [ -z "$DUP" ] || [ -n "$FORCE" ] || { echo "Dibatalkan (anti-dobel). Kalau memang mau upload ulang: FORCE=1 sh $0 ..." >&2; exit 1; }
 # The video itself: R2 first, the post-queue branch when that is off or fails. QJ = the texts as queued (with "r2" when stored there).
 QJ=$(mktemp); cp "$J" "$QJ"; IN_R2=""
-git fetch -q --depth 1 origin main 2>/dev/null && MAIN=$(git rev-parse FETCH_HEAD) || MAIN=""
-cfg() { { git show "$MAIN:cloud/config.json" 2>/dev/null || cat "$(dirname "$0")/../cloud/config.json"; } | python3 -c "import json,sys; print(json.load(sys.stdin).get(sys.argv[1]) or '')" "$1"; }
 MODE=${STORE_MODE:-$(cfg store_mode)}; URL=${GP_API_URL:-$(cfg api_url)}
 # main's workflows do the scheduled uploads: they must know R2 before a video goes there (STORE_MODE=r2 skips this check)
 if [ -z "$STORE_MODE" ] && ! git cat-file -e "$MAIN:tools/get_video.sh" 2>/dev/null; then MODE=git; fi
@@ -108,19 +117,25 @@ d['r2'] = {'key': key, 'blob': blob, 'sha256': sha256, 'size': int(size), 'at': 
 json.dump(d, open(f, 'w'), ensure_ascii=False, indent=1)
 EOF3
     IN_R2=1; echo "video tersimpan di R2"
-  else echo "R2 gagal: video dikirim lewat branch post-queue seperti biasa" >&2; fi
+  elif [ "$O" = origin ]; then echo "R2 gagal: video dikirim lewat branch post-queue seperti biasa" >&2; fi
 fi
+[ -n "$IN_R2" ] || [ "$O" = origin ] || { echo "R2 gagal: video BELUM masuk antrean. Ulangi perintah yang sama nanti." >&2; exit 1; }
+# "edited": this copy is newer than what the database may still have under this name (a replaced video)
+python3 - "$QJ" <<'EOF4'
+import json, sys, time
+f = sys.argv[1]; d = json.load(open(f)); d['edited'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()); json.dump(d, open(f, 'w'), ensure_ascii=False, indent=1)
+EOF4
 # Build a commit on top of post-queue (or a new root commit) that adds the video and its texts, without touching the work tree.
 IDX=$(mktemp); rm -f "$IDX"; export GIT_INDEX_FILE="$IDX"
-if git fetch -q --depth 1 origin post-queue 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
+if git fetch -q --depth 1 "$O" post-queue 2>/dev/null; then P=$(git rev-parse FETCH_HEAD); git read-tree "$P"; else P=""; fi
 if [ -z "$IN_R2" ]; then git update-index --add --cacheinfo "100644,$(git hash-object -w "$F"),queue/$N"
 else git update-index --force-remove "queue/$N"; fi   # an older copy under this name would be a different video
 git update-index --add --cacheinfo "100644,$(git hash-object -w "$QJ"),queue/$N.post.json"; rm -f "$QJ"
 T=$(git write-tree); rm -f "$IDX"; unset GIT_INDEX_FILE
 CM=$(git commit-tree "$T" ${P:+-p "$P"} -m "Queue $N for all platforms")
-git push -q origin "$CM:refs/heads/post-queue"
+git push -q "$O" "$CM:refs/heads/post-queue"
 echo "uploaded $N to post-queue"
-[ "$GP_DB" = off ] || python3 "$(dirname "$0")/gp_db.py" sync || echo "database belum disalin (nyusul sendiri)" >&2
+[ "$GP_DB" = off ] || python3 "$(dirname "$0")/gp_db.py" sync || { [ "$O" = origin ] || { echo "Database menolak: video BELUM masuk antrean. Ulangi perintah yang sama nanti." >&2; exit 1; }; echo "database belum disalin (nyusul sendiri)" >&2; }
 HOLD=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('post_at') else '')" "$J")
 [ -z "$HOLD" ] || [ -n "$NO_RUN" ] || { echo "menunggu di antrean: workflow post-scheduled.yml yang upload pada jamnya"; exit 0; }
 [ -z "$NO_RUN" ] || { echo "not started: run https://github.com/$R/actions/workflows/post-all.yml with video $N"; exit 0; }

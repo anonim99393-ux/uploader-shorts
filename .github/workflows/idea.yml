@@ -20,9 +20,13 @@ concurrency: ideas
 jobs:
   save:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - name: Update ideas.json on the ideas branch
         env:
           ACTION: ${{ inputs.action }}
@@ -42,10 +46,9 @@ jobs:
           [ -n "$P" ] && [ "$T" = "$(git rev-parse "$P^{tree}")" ] && exit 0
           C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" ${P:+-p "$P"} -m "Idea: $ACTION")
           git push -q origin "$C:refs/heads/ideas"
-      - name: Copy to the database (Git stays the reference)
+      - name: Save to the database
         if: always()
-        continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 10
         env:
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
         run: python3 tools/gp_db.py sync

@@ -39,6 +39,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - name: Fetch tokens and the reply log
         run: |
           [ -n "$GEMINI_API_KEY" ] || { echo "Isi dulu secret GEMINI_API_KEY (key dari Google AI Studio)."; exit 1; }
@@ -113,10 +117,9 @@ jobs:
             git push -q origin "$C:refs/heads/post-log" && break
             sleep $((i * 5))
           done
-      - name: Copy to the database (Git stays the reference)
+      - name: Save to the database
         if: always()
-        continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 10
         env:
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
         run: python3 tools/gp_db.py sync

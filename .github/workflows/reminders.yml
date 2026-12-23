@@ -31,6 +31,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - name: Build the message
         run: |
           case "$MODE" in evening|weekly) ;; *) echo "mode: evening atau weekly"; exit 1;; esac

@@ -1,6 +1,7 @@
 {
  "store_mode": "r2",
  "db_mode": "dual",
+ "git_write": true,
  "api_url": "https://gp-api.gabutproduktif.workers.dev",
  "r2_account_id": "b58d97db8fd20547658b2f62032775ac",
  "r2_bucket": "gp-video"

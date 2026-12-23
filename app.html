@@ -40,6 +40,10 @@
                radial-gradient(45% 30% at 95% 45%,color-mix(in srgb,var(--ig) 55%,transparent),transparent 70%),
                radial-gradient(50% 30% at 20% 90%,color-mix(in srgb,var(--tt) 55%,transparent),transparent 70%)}
   a{color:inherit}
+  /* where a block's data comes from, and from when */
+  .src{display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 8px;border-radius:99px;font:600 .68rem/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;background:color-mix(in srgb,var(--mute) 16%,transparent);color:var(--mute)}
+  .src.on{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)} .src.late{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)} .src:empty{display:none}
+  .hero .src{background:rgba(255,255,255,.22);color:#fff}
   /* every tap answers at once (owner, 23 Dec 2026: the app felt old and slow) */
   button,.card,a.vid,summary{transition:transform .08s,opacity .08s}
   button:active:not(:disabled),summary:active,a.card:active,a.vid:active{transform:scale(.96);opacity:.7}
@@ -269,7 +273,7 @@
 </div>
 
 <section id="s-home">
-  <div class="card hero"><div class="l">Pengikut per akun</div><div class="hgrid" id="hfol"></div></div>
+  <div class="card hero"><div class="l">Pengikut per akun <span class="src" data-src="stat"></span></div><div class="hgrid" id="hfol"></div></div>
   <div id="tokwarn"></div>
   <div class="card" id="aicard"><h2 style="margin:0">✨ Tanya AI <span class="mute small" style="font-weight:600">Gemini</span></h2>
     <div class="mute small" style="margin-top:2px">Tanya apa aja soal channel lu. AI jawab pakai angka asli channel, ±1 menit.</div>
@@ -290,6 +294,7 @@
 </section>
 
 <section id="s-video">
+  <div style="margin:0 4px 8px"><span class="src" data-src="stat"></span></div>
   <div class="seg" id="seg"></div>
   <div class="vsearch"><span class="ic">🔍</span><input type="search" id="vq" placeholder="Cari judul, caption, format…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Cari video">
     <button id="vqx" type="button" aria-label="Hapus pencarian" style="display:none">✕</button></div>
@@ -322,13 +327,13 @@
     <progress id="mu-prog" max="100" value="0" style="display:none;width:100%;margin-top:10px"></progress>
     <div class="small" id="mu-msg" style="margin-top:6px"></div>
   </details>
-  <h3 class="bh">🔴 PERLU AKSI <i id="n-act">0</i></h3>
+  <h3 class="bh">🔴 PERLU AKSI <i id="n-act">0</i> <span class="src" data-src="live"></span></h3>
   <div id="queue"></div><div id="actq"></div><div id="act0"></div>
-  <h3 class="bh">⏰ TERJADWAL <i id="n-sch">…</i></h3>
+  <h3 class="bh">⏰ TERJADWAL <i id="n-sch">…</i> <span class="src" data-src="live"></span></h3>
   <div id="peakbar" style="margin-bottom:10px"></div>
   <div id="sched" class="hs"><div class="empty">Memuat…</div></div>
-  <div id="pinwrap" style="display:none"><h3 class="bh">📋 CAPTION TIKTOK <i id="n-pin"></i></h3><div id="pins"></div></div>
-  <h3 class="bh">✅ SELESAI HARI INI <i id="n-done">0</i></h3>
+  <div id="pinwrap" style="display:none"><h3 class="bh">📋 CAPTION TIKTOK <i id="n-pin"></i> <span class="src" data-src="live"></span></h3><div id="pins"></div></div>
+  <h3 class="bh">✅ SELESAI HARI INI <i id="n-done">0</i> <span class="src" data-src="live"></span></h3>
   <div id="ups"></div>
   <details class="more" id="riwayat"><summary>📜 Riwayat upload &amp; status otomatis ▾</summary>
     <h2>Hasil upload terakhir</h2>
@@ -337,7 +342,7 @@
     <div class="card" id="runs"><div class="empty">Memuat…</div></div>
     <div class="card" id="replied"></div>
     <div class="card small mute">
-      Angka diambil dari YouTube &amp; Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.
+      <b>Live · D1</b> = dibaca langsung dari database tiap menit atau pas ⚡ ditekan. <b>Berkala · 15 mnt</b> = angka dari YouTube, Instagram dan TikTok, diambil tiap 15 menit.
       Tombol ⚡, atur jadwal, ulangi upload, kotak ide dan hapus balasan butuh token GitHub sekali aja (izin Actions + Contents: Read and write), disimpan di HP ini saja.
     </div>
   </details>
@@ -345,7 +350,7 @@
 
 <section id="s-ide">
   <div id="trends" style="margin-top:12px"></div>
-  <h2>💡 Kotak ide video</h2>
+  <h2>💡 Kotak ide video <span class="src" data-src="live"></span></h2>
   <div class="card">
     <textarea id="ideatx" maxlength="500" placeholder="Ketik ide video yang kepikiran… (misal: kenapa kucing suka kardus?)"></textarea>
     <div class="acts"><button class="act" id="ideasave">💾 Simpan ide</button></div>
@@ -355,7 +360,7 @@
 </section>
 
 <section id="s-komen">
-  <h2>💬 Komentar &amp; balasan bot</h2>
+  <h2>💬 Komentar &amp; balasan bot <span class="src" data-src="live"></span></h2>
   <div id="cms"><div class="empty">Memuat…</div></div>
 </section>
 
@@ -392,6 +397,6 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igg" cx="30%" cy="107%" r="150%">
   <stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs></svg>
 
-<script src="app.js?v=9747f0a7cb"></script>
+<script src="app.js?v=754155ecae"></script>
 </body>
 </html>
