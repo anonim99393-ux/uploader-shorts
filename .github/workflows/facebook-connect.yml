@@ -66,6 +66,17 @@ jobs:
               try: r = fb.call('GET', f'{fb.GRAPH}/{fb.VER}/{path}', {'fields': f, 'limit': 10, 'access_token': t['access_token']}); r.pop('paging', None)
               except fb.Fail as e: r = str(e)
               print(name + ' ' + json.dumps(r, ensure_ascii=False).replace(t['access_token'], '***'))
+          # one read per permission: Meta wants every permission of the app used at least once before it can be published
+          user = fb.clean_token(os.environ.get('FB_PAGE_TOKEN', '')); fb.mask(user); pt, pid = t['access_token'], t['page_id']
+          vid = (fb.call('GET', f'{fb.GRAPH}/{fb.VER}/{pid}/videos', {'type': 'uploaded', 'limit': 1, 'access_token': pt}).get('data') or [{}])[0].get('id')
+          for perm, path, tk, f in (('pages_show_list', 'me/accounts', user, 'id,name'),
+                                    ('business_management', '1078344775288053', user, 'id,name'), ('business_management', '1078344775288053/owned_pages', user, 'id,name'),
+                                    ('pages_read_engagement', pid, pt, 'name,followers_count'), ('pages_read_user_content', f'{vid}/comments', pt, 'id'),
+                                    ('read_insights', f'{vid}/video_insights', pt, 'name')):
+              try: r = 'OK, ' + str(len(fb.call('GET', f'{fb.GRAPH}/{fb.VER}/{path}', {'fields': f, 'access_token': tk}).get('data', [1]))) + ' data'
+              except fb.Fail as e: r = str(e)[-200:]
+              print('IZIN', perm, r)
+          print('SCOPES', fb.debug(pt).get('scopes'))
           print('FACEBOOK ' + json.dumps(stats_collect.facebook('tok.json'), ensure_ascii=False))
           EOF
       - name: Store the Page token encrypted
