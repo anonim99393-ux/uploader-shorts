@@ -204,7 +204,12 @@ if __name__ == '__main__':
     a = p.parse_args()
     try:
         if a.cmd == 'info':
-            t = fresh(a.token_file); print(f'OK: posting to Page "{t["page_name"]}" (id {t["page_id"]})')
+            t = fresh(a.token_file)
+            sc = debug(t['access_token']).get('scopes') or []
+            print('permissions on the Page token: ' + (', '.join(sc) or 'unknown'))
+            miss = [x for x in ('pages_manage_posts', 'pages_read_engagement', 'pages_show_list') if sc and x not in sc]
+            if miss: die('token belum punya izin ' + ', '.join(miss) + ': bikin token baru dengan izin itu dicentang')
+            print(f'OK: posting to Page "{t["page_name"]}" (id {t["page_id"]})')
         else:
             if not a.video or not os.path.exists(a.video): die('video file missing')
             post(a)
