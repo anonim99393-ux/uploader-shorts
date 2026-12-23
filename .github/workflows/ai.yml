@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: 'ask, caption, idea atau weekly'
+        description: 'ask, caption, idea, weekly atau delete (text = id jawaban)'
         required: true
         default: ask
       text:
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Ask Gemini
         run: |
-          case "$KIND" in ask|caption|idea|weekly) ;; *) echo "kind: ask, caption, idea atau weekly"; exit 1;; esac
+          case "$KIND" in ask|caption|idea|weekly|delete) ;; *) echo "kind: ask, caption, idea, weekly atau delete"; exit 1;; esac
           { git fetch -q --depth 1 origin stats && git show FETCH_HEAD:stats.json; } > "$RUNNER_TEMP/stats.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/stats.json"
           { git fetch -q --depth 1 origin ai && git show FETCH_HEAD:ai.json; } > "$RUNNER_TEMP/old.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/old.json"
           set +e

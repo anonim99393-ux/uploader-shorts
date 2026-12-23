@@ -589,10 +589,31 @@ function videoPanel(r) {
 // device, because ai.json is in the repo — which is public, so questions and answers are too.
 let AIDB = null, AISHA = null, aiAt = 0;
 const AIWAIT = {};   // id -> {kind, q, ref, t}: asked, no answer yet
+const AIFRESH = new Set();   // answered while the app was open: shown unfolded
 async function aiLoad(force) {
   if (!force && Date.now() - aiAt < 60e3 && AIDB) return; aiAt = Date.now();
-  try { const [sha, db] = await branchFile('ai', 'ai.json'); if (!AIDB || sha !== AISHA) { AISHA = sha; AIDB = db || {}; aiRender(); } } catch {}
+  try { const [sha, db] = await branchFile('ai', 'ai.json'); if (!AIDB || sha !== AISHA) { AISHA = sha; AIDB = db || {}; aiRender(); } aiSweep(); } catch {}
 }
+// 🗑️ Deleted answers disappear here at once; ai.yml then takes them out of ai.json for every device, a few taps in one run.
+// What is still there later (GitHub dropped the run) is asked again. Never while a question waits: the runs share a queue.
+let AIDELT = 0, AIDELAT = 0;
+function aiSweep() {
+  const there = new Set((AIDB?.items || []).map(x => x.id)), left = (store('aiHidden') || []).filter(id => there.has(id)); store('aiHidden', left);
+  if (left.length && Date.now() - AIDELAT > 3 * 6e4) { clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500); }
+}
+async function aiDelFlush() {
+  const ids = (store('aiHidden') || []).slice(0, 40); if (!ids.length || LOCKED) return;
+  if (Object.keys(AIWAIT).length) { AIDELT = setTimeout(aiDelFlush, 15e3); return; }
+  AIDELAT = Date.now();
+  try { await dispatch('ai.yml', {kind: 'delete', text: ids.join(' ')}); } catch (e) { toast('Belum kehapus di HP/web lain: ' + e.message, 5000); }
+}
+$('ailist').addEventListener('click', e => {
+  const b = e.target.closest('[data-aidel]'); if (!b) return;
+  const all = b.dataset.aidel === '*', hid = store('aiHidden') || [], asks = (AIDB?.items || []).filter(x => x.kind === 'ask' && !hid.includes(x.id));
+  if (all && !confirm(`Hapus ${asks.length - 1} jawaban di arsip? Jawaban terbaru tetap ada.`)) return;
+  store('aiHidden', [...hid, ...(all ? asks.slice(1).map(x => x.id) : [b.dataset.aidel])]);
+  aiRender(); toast('Jawaban dihapus 🗑️'); clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500);
+});
 const aiItem = id => (AIDB?.items || []).find(x => x.id === id);
 async function aiRun(kind, inputs = {}) {
   if (!TOKEN) { askToken('AI'); throw new Error('Masuk dulu pakai token GitHub.'); }
@@ -603,7 +624,7 @@ async function aiRun(kind, inputs = {}) {
   try {
     for (let k = 0; k < 45; k++) {
       await new Promise(r => setTimeout(r, k < 2 ? 15e3 : 5e3));
-      await aiLoad(true); const it = aiItem(id); if (it) return it;
+      await aiLoad(true); const it = aiItem(id); if (it) { AIFRESH.add(id); return it; }
     }
     throw new Error('AI belum jawab setelah 4 menit. Cek "AI Gemini" di tab Actions GitHub.');
   } finally { delete AIWAIT[id]; aiRender(); }
@@ -612,11 +633,17 @@ const aiWaitOf = kind => Object.entries(AIWAIT).filter(([, w]) => w.kind === kin
 const aiTxt = t => esc(t).replace(/\n/g, '<br>');
 function aiRender() {
   // 💬 Tanya AI
-  const asks = (AIDB?.items || []).filter(x => x.kind === 'ask'), qa = x => `<div class="aiqa"><div class="q">🙋 ${esc(x.q)}</div>
-      ${x.err ? `<div class="e small">⚠️ ${esc(x.err)}</div>` : `<div class="a">${aiTxt(x.a)}</div>`}<div class="mute small" style="margin-top:4px">${esc(ago(x.at))}</div></div>`;
+  // short on purpose (owner, 23 Dec 2026): one line per question, tap to read; only an answer that just came is open.
+  // The newest stays on top, the rest waits in the archive.
+  const hid = store('aiHidden') || [], asks = (AIDB?.items || []).filter(x => x.kind === 'ask' && !hid.includes(x.id));
+  const qa = x => `<details class="aiqa" ${AIFRESH.has(x.id) ? 'open' : ''}><summary class="q">🙋 ${esc(x.q)} <span class="mute small">· ${esc(ago(x.at))}</span></summary>
+      ${x.err ? `<div class="e small">⚠️ ${esc(x.err)}</div>` : `<div class="a">${aiTxt(x.a)}</div>`}
+      <div class="acts"><button class="act bad" type="button" data-aidel="${esc(x.id)}">🗑️ Hapus</button></div></details>`;
+  const arch = $('ailist').querySelector('.aiarch')?.open;
   $('ailist').innerHTML = aiWaitOf('ask').map(([, w]) => `<div class="aiqa"><div class="q">🙋 ${esc(w.q)}</div><div class="a mute"><span class="aidot">✨</span> AI lagi mikir… ±1 menit</div></div>`).join('')
-    + asks.slice(0, 3).map(qa).join('')
-    + (asks.length > 3 ? `<details><summary class="mute small" style="margin-top:10px">Pertanyaan sebelumnya (${asks.length - 3})</summary>${asks.slice(3).map(qa).join('')}</details>` : '')
+    + asks.slice(0, 1).map(qa).join('')
+    + (asks.length > 1 ? `<details class="aiarch" ${arch ? 'open' : ''}><summary class="mute small">📁 Arsip jawaban (${asks.length - 1})</summary>${asks.slice(1).map(qa).join('')}
+        <div class="acts"><button class="act bad" type="button" data-aidel="*">🗑️ Hapus semua arsip</button></div></details>` : '')
     + '<div class="mute small" style="margin-top:10px">ℹ️ Pertanyaan &amp; jawaban kesimpen di repo (publik). Jangan nulis hal rahasia.</div>';
   // 🩺 Rapor mingguan
   const w = AIDB?.weekly, o = w?.out, busyW = aiWaitOf('weekly').length;
@@ -639,7 +666,7 @@ function aiPlan(id) {   // 💡 the newest plan for idea `id`, or the waiting no
   const x = (AIDB?.items || []).find(i => i.kind === 'idea' && i.ref === id); if (!x) return '';
   if (x.err) return `<div class="aipl"><span style="color:var(--bad)">⚠️ ${esc(x.err)}</span></div>`;
   const o = x.out || {};
-  return `<details class="aipl" open><summary><b>✨ Rencana dari AI</b>${o.format ? ` <span class="fmt" style="margin:0 0 0 6px">${esc(o.format)}</span>` : ''}</summary>
+  return `<details class="aipl" ${AIFRESH.has(x.id) ? 'open' : ''}><summary><b>✨ Rencana dari AI</b>${o.format ? ` <span class="fmt" style="margin:0 0 0 6px">${esc(o.format)}</span>` : ''}</summary>
     ${o.hook ? `<div style="margin-top:8px">🪝 <b>${esc(o.hook)}</b></div>` : ''}
     ${o.outline?.length ? `<ol>${o.outline.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
     ${o.title ? `<div style="margin-top:6px">🎬 Judul: ${esc(o.title)}</div>` : ''}
@@ -1075,7 +1102,11 @@ function renderComments() {
       komentar yang dibalas bot muncul di sini.<br><br>Total dibalas sejauh ini: YouTube ${(LOG.replied?.youtube || []).length}, Instagram ${(LOG.replied?.instagram || []).length}</div>`;
     return;
   }
-  $('cms').innerHTML = err + hist.map(h => {
+  // On top only what may need the owner: comments the bot skipped in the last 3 days. Everything answered (and older skips)
+  // waits folded in the archive, one line each (owner, 23 Dec 2026: the answered ones cluttered the screen).
+  const box = $('cms'), wasOpen = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.k)), typed = {};
+  box.querySelectorAll('textarea.mrep').forEach(t => { if (t.value) typed[t.dataset.cid] = t.value; });
+  const card = h => {
     const key = h.p + ':' + h.rid, del = h.deleted, wait = !del && gone[key] && Date.now() - gone[key] < 5 * 6e4;
     return `<div class="card cm">
       <div class="plat" style="margin-bottom:6px"><span class="badge" style="background:${PL[h.p]?.color || '#888'};width:36px;height:36px;font-size:.8rem">${PL[h.p]?.short || '?'}</span>
@@ -1088,8 +1119,13 @@ function renderComments() {
       <div class="acts">${h.url ? `<a class="act sec" ${ext(h.url)}>Buka ↗</a>` : ''}
         ${h.reply && h.rid ? (del ? '<span class="mute small" style="align-self:center">🗑 Balasan udah dihapus</span>'
           : wait ? '<span class="mute small" style="align-self:center">⏳ Lagi dihapus…</span>'
-          : `<button class="act bad" data-p="${esc(h.p)}" data-rid="${esc(h.rid)}">🗑 Hapus balasan</button>`) : ''}</div></div>`;
-  }).join('');
+          : `<button class="act bad" data-p="${esc(h.p)}" data-rid="${esc(h.rid)}">🗑 Hapus balasan di ${esc(PL[h.p]?.label || h.p)}</button>`) : ''}</div></div>`;
+  };
+  const need = hist.filter(h => !h.reply && Date.now() - new Date(h.at) < 3 * 864e5), rest = hist.filter(h => !need.includes(h));
+  const kOf = h => h.p + ':' + (h.cid || h.rid || h.at), fold = h => `<details class="cmf" data-k="${esc(kOf(h))}" ${wasOpen.has(kOf(h)) ? 'open' : ''}><summary><span class="cml">${h.reply ? h.deleted ? '🗑' : '✅' : '⏭️'} <b class="who">${esc(h.author)}</b> <span class="q">${esc(h.text)}</span></span></summary>${card(h)}</details>`;
+  box.innerHTML = err + (need.length ? need.map(card).join('') : '<div class="calm">✨ Aman, nggak ada komentar yang perlu lu jawab.</div>')
+    + (rest.length ? `<details class="card cmarch" data-k="arch" ${wasOpen.has('arch') ? 'open' : ''}><summary>📁 Arsip komentar (${rest.length})</summary>${rest.map(fold).join('')}</details>` : '');
+  box.querySelectorAll('textarea.mrep').forEach(t => { if (typed[t.dataset.cid]) t.value = typed[t.dataset.cid]; });   // a redraw keeps a half-written reply
   $('cms').querySelectorAll('button[data-send]').forEach(b => b.onclick = async () => {
     const [p, cid] = b.dataset.send.split('|'), ta = b.closest('.cm').querySelector('textarea.mrep'), text = ta.value.trim();
     if (!text) return toast('Tulis balasannya dulu ya');
@@ -2022,6 +2058,8 @@ const EN_PHRASES = [
   ['Ketik sekali lagi buat ngecek', 'Type it once more to confirm'], ['PIN nggak sama. Ulangi bikin PIN baru', 'PINs do not match. Create it again'],
   ['Kebanyakan salah.', 'Too many wrong tries.'], ['PIN salah', 'Wrong PIN'], ['Coba lagi', 'Try again'], ['(4 angka)', '(4 digits)'],
   ['Lupa PIN?', 'Forgot PIN?'], ['Nyalakan PIN', 'Turn on PIN'], ['Kunci sekarang', 'Lock now'], ['Ganti PIN', 'Change PIN'], ['Matikan PIN', 'Turn off PIN'],
+  ['Aman, nggak ada komentar yang perlu lu jawab.', 'All good, no comment needs your answer.'], ['Arsip komentar', 'Comment archive'], ['Hapus balasan di', 'Delete the reply on'],
+  ['Hapus semua arsip', 'Delete the whole archive'], ['Arsip jawaban', 'Answer archive'], ['Jawaban dihapus', 'Answer deleted'], ['jawaban di arsip? Jawaban terbaru tetap ada.', 'answers in the archive? The newest one stays.'],
   ['App terkunci sendiri kalau 5 menit nggak dipakai.', 'The app locks itself after 5 minutes without use.'],
   ['Ngirim video lewat GitHub… jangan tutup app', 'Sending the video through GitHub… keep the app open'], ['Ngirim video… jangan tutup app', 'Sending the video… keep the app open'],
   ['File videonya udah terhapus otomatis (lewat 30 hari).', 'The video file was deleted automatically (over 30 days old).'], ['Jadwalnya lewat dari batas simpan 30 hari. Pilih jam yang lebih cepat.', 'The time is past the 30-day storage limit. Pick an earlier one.'],

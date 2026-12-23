@@ -9,6 +9,8 @@ KIND:
   idea     💡 a hook, a short outline and a format for one idea from the idea box (Ide tab); --ref = the idea's id
   weekly   🩺 last week's report card with 3-5 concrete tips (every Monday, or from the app); also an app notification
 
+  delete   takes answers out of ai.json: --text = their ids (the app's 🗑️)
+
 The answers go to ai.json (the "ai" branch, written by .github/workflows/ai.yml): the last 40 in "items", the latest
 report card in "weekly". The app waits for its id there. The repository is public, so questions and answers are too.
 Env: GEMINI_API_KEY, GEMINI_MODEL (as comment_reply.py).
@@ -210,7 +212,7 @@ def run(kind, st, q, fmt):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('kind', choices=['ask', 'caption', 'idea', 'weekly'])
+    ap.add_argument('kind', choices=['ask', 'caption', 'idea', 'weekly', 'delete'])
     ap.add_argument('--stats', required=True); ap.add_argument('--ai', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--id', default=''); ap.add_argument('--text', default=''); ap.add_argument('--format', default='')
     ap.add_argument('--ref', default='')
@@ -220,6 +222,12 @@ def main():
     if a.kind != 'weekly' and len(q) < 2:
         raise SystemExit('teks kosong')
     st, db = load(a.stats, {}), load(a.ai, {})
+    if a.kind == 'delete':
+        ids = {x for x in (a.text or '').split() if re.fullmatch(r'[\w-]{4,40}', x)}; items = db.get('items') or []
+        db['items'] = [x for x in items if x.get('id') not in ids]
+        db['updated_at'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        with open(a.out, 'w', encoding='utf-8') as f: json.dump(db, f, ensure_ascii=False, indent=1)
+        print(json.dumps({'kind': 'delete', 'deleted': len(items) - len(db['items'])})); return
     item = {'id': rid, 'kind': a.kind, 'q': q, 'at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
     if a.ref: item['ref'] = re.sub(r'[^\w-]', '', a.ref)[:40]
     if a.format: item['format'] = a.format[:40]
