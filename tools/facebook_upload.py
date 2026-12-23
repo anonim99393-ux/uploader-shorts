@@ -9,12 +9,13 @@ Env: FB_PAGE_TOKEN (secret) = a long-lived USER token (Access Token Debugger, "E
      FB_APP_ID + FB_APP_SECRET (optional): a short-lived user token is then extended here automatically.
 The Page token got from a long-lived user token never expires; it is saved in --token-file (the workflow keeps it
 encrypted in the "facebook" release), so posting keeps working after the 60-day user token runs out.
-Reels must be 3-90 seconds and vertical; a longer video is posted as a normal Page video instead.
+Every video is sent as a Reel first (Meta's docs say 3-90 seconds; longer ones are tried anyway); when Facebook refuses
+the Reel, it is posted as a normal Page video (that needs a permission newer Meta apps may not offer).
 """
 import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-VER = os.environ.get('FB_VERSION', 'v21.0')
+VER = os.environ.get('FB_VERSION', 'v24.0')
 GRAPH = os.environ.get('FB_GRAPH', 'https://graph.facebook.com')
 RUPLOAD = os.environ.get('FB_RUPLOAD', 'https://rupload.facebook.com')
 REEL_MAX = 90
@@ -182,8 +183,15 @@ def post(a):
     caption = open(a.caption_file, encoding='utf-8').read().strip() if a.caption_file else ''
     tok = fresh(a.token_file)
     d = mp4info.duration(a.video) or 0
-    if d > REEL_MAX: print(f'video is {d:.0f} s (Reels allow {REEL_MAX}): posting it as a normal Page video')
-    link = long_video(tok, a.video, caption) if d > REEL_MAX else reel(tok, a.video, caption)
+    try:
+        if d > REEL_MAX: print(f'video is {d:.0f} s (Reels officially allow {REEL_MAX}): trying it as a Reel anyway')
+        link = reel(tok, a.video, caption)
+    except Fail as e:
+        print(f'Reel refused ({e}); posting it as a normal Page video')
+        try:
+            link = long_video(tok, a.video, caption)
+        except Fail as e2:
+            raise Fail(f'Reel ditolak: {e} | video biasa ditolak: {e2}')
     print(f'uploaded: {link} ({tok["page_name"]})')
 
 

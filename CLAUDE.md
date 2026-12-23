@@ -73,7 +73,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
    Facebook: secret `FB_PAGE_TOKEN` (token user long-lived dari Access Token Debugger, dibuat lewat konfigurasi "Uploader"
    di app Meta "Gabut Produktif Uploader"; opsional variabel `FB_PAGE_ID`). Cek sambungan: workflow `facebook-connect.yml`
-   (tidak memposting). Video > 90 detik diposting sebagai video Page biasa, bukan Reels.
+   (tidak memposting). Semua video dicoba sebagai Reels dulu (juga yang > 90 detik); ditolak = video Page biasa (izin publish_video nggak ada di app Meta baru, jadi bisa gagal).
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
    (caption ada di tab Upload app); owner buka notifikasi TikTok, tempel caption, lalu posting.
