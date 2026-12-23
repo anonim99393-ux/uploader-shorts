@@ -18,12 +18,17 @@ defaults:
     shell: bash
 env:
   GH_TOKEN: ${{ github.token }}
+  GP_API_KEY: ${{ secrets.GP_API_KEY }}
 jobs:
   edit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - name: Edit the queued post.json files
         env:
           EDITS: ${{ inputs.edits }}
@@ -67,14 +72,14 @@ jobs:
           git push -q origin "$C:refs/heads/post-queue" || {
             [ "${TRY:-1}" -lt 4 ] || exit 1
             unset GIT_INDEX_FILE; sleep 3; TRY=$((${TRY:-1} + 1)) exec bash -eo pipefail "$0"; }
+          unset GIT_INDEX_FILE; python3 tools/gp_db.py sync   # "started" is known before the upload begins
           while read -r V; do [ -n "$V" ] || continue
             gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$V" -f platforms=all
             echo "upload dimulai: $V" | tee -a "$GITHUB_STEP_SUMMARY"
           done < "$RUNNER_TEMP/start.txt"
-      - name: Copy to the database (Git stays the reference)
+      - name: Save to the database
         if: always()
-        continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 10
         env:
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
         run: python3 tools/gp_db.py sync

@@ -20,14 +20,15 @@ def env(k, d=''):
     return v or d
 
 
-def signed_url(method, key, seconds=900, headers=None):
+def signed_url(method, key, seconds=900, headers=None, query=None):
     """A URL that allows this one method on this one key (key '' = the bucket list) for so many seconds.
     headers: x-amz-* headers that must be sent along, exactly like this."""
     heads = {**(headers or {}), 'host': f"{env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com"}; names = ';'.join(sorted(heads))
     host = heads['host']
-    path = '/' + urllib.parse.quote(f"{env('R2_BUCKET', 'gp-video')}/{key}" if key else '', safe='/-_.~')
+    path = '/' + urllib.parse.quote(f"{env('R2_BUCKET', 'gp-video')}/{key}" if key or query else '', safe='/-_.~').rstrip('/')
+    path = path or '/'
     now = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ'); scope = f'{now[:8]}/auto/s3/aws4_request'
-    q = urllib.parse.urlencode(sorted({'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': f"{env('R2_ACCESS_KEY_ID')}/{scope}",
+    q = urllib.parse.urlencode(sorted({**(query or {}), 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': f"{env('R2_ACCESS_KEY_ID')}/{scope}",
                                        'X-Amz-Date': now, 'X-Amz-Expires': str(seconds), 'X-Amz-SignedHeaders': names}.items()), quote_via=urllib.parse.quote)
     canon = f'{method}\n{path}\n{q}\n' + ''.join(f'{h}:{heads[h]}\n' for h in sorted(heads)) + f'\n{names}\nUNSIGNED-PAYLOAD'
     k = ('AWS4' + env('R2_SECRET_ACCESS_KEY')).encode()
@@ -42,6 +43,18 @@ def fetch(method, url, data=None, headers=None):   # (status, body)
             return r.status, r.read()
     except urllib.error.HTTPError as e: return e.code, e.read()
     except (urllib.error.URLError, OSError) as e: return 0, str(e).encode()
+
+
+def put_file(key, path, ctype='application/octet-stream'):   # any size up to 5 GB, streamed
+    with open(path, 'rb') as f:
+        r = urllib.request.Request(signed_url('PUT', key, 3600), data=f, method='PUT', headers={'User-Agent': 'gp-r2', 'Content-Type': ctype, 'Content-Length': str(os.path.getsize(path))})
+        with urllib.request.urlopen(r, timeout=1800) as x: return x.status
+
+
+def listing(prefix):   # [(key, size)], oldest name first (at most 1000)
+    s, b = fetch('GET', signed_url('GET', '', query={'list-type': '2', 'prefix': prefix}))
+    if s != 200: raise RuntimeError(f'R2: daftar {prefix} tidak bisa dibaca (HTTP {s})')
+    return sorted((k.decode(), int(n)) for k, n in re.findall(rb'<Key>([^<]+)</Key>.*?<Size>(\d+)</Size>', b, re.S))
 
 
 def move(key, new):

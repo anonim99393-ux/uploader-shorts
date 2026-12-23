@@ -69,6 +69,7 @@ def cmd_send(a):
         s = state[p] or ''
         if s == 'off': continue
         if s != 'yes':
+            if 'database mati' in s: failed.append(p); out.append(f'⏳ {name}: ditunda, {s[3:].strip()}'); continue   # stays in the queue
             out.append(f'⏭️ {name}: dilewati, {s[3:].strip() or "tidak diminta"}'); continue
         r = res.get(p)
         if r and r.get('ok') and 'draft' in r.get('note', ''):
@@ -95,7 +96,9 @@ def cmd_send(a):
     report = '\n'.join(out)
     print(report)
     with open(a.status_file, 'w') as f: f.write('ok' if not failed else ','.join(failed))
-    if a.log:   # remember every successful post, so the same video is never posted twice to one platform
+    import gp_db
+    if a.log and gp_db.GIT:   # remember every successful post, so the same video is never posted twice to one platform
+                              # (once Git is let go the database has it already: gp_db.py claim + result)
         import datetime
         log = load_log(a.log); now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
         for p, r in res.items():

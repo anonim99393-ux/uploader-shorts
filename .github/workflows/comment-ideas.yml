@@ -17,7 +17,7 @@ jobs:
   ideas:
     if: vars.COMMENT_IDEAS != 'off'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
@@ -26,6 +26,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - name: Read comments, add ideas
         run: |
           [ -n "$GEMINI_API_KEY" ] || { echo "Isi dulu secret GEMINI_API_KEY."; exit 1; }
@@ -56,10 +60,9 @@ jobs:
           cd "$RUNNER_TEMP"
           [ -s report.txt ] || exit 0
           python3 "$GITHUB_WORKSPACE/tools/push.py" notify --title "💡 Ide video baru dari komentar" --body-file report.txt --url 'app.html#ide' --tag ideas || true
-      - name: Copy to the database (Git stays the reference)
+      - name: Save to the database
         if: always()
-        continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 10
         env:
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
         run: python3 tools/gp_db.py sync

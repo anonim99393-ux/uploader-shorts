@@ -22,7 +22,7 @@ defaults:
 jobs:
   delete:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     env:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -35,6 +35,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - name: Post the reply
         run: |
           cd "$RUNNER_TEMP"
@@ -65,10 +69,9 @@ jobs:
             git push -q origin "$C:refs/heads/post-log" && break
             sleep $((i * 5))
           done
-      - name: Copy to the database (Git stays the reference)
+      - name: Save to the database
         if: always()
-        continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 10
         env:
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
         run: python3 tools/gp_db.py sync

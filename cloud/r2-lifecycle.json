@@ -3,21 +3,66 @@
     {
       "id": "queue-jaring-pengaman-30-hari",
       "enabled": true,
-      "conditions": { "prefix": "queue/" },
-      "deleteObjectsTransition": { "condition": { "type": "Age", "maxAge": 2592000 } },
-      "abortMultipartUploadsTransition": { "condition": { "type": "Age", "maxAge": 86400 } }
+      "conditions": {
+        "prefix": "queue/"
+      },
+      "deleteObjectsTransition": {
+        "condition": {
+          "type": "Age",
+          "maxAge": 2592000
+        }
+      },
+      "abortMultipartUploadsTransition": {
+        "condition": {
+          "type": "Age",
+          "maxAge": 86400
+        }
+      }
     },
     {
       "id": "done-hapus-3-hari",
       "enabled": true,
-      "conditions": { "prefix": "done/" },
-      "deleteObjectsTransition": { "condition": { "type": "Age", "maxAge": 259200 } }
+      "conditions": {
+        "prefix": "done/"
+      },
+      "deleteObjectsTransition": {
+        "condition": {
+          "type": "Age",
+          "maxAge": 259200
+        }
+      }
     },
     {
       "id": "test-hapus-1-hari",
       "enabled": true,
-      "conditions": { "prefix": "test/" },
-      "deleteObjectsTransition": { "condition": { "type": "Age", "maxAge": 86400 } }
+      "conditions": {
+        "prefix": "test/"
+      },
+      "deleteObjectsTransition": {
+        "condition": {
+          "type": "Age",
+          "maxAge": 86400
+        }
+      }
+    },
+    {
+      "id": "backup-hapus-30-hari",
+      "enabled": true,
+      "conditions": {
+        "prefix": "backup/"
+      },
+      "deleteObjectsTransition": {
+        "condition": {
+          "type": "Age",
+          "maxAge": 2592000
+        }
+      },
+      "abortMultipartUploadsTransition": {
+        "condition": {
+          "type": "Age",
+          "maxAge": 86400
+        }
+      }
     }
   ]
 }

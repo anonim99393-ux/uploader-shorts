@@ -68,7 +68,8 @@ print('tabel:', ', '.join(r['name'] for r in rows))
 w = f'/accounts/{acc}/workers'; key = os.environ.get('GP_API_KEY', '').strip()
 if key and len(key) < 32: sys.exit('GAGAL: GP_API_KEY terlalu pendek (minimal 32 karakter)')
 meta = {'main_module': 'worker.js', 'compatibility_date': '2026-12-01',
-        'bindings': [{'type': 'r2_bucket', 'name': 'VIDEOS', 'bucket_name': BUCKET}, {'type': 'd1', 'name': 'DB', 'id': db['uuid']}]
+        'bindings': [{'type': 'r2_bucket', 'name': 'VIDEOS', 'bucket_name': BUCKET}, {'type': 'd1', 'name': 'DB', 'id': db['uuid']},
+                     {'type': 'plain_text', 'name': 'GIT_WRITE', 'text': 'off' if json.loads(load('config.json')).get('git_write') is False else 'on'}]
         + ([{'type': 'secret_text', 'name': 'GP_API_KEY', 'text': key}] if key else [])}
 sep = 'gp' + os.urandom(12).hex()
 form = (f'--{sep}\r\nContent-Disposition: form-data; name="metadata"\r\nContent-Type: application/json\r\n\r\n{json.dumps(meta)}\r\n'

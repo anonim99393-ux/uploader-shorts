@@ -22,7 +22,7 @@ defaults:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -39,6 +39,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - name: Fetch tokens and logs
         run: |
           cd "$RUNNER_TEMP"
@@ -110,10 +114,9 @@ jobs:
             git push -q origin "$C:refs/heads/stats" && break
             sleep $((i * 5))
           done
-      - name: Copy everything to the database (stats, queue, log, ideas, app state; Git stays the reference)
+      - name: Save to the database (everything while Git is written, else only what changed here)
         if: always()
-        continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 10
         env:
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
         run: |

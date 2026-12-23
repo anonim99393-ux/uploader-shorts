@@ -19,9 +19,13 @@ defaults:
 jobs:
   save:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - name: Merge the patch into state.json
         env:
           PATCH: ${{ inputs.patch }}
@@ -60,10 +64,9 @@ jobs:
             echo "bentrok, coba lagi"; sleep $((RANDOM % 5 + 2))
           done
           exit 1
-      - name: Copy to the database (Git stays the reference)
+      - name: Save to the database
         if: always()
-        continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 10
         env:
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
         run: git worktree add -q --detach "$RUNNER_TEMP/repo" "$GITHUB_SHA" && python3 "$RUNNER_TEMP/repo/tools/gp_db.py" sync

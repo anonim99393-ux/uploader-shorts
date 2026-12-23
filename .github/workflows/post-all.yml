@@ -46,34 +46,52 @@ jobs:
       tiktok: ${{ steps.p.outputs.tiktok }}
       instagram: ${{ steps.p.outputs.instagram }}
       blob: ${{ steps.p.outputs.blob }}
+      dbdown: ${{ steps.p.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        id: st
+        continue-on-error: true   # database down: the job "ulang" waits for it
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - id: p
+        if: steps.st.outcome == 'success'
         name: Read the queue and see which accounts are connected
         env:
           VIDEO: ${{ inputs.video }}
           PLATFORMS: ${{ inputs.platforms }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           FORCE: ${{ inputs.force }}
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
           DRY: ${{ inputs.dry_run }}
         run: |
           VIDEO=$(printf '%s' "$VIDEO" | LC_ALL=C tr -cd 'A-Za-z0-9._-')
           case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
           git fetch -q --depth 1 origin post-queue
-          SHA=$(git rev-parse FETCH_HEAD)
+          SHA=$(python3 tools/gp_db.py sha "$(git rev-parse FETCH_HEAD)")
           git show "$SHA:queue/$VIDEO.post.json" > post.json 2>/dev/null || echo '{}' > post.json
           # the git id of the file identifies the video by its content, whatever its name (R2: noted in post.json, and
           # checked against the bytes when the video is fetched)
           BLOB=$(python3 -c "import json; print((json.load(open('post.json')).get('r2') or {}).get('blob') or '')" | LC_ALL=C tr -cd '0-9a-f')
           [ -n "$BLOB" ] || BLOB=$(git rev-parse -q --verify "$SHA:queue/$VIDEO") || { echo "queue/$VIDEO is not on post-queue"; exit 1; }
           { echo "video=$VIDEO"; echo "sha=$SHA"; echo "blob=$BLOB"; } >> "$GITHUB_OUTPUT"
-          { git fetch -q --depth 1 origin post-log && git show FETCH_HEAD:posted.json; } > posted.json 2>/dev/null || echo '[]' > posted.json
+          # Where is this video already up? The database says (UNIQUE per video + platform). When it cannot be reached
+          # nothing is uploaded: Git's old log is never asked instead, except with "db_mode": "git" (exit 3).
+          RC=0; python3 tools/gp_db.py posted --blob "$BLOB" --out done.json || RC=$?
+          case $RC in 0) ;;
+            3) git fetch -q --depth 1 origin post-log; git show FETCH_HEAD:posted.json > posted.json 2>/dev/null || echo '[]' > posted.json;;
+            *) [ "$DRY" = true ] || echo "dbdown=1" >> "$GITHUB_OUTPUT";; esac
+          up() {   # the link when it is already there
+            if [ $RC = 3 ]; then python3 tools/post_report.py check --log posted.json --blob "$BLOB" --video "$VIDEO" --platform $1
+            else python3 -c "import json,sys; print(json.load(open('done.json')).get(sys.argv[1], ''), end='')" $1; fi; }
           for P in youtube tiktok instagram; do
             if [ "$DRY" = true ]; then S="off"
             elif [ "${PLATFORMS:-all}" != all ] && ! printf ',%s,' "$PLATFORMS" | tr -d ' ' | grep -q ",$P,"; then S="off"
             elif ! python3 -c "import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1])) else 1)" post.json $P; then
               S="no: tidak ada teks $P di post.json"
-            elif [ "$FORCE" != true ] && DONE=$(python3 tools/post_report.py check --log posted.json --blob "$BLOB" --video "$VIDEO" --platform $P) && [ -n "$DONE" ]; then
+            elif [ $RC != 0 ] && [ $RC != 3 ]; then S="no: database mati, belum diupload, dicoba lagi otomatis"
+            elif [ "$FORCE" != true ] && DONE=$(up $P) && [ -n "$DONE" ]; then
               S="no: video ini sudah pernah diupload ke sini: $DONE (anti-dobel; centang force kalau memang mau upload ulang)"
             elif [ $P = instagram ] && [ -n "$IG_ACCESS_TOKEN" ]; then S=yes
             elif ! gh release view $P -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx token.enc; then
@@ -94,6 +112,11 @@ jobs:
       BLOB: ${{ needs.prep.outputs.blob }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        id: st
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - run: |
           git fetch -q --depth 1 origin "$SHA"
           sh tools/get_video.sh "$SHA" "$VIDEO" "$RUNNER_TEMP/v.mp4" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -107,6 +130,7 @@ jobs:
     needs: prep
     if: needs.prep.outputs.youtube == 'yes'
     runs-on: ubuntu-latest
+    outputs: { dbdown: "${{ steps.up.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}" }
     concurrency: youtube-token
     env:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -120,6 +144,11 @@ jobs:
       SHA: ${{ needs.prep.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        id: st
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - id: up
         name: Upload to YouTube
         run: |
@@ -131,8 +160,9 @@ jobs:
             git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; json.dump(json.load(sys.stdin)['youtube'], sys.stdout)" > meta.json
             gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in token.enc -out tok.json
-            # one winner per video + platform (database); 10 = already posted there: its old link becomes the result
-            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim youtube --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { [ $? = 10 ] && exit 0; exit 1; }
+            # one winner per video + platform (database); 10 = already posted there: its old link becomes the result;
+            # 12 = database down: nothing is uploaded, the job "ulang" below tries again
+            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim youtube --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { RC=$?; [ $RC = 10 ] && exit 0; [ $RC != 12 ] || echo "dbdown=1" >> "$GITHUB_OUTPUT"; exit 1; }
             python3 "$GITHUB_WORKSPACE/tools/youtube_upload.py" post "$VIDEO" --meta meta.json --token-file tok.json
           } 2>&1 | tee log.txt
       - name: Note the result
@@ -150,6 +180,7 @@ jobs:
     needs: prep
     if: needs.prep.outputs.tiktok == 'yes'
     runs-on: ubuntu-latest
+    outputs: { dbdown: "${{ steps.up.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}" }
     concurrency: tiktok-token
     env:
       TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
@@ -164,6 +195,11 @@ jobs:
       SHA: ${{ needs.prep.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        id: st
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - id: up
         name: Post to TikTok
         run: |
@@ -175,8 +211,9 @@ jobs:
             git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['tiktok'].get('caption', ''))" > caption.txt
             gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in token.enc -out tok.json
-            # one winner per video + platform (database); 10 = already posted there: its old link becomes the result
-            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim tiktok --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { [ $? = 10 ] && exit 0; exit 1; }
+            # one winner per video + platform (database); 10 = already posted there: its old link becomes the result;
+            # 12 = database down: nothing is uploaded, the job "ulang" below tries again
+            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim tiktok --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { RC=$?; [ $RC = 10 ] && exit 0; [ $RC != 12 ] || echo "dbdown=1" >> "$GITHUB_OUTPUT"; exit 1; }
             python3 "$GITHUB_WORKSPACE/tools/tiktok_upload.py" post "$VIDEO" --caption-file caption.txt \
               --privacy "$TIKTOK_PRIVACY" --token-file tok.json --draft-fallback
           } 2>&1 | tee log.txt
@@ -203,6 +240,7 @@ jobs:
     needs: prep
     if: needs.prep.outputs.instagram == 'yes'
     runs-on: ubuntu-latest
+    outputs: { dbdown: "${{ steps.up.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}" }
     concurrency: instagram-token
     env:
       IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
@@ -217,6 +255,11 @@ jobs:
       SHA: ${{ needs.prep.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        id: st
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - id: up
         name: Post to Instagram as a Reel
         run: |
@@ -240,8 +283,9 @@ jobs:
               openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_KEY -in token.enc -out tok.json 2>/dev/null || : > tok.json
             fi
             cp tok.json tok.orig
-            # one winner per video + platform (database); 10 = already posted there: its old link becomes the result
-            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim instagram --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { [ $? = 10 ] && exit 0; exit 1; }
+            # one winner per video + platform (database); 10 = already posted there: its old link becomes the result;
+            # 12 = database down: nothing is uploaded, the job "ulang" below tries again
+            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim instagram --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { RC=$?; [ $RC = 10 ] && exit 0; [ $RC != 12 ] || echo "dbdown=1" >> "$GITHUB_OUTPUT"; exit 1; }
             python3 "$GITHUB_WORKSPACE/tools/instagram_upload.py" post --video-url "$URL" --caption-file caption.txt --token-file tok.json
           } 2>&1 | tee log.txt
       - name: Save the refreshed token
@@ -268,7 +312,7 @@ jobs:
 
   report:
     needs: [prep, youtube, tiktok, instagram]
-    if: always() && needs.prep.result == 'success' && !inputs.dry_run
+    if: always() && needs.prep.result == 'success' && needs.prep.outputs.sha && !inputs.dry_run
     runs-on: ubuntu-latest
     concurrency: telegram
     env:
@@ -283,6 +327,11 @@ jobs:
       SHA: ${{ needs.prep.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        id: st
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with: { pattern: res-*, merge-multiple: true, path: res }
@@ -349,8 +398,40 @@ jobs:
         run: |
           [ "$(cat "$RUNNER_TEMP/status.txt" 2>/dev/null)" = ok ] || exit 0
           python3 tools/r2.py done --post "$RUNNER_TEMP/post.json" || [ $? = 3 ]
-      - name: Copy the queue and the log to the database (Git stays the reference)
+      - name: Save to the database
         if: always()
-        continue-on-error: true
-        timeout-minutes: 3
-        run: python3 tools/gp_db.py sync
+        timeout-minutes: 25
+        run: |
+          python3 tools/gp_db.py results --dir res
+          python3 tools/gp_db.py sync
+
+  ulang:   # the database was down: wait for it (up to 50 minutes), then upload what is still missing
+    needs: [prep, youtube, tiktok, instagram, report]
+    if: always() && needs.prep.result == 'success' && !inputs.dry_run && (needs.prep.outputs.dbdown || needs.youtube.outputs.dbdown || needs.tiktok.outputs.dbdown || needs.instagram.outputs.dbdown)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GP_API_KEY: ${{ secrets.GP_API_KEY }}
+      PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
+      VIDEO: ${{ needs.prep.outputs.video || inputs.video }}
+      ASKED: ${{ inputs.platforms || 'all' }}
+      FORCE: ${{ inputs.force }}
+      ALL_DOWN: ${{ needs.prep.outputs.dbdown }}
+      ONE_DOWN: ${{ needs.youtube.outputs.dbdown && 'youtube,' || '' }}${{ needs.tiktok.outputs.dbdown && 'tiktok,' || '' }}${{ needs.instagram.outputs.dbdown && 'instagram,' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Try again once the database answers
+        run: |
+          PL="$ASKED"; [ -n "$ALL_DOWN" ] || PL="${ONE_DOWN%,}"
+          for i in $(seq 50); do
+            if python3 tools/gp_db.py ready 2>/dev/null; then
+              gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f video="$VIDEO" -f platforms="$PL" -f force="$FORCE"
+              echo "database hidup lagi: $VIDEO diulang ke $PL" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep 60
+          done
+          python3 tools/push.py notify --title "🗄️ Database masih mati" --body "$VIDEO belum diupload ke $PL. Videonya aman di antrean: tekan Ulangi di app kalau database udah hidup." --url app.html#upload --tag db-down || true
+          exit 1

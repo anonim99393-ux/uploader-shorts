@@ -1,0 +1,92 @@
+name: Backup database
+# Every night (03.23 WIB): the whole gp-db database (Cloudflare D1) goes to backup/gp-db/ in the R2 bucket, kept 30 days,
+# and is restored into a separate test database to prove that it works. A second, encrypted copy (last 7 days) goes to the
+# GitHub release "db-backup", for the day the whole Cloudflare account is out of reach. Trouble = an app notification.
+# Mondays also a full copy of the Git repository (git bundle) in backup/repo/.
+# By hand: backup / list / test / repo, or "restore" (needs the file and the words PULIHKAN gp-db). Guide: cloud/BACKUP.md
+on:
+  schedule:
+    - cron: '23 20 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'backup, list, test (uji pulih, gp-db tidak disentuh), repo, atau restore (pulihkan gp-db)'
+        type: choice
+        options: [backup, list, test, repo, restore]
+        default: backup
+      file:
+        description: 'Nama file backup (lihat mode list); kosong = yang terbaru (cuma untuk test)'
+        required: false
+      confirm:
+        description: 'Khusus restore: tulis PULIHKAN gp-db'
+        required: false
+      force:
+        description: 'Khusus restore: isi gp-db sekarang sudah rusak dan tidak bisa disimpan dulu'
+        type: boolean
+        default: false
+  push:   # tries a change of the backup itself; touches gp-db only by reading
+    branches: ['claude/**']
+    paths: ['cloud/backup.py', '.github/workflows/db-backup.yml']
+permissions:
+  contents: write
+concurrency: db-backup
+defaults:
+  run:
+    shell: bash
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  PUSH_PASS: ${{ secrets.PUSH_PASS || secrets.TELEGRAM_BOT_TOKEN }}
+  GH_TOKEN: ${{ github.token }}
+  MODE: ${{ inputs.mode || 'backup' }}
+jobs:
+  database:
+    if: inputs.mode != 'repo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        env:
+          FILE: ${{ inputs.file }}
+          CONFIRM: ${{ inputs.confirm }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          python3 cloud/backup.py "$MODE" --file "$FILE" --confirm "$CONFIRM" $FORCE --out "$RUNNER_TEMP/db.json.gz" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Prove that it can be restored (into a separate test database)
+        if: env.MODE == 'backup'
+        run: python3 cloud/backup.py test | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Second copy outside Cloudflare (encrypted, one per weekday)
+        if: env.MODE == 'backup'
+        run: |
+          [ -n "$PUSH_PASS" ] || { echo "PUSH_PASS kosong: salinan kedua dilewati"; exit 0; }
+          cd "$RUNNER_TEMP"; N="gp-db-$(date -u +%u).json.gz.enc"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:PUSH_PASS -in db.json.gz -out "$N"
+          gh release view db-backup -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create db-backup -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "Database backup" --notes "Encrypted copies of the gp-db database, the last 7 days. Managed by db-backup.yml; see cloud/BACKUP.md."
+          gh release upload db-backup "$N" --clobber -R "$GITHUB_REPOSITORY"
+          echo "salinan kedua: release db-backup / $N" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Notification when it failed
+        if: failure()
+        run: python3 tools/push.py notify --title "🗄️ Backup database gagal" --body "Buka tab Actions GitHub, workflow Backup database. Upload tetap jalan." --url app.html --tag db-backup || true
+  repo:
+    if: inputs.mode == 'repo' || github.event_name == 'schedule' || contains(github.event.head_commit.message, '[repo-backup]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Full copy of the repository to R2
+        run: |
+          [ "$MODE" = repo ] || [ "$GITHUB_EVENT_NAME" = push ] || [ "$(date -u +%u)" = 7 ] || { echo "cuma Senin pagi WIB"; exit 0; }
+          cd "$RUNNER_TEMP"; git clone -q --mirror "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY" m.git
+          git -C m.git bundle create -q "$RUNNER_TEMP/repo.bundle" --all
+          rm -rf t && git clone -q repo.bundle t --bare && [ "$(git -C t rev-parse main)" = "$(git -C m.git rev-parse main)" ] && echo "bundle bisa di-clone lagi, main cocok"
+          cd "$GITHUB_WORKSPACE" && python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import os, sys, time
+          sys.path.insert(0, 'tools'); import r2
+          f = os.environ['RUNNER_TEMP'] + '/repo.bundle'; key = time.strftime('backup/repo/%Y-%m-%dT%H%M%SZ.bundle', time.gmtime())
+          r2.put_file(key, f); got = dict(r2.listing('backup/repo/')).get(key)
+          if got != os.path.getsize(f): sys.exit('GAGAL: ukuran di R2 beda')
+          print(f'tersimpan: {key} ({got / 1e6:.0f} MB)')
+          PY
