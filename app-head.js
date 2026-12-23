@@ -22,5 +22,6 @@ fitPhone(); addEventListener('resize', () => { document.documentElement.style.zo
   // 🔐 Every start is locked (app.js): the token is only ever in memory, so nothing is left to come back to.
   sessionStorage.removeItem('gp_tok'); sessionStorage.removeItem('gp_seen');   // older versions kept it here
   h.classList.add('locked');
+  if (/; wv\)/.test(navigator.userAgent)) h.classList.add('wv');   // the APK's WebView: no blur behind the bars, it makes scrolling stutter
   // shown inside another site's frame (to trick the owner into a tap): stay blank
   if (window.top !== window.self) { h.style.display = 'none'; throw new Error('framed'); } })();

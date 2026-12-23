@@ -30,9 +30,23 @@ const POLL = 60e3;
 // ---- 🗄️ The database (Cloudflare D1 behind the gp-api Worker), 22 Dec 2026: one call instead of a dozen to GitHub.
 // Everything still also goes to Git, and whenever the database is off ("db_mode": "git" in cloud/config.json), cannot be
 // reached or has old numbers, the app reads and writes Git exactly as before (every db... function then gives null).
-let CFG = null, PASS = null, DBDOWN = 0, DBMEMO = null, TRAT = '';
+let CFG = null, PASS = null, SAVED = 0, DBDOWN = 0, DBMEMO = null, TRAT = '';
 const cfg = () => CFG ||= fetch('cloud/config.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => { CFG = null; return {}; });
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+// The last numbers stay on this phone (they are public anyway, in the repo), so the app shows them the moment the owner is
+// in, and only the changes come over the network after that.
+function saveLast(d) {
+  if (!DATA || Date.now() - SAVED < 3e3) return; SAVED = Date.now();
+  try { localStorage.setItem('gp_last', JSON.stringify({sha: SHA, stats: DATA, trends: TRENDS, trat: TRAT, posted: d.posted, replied: d.replied, pins: d.pins, ideas: d.ideas})); }
+  catch { localStorage.removeItem('gp_last'); }   // storage full: just slower
+}
+function showLast() {
+  try {
+    const l = JSON.parse(localStorage.getItem('gp_last') || 'null'); if (!l || !l.stats || DATA) return;
+    DATA = l.stats; SHA = l.sha; TRENDS = l.trends; TRAT = l.trat || ''; LOG = {posted: l.posted, replied: l.replied, pins: l.pins}; IDEAS = l.ideas; IDEASHA = JSON.stringify(l.ideas);
+    renderHome(DATA); renderVideo(); renderUploads(DATA); renderTrends(); renderIdeas(); renderComments(); renderToday(); renderPins(); stamp();
+  } catch { DATA = null; SHA = null; localStorage.removeItem('gp_last'); }
+}
 async function dbPass() {   // the Worker checks the GitHub token with GitHub once and gives a 12-hour pass (memory only)
   const c = await cfg();
   if (LOCKED || !TOKEN || (c.db_mode || 'git') === 'git' || !c.api_url || Date.now() < DBDOWN) return null;
@@ -1487,6 +1501,7 @@ async function load() {
     if (all) {
       if (all.stats) { DATA = all.stats; SHA = 'db:' + all.at.stats; renderHome(DATA); renderVideo(); renderUploads(DATA); }
       if (all.trends) { TRENDS = all.trends; TRAT = all.at.trends; renderTrends(); }
+      setTimeout(() => saveLast(all), 500);
       stamp(); loadExtras(); return SHA;
     }
     const b = await gh('/branches/stats');
@@ -1745,10 +1760,10 @@ function renderAccount() {
   $('actok').onclick = () => lkShow('retoken');
   $('acout').onclick = () => {
     if (!confirm('Keluar dari HP ini? Token GitHub dihapus dari HP ini, lain kali masuk lagi pakai token. Upload dan akun aman.')) return;
-    ['gp_vault', 'gp_bio', 'ghTok', 'gp_lkf', 'gp_lku'].forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); location.reload();
+    ['gp_last', 'gp_vault', 'gp_bio', 'ghTok', 'gp_lkf', 'gp_lku'].forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); location.reload();
   };
 }
-lkShow(localStorage.getItem('gp_vault') ? 'login' : 'setup');
+lkShow(localStorage.getItem('gp_vault') ? 'login' : 'setup'); cfg();   // the switches are ready before the password is
 // Left the app = locked, except while the file picker or the fingerprint screen is on top (HOLD) or something is being sent (WORK)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -2074,7 +2089,7 @@ new ResizeObserver(fitTop).observe($('top')); fitTop();
 function appStart() {   // right after login
   const dr = JSON.parse(sessionStorage.getItem('gp_draft') || '{}'); sessionStorage.removeItem('gp_draft');
   for (const id of DRAFTS) if (dr[id] && !$(id).value) $(id).value = dr[id];
-  fitTop(); show(location.hash.slice(1)); renderVideo(); renderPush(); load(); aiRender(); aiLoad(true);
+  showLast(); fitTop(); show(location.hash.slice(1)); renderVideo(); renderPush(); load(); aiRender(); aiLoad(true);
   setInterval(() => { if (!busy && !document.hidden) load(); }, POLL);
   setInterval(() => { if (!document.hidden && location.hash === '#upload') loadQueue(); }, 60e3);
   setInterval(() => DATA && stamp(), 30e3);
