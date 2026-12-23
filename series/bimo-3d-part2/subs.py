@@ -14,9 +14,9 @@ Style: B,Bungee,150,&H00FFFFFF,&H00FFFFFF,&H00201008,&H90000000,0,0,0,0,100,100,
 [Events]
 Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
 '''
-E=[]
-for i,(k,t,s) in enumerate(SARI):
-    n=SARI[i+1][1]-.04 if i+1<len(SARI) else 999; E.append(f'Dialogue: 0,{ts(t)},{ts(min(t+D[k]+.5,n))},S,,0,0,0,,{{\\fad(80,120)}}'+s)
-E.append(f'Dialogue: 0,{ts(85.35)},{ts(86.6)},S,,0,0,0,,{{\\fad(80,120)\\i1}}Meong.')
+E=[]; LINES=SARI+RAKA
+for i,(k,t,s) in enumerate(LINES):
+    n=LINES[i+1][1]-.04 if i+1<len(LINES) else 999; E.append(f'Dialogue: 0,{ts(t)},{ts(min(t+D[k]+.5,n))},S,,0,0,0,,{{\\fad(80,120)}}'+s)
+E.append(f'Dialogue: 0,{ts(91.95)},{ts(93.2)},S,,0,0,0,,{{\\fad(80,120)\\i1}}Meong.')
 for a,b,s in BADGE: E.append(f'Dialogue: 1,{ts(a)},{ts(b)},B,,0,0,0,,{{\\fad(350,450)}}'+s)
 open('subs.ass','w').write(H+'\n'.join(E)+'\n'); print(len(E),'baris')

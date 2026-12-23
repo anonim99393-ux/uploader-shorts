@@ -685,3 +685,13 @@ under the right heading, and commit it.
 - `git ls-tree` dari subfolder cuma menampilkan isi subfolder itu: jalankan dari root repo.
 - Topik selesai: Bimo Part 1 (paket untuk dirinya sendiri dari Nenek Sari). Ide Part 2: Bimo tinggal di rumah Nenek Sari.
 - **Ganti video yang masih di antrean:** upload lagi dengan nama file yang sama. Kalau jadwalnya pernah diubah/ditahan (ada `"edited"`), D1 menolak salinan Git yang baru (`gp_db.py check` → BEDA). Setelah `post_all.sh`, simpan jamnya lewat `queue-edit.yml` dengan `edited` = sekarang, lalu `check` lagi.
+
+## Bimo Part 2: Pak Raka di atap (kartun 3D, naskah owner, 16:9, 2:29) — 23 Des 2026
+- Owner punya naskah sendiri: sesudah cek/lapor, **tunggu naskahnya dulu**, jangan bikin cerita sendiri. Naskah dipakai persis, tanpa tambahan dialog.
+- Kode: `series/bimo-3d-part2/`. Rig Part 1 dipakai ulang; yang baru cuma `world2.py` + `shots3.py`, jadi dari naskah ke render penuh ±1,5 jam.
+- Contact sheet tiap 0,5 dtk (298 gambar, 3 proses) menangkap yang tidak kelihatan di still: kamera menembus unit AC, tokoh terhalang kucing, kotak menutupi mulut yang sedang bicara.
+- Uap/asap dari bola transparan jadi **hitam** kalau `transparent_max_bounces` kecil: pakai 24.
+- Kucing tidak punya siklus jalan: sembunyikan perpindahannya (cakar masuk dari tepi frame, naik rak Bimo, potongan shot).
+- TTS: 3.1 dan 2.5-flash habis kuota harian (pulih 15.00 WIB). `gemini-3.8-flash-lite-tts` + `Gacrux` paling dekat dengan suara Nenek Part 1 (cek nada dasar), `gemini-3.8-flash-tts` + `Enceladus` untuk Pak Raka. Nama "Pak Raka" terdengar "Parah Kak": tulis "Pak... Raka," lalu potong jedanya.
+- 12 mesin GitHub Actions: 3.276 frame dalam 23 menit (izin owner diminta per video).
+- Topik selesai: Bimo Part 2 (kotak lentera untuk Pak Raka).
