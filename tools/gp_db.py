@@ -29,7 +29,7 @@ import argparse, datetime as dt, glob, json, os, shutil, subprocess, sys, tempfi
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 with open(os.path.join(ROOT, 'cloud', 'config.json')) as f: CFG = json.load(f)
-PLATFORMS = ('youtube', 'tiktok', 'instagram')
+PLATFORMS = ('youtube', 'tiktok', 'instagram', 'facebook')
 GIT = {'on': True, 'off': False}.get(os.environ.get('GP_GIT_WRITE', ''), CFG.get('git_write') is not False)   # the variable is for tests and post_all.sh
 TMP = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
 REMOTE = os.environ.get('GP_ORIGIN') or 'origin'

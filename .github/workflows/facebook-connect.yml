@@ -1,0 +1,39 @@
+name: Facebook - cek sambungan Page
+# Run once after filling the FB_PAGE_TOKEN secret (and again whenever it is replaced): checks the token, finds the
+# Page, and keeps its never-expiring Page token encrypted in the "facebook" release. Posts nothing.
+# Secrets: FB_PAGE_TOKEN (long-lived user token or Page token); optional FB_APP_ID + FB_APP_SECRET.
+# Repo variable FB_PAGE_ID (optional): which Page, when the account manages several.
+on:
+  workflow_dispatch:
+  push:   # also when this file changes on a branch (before it is on main, where the Run button appears)
+    branches: [main, 'claude/**']
+    paths: ['.github/workflows/facebook-connect.yml']
+permissions:
+  contents: write
+concurrency: facebook-token
+defaults:
+  run:
+    shell: bash
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    env:
+      FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+      FB_APP_ID: ${{ secrets.FB_APP_ID }}
+      FB_APP_SECRET: ${{ secrets.FB_APP_SECRET }}
+      FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the token and find the Page
+        run: |
+          [ -n "$FB_PAGE_TOKEN" ] || { echo "Isi dulu secret FB_PAGE_TOKEN." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          set -o pipefail; python3 tools/facebook_upload.py info --token-file "$RUNNER_TEMP/tok.json" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Store the Page token encrypted
+        run: |
+          cd "$RUNNER_TEMP"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:FB_PAGE_TOKEN -in tok.json -out token.enc
+          rm -f tok.json
+          gh release view facebook -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create facebook -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "Facebook token" --notes "Encrypted Facebook Page token. Managed by the Facebook workflows."
+          gh release upload facebook token.enc --clobber -R "$GITHUB_REPOSITORY"

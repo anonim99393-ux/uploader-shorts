@@ -2,7 +2,7 @@
 """Results and the Telegram report of the "Upload ke semua platform" workflow (post-all.yml). Stdlib only.
 
   result PLATFORM OUTCOME LOG   -> prints one platform's result as JSON (ok, link, error), read from its upload log
-  send --video NAME --res DIR --post post.json --youtube S --tiktok S --instagram S ...
+  send --video NAME --res DIR --post post.json --youtube S --tiktok S --instagram S --facebook S ...
                                 -> sends the owner one report: as a Pantau GP app notification when the app's
                                    notifications are on (tools/push.py), else to Telegram (plus the video and the TikTok caption)
   check --log posted.json --blob SHA --video NAME --platform P   -> prints the link if this video was already posted there
@@ -13,7 +13,7 @@ import argparse, glob, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import telegram_send as tg   # noqa: E402
 
-NAMES = {'youtube': 'YouTube', 'tiktok': 'TikTok', 'instagram': 'Instagram'}
+NAMES = {'youtube': 'YouTube', 'tiktok': 'TikTok', 'instagram': 'Instagram', 'facebook': 'Facebook'}
 
 
 def load_log(path):
@@ -57,8 +57,8 @@ def chat_id(chat_file):
 
 
 def cmd_send(a):
-    state = {'youtube': a.youtube, 'tiktok': a.tiktok, 'instagram': a.instagram}
-    jobs = dict(zip(NAMES, (a.job_results or ',,').split(',')))
+    state = {'youtube': a.youtube, 'tiktok': a.tiktok, 'instagram': a.instagram, 'facebook': a.facebook or 'off'}
+    jobs = dict(zip(NAMES, (a.job_results or ',,,').split(',')))
     res = {}
     for f in glob.glob(os.path.join(a.res, '*.json')):
         try: r = json.load(open(f)); res[r['platform']] = r
@@ -153,7 +153,7 @@ s = p.add_subparsers(dest='cmd', required=True)
 x = s.add_parser('result'); x.add_argument('platform'); x.add_argument('outcome'); x.add_argument('log')
 x = s.add_parser('send')
 for k in ('video', 'res', 'post', 'chat-file', 'run-url', 'status-file'): x.add_argument('--' + k, required=True)
-for k in ('youtube', 'tiktok', 'instagram', 'job-results', 'video-file', 'log', 'blob', 'pins-log'): x.add_argument('--' + k, default='')
+for k in ('youtube', 'tiktok', 'instagram', 'facebook', 'job-results', 'video-file', 'log', 'blob', 'pins-log'): x.add_argument('--' + k, default='')
 x = s.add_parser('check')
 for k in ('log', 'video', 'platform'): x.add_argument('--' + k, required=True)
 x.add_argument('--blob', default='')
