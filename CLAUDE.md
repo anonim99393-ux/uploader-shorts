@@ -74,8 +74,10 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Facebook: sambungkan lewat `facebook-callback.html` (ID Aplikasi Meta "Gabut Produktif Uploader", konfigurasi Login for Business
    "Uploader" = izin pages_*) → kode → workflow `facebook-connect.yml` (input `code`; secret `FB_APP_ID` + `FB_APP_SECRET`) → token Page
    yang nggak kedaluwarsa, terenkripsi di release `facebook`. Tanpa kode, workflow itu cuma cek sambungan + daftar izin token.
-   Cadangan: secret `FB_PAGE_TOKEN` (token user/Page). Popup Graph API Explorer error terus di app ini (23 Des 2026), jangan dipakai.
-   Semua video dicoba sebagai Reels dulu (juga yang > 90 detik); ditolak = video Page biasa (izin publish_video nggak ada di app Meta baru).
+   **Yang jalan (23 Des 2026):** secret `FB_PAGE_TOKEN` = token **pengguna sistem `gp-uploader`** dari portofolio bisnis "Gabut Produktif"
+   (business.facebook.com → Pengguna sistem → Buat token, app "Gabut Produktif Uploader", masa berlaku Tidak pernah, izin pages_*).
+   Login dialog Facebook (Explorer maupun facebook-callback) selalu "Sorry, something went wrong" untuk akun owner: jangan dipakai lagi.
+   Semua video dicoba sebagai Reels dulu: video 117 detik diterima sebagai Reel (23 Des 2026); ditolak = video Page biasa (butuh publish_video, nggak ada).
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
    (caption ada di tab Upload app); owner buka notifikasi TikTok, tempel caption, lalu posting.
