@@ -50,7 +50,7 @@ print('post.json ok:', ', '.join(k for k in ('youtube', 'tiktok', 'instagram', '
 EOF
 # Where the queue and the log live: the Git branches, or (once "git_write" is false in cloud/config.json on main) the
 # database, handed out as a throw-away local repository. Without the database nothing is queued then: try again later.
-git fetch -q --depth 1 origin main 2>/dev/null && MAIN=$(git rev-parse FETCH_HEAD) || MAIN=""
+git fetch -q origin main 2>/dev/null && MAIN=$(git rev-parse FETCH_HEAD) || MAIN=""
 cfg() { { git show "$MAIN:cloud/config.json" 2>/dev/null || cat "$(dirname "$0")/../cloud/config.json"; } | python3 -c "import json,sys; v = json.load(sys.stdin).get(sys.argv[1]); print('' if v is None else v)" "$1"; }
 O=origin; GP_GIT_WRITE=on
 if [ "$(cfg git_write)" = False ]; then

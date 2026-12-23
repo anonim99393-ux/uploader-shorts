@@ -54,4 +54,4 @@ jobs:
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
         run: |
           set -o pipefail
-          { python3 tools/gp_db.py sync && python3 tools/gp_db.py check; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { python3 tools/gp_db.py state && python3 tools/gp_db.py sync && python3 tools/gp_db.py check; } | tee -a "$GITHUB_STEP_SUMMARY"
