@@ -10,37 +10,43 @@
 <header><a class="brand" href="index.html">Uploader Shorts</a><nav><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></nav></header>
 <main>
 <h1>Privacy Policy</h1>
-<p class="muted">Last updated: December 12, 2026</p>
-<p>This Privacy Policy explains how Uploader Shorts (&quot;the tool&quot;) handles information. The tool is a private command-line program used only by its owner to upload their own videos to their own YouTube channel and TikTok account.</p>
+<p class="muted">Last updated: December 23, 2026</p>
+<p>This Privacy Policy explains how Uploader Shorts (&quot;the tool&quot;) handles information. The tool is a private command-line program used only by its owner to upload their own videos to their own YouTube channel, TikTok account, Instagram account and Facebook Page.</p>
 <h2>YouTube API Services</h2>
 <p>The tool uses YouTube API Services. By using the tool, you agree to be bound by the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. How Google handles your data is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
 <h2>TikTok</h2>
 <p>The tool uses the TikTok Content Posting API and Login Kit. By using the tool, you agree to the <a href="https://www.tiktok.com/legal/page/global/terms-of-service/en">TikTok Terms of Service</a>. How TikTok handles your data is described in the <a href="https://www.tiktok.com/legal/page/row/privacy-policy/en">TikTok Privacy Policy</a>.</p>
+<h2>Facebook and Instagram</h2>
+<p>The tool uses the Meta Graph API (Facebook Pages and Instagram). How Meta handles your data is described in the <a href="https://www.facebook.com/privacy/policy/">Meta Privacy Policy</a>.</p>
 <h2>Information the tool accesses</h2>
 <ul>
 <li><strong>Google sign-in authorization.</strong> When you sign in, Google gives the tool an OAuth 2.0 token with the <code>https://www.googleapis.com/auth/youtube.upload</code> and <code>https://www.googleapis.com/auth/youtube.force-ssl</code> and <code>https://www.googleapis.com/auth/yt-analytics.readonly</code> scopes. These allow uploading videos to your channel, reading and replying to comments on your own videos, and reading your own channel&apos;s view, watch-time and share numbers (YouTube Analytics) for the private dashboard.</li>
-<li><strong>Comment replies.</strong> New comments on your own YouTube videos and Instagram posts are read so that an automatic reply can be written. The comment text and the video title are sent to the Google Gemini API to write the reply; the reply is posted from your account. Only the ids of answered comments are kept, so that no comment is answered twice.</li>
+<li><strong>Comment replies.</strong> New comments on your own YouTube videos, Instagram posts and Facebook Page videos are read so that an automatic reply can be written. The comment text and the video title are sent to the Google Gemini API to write the reply; the reply is posted from your account. The ids of answered comments are kept so that no comment is answered twice, and the 100 most recently handled comments (public display name, comment text, reply and link) are kept in the project&apos;s GitHub repository and database so that the owner can review, correct or delete the replies.</li>
 <li><strong>TikTok sign-in authorization.</strong> When you sign in with TikTok, TikTok gives the tool an access token and a refresh token with the <code>user.info.basic</code>, <code>user.info.profile</code>, <code>user.info.stats</code>, <code>video.list</code>, <code>video.upload</code> and <code>video.publish</code> scopes. These allow the tool to identify your account, read your own public profile numbers (follower, like and video counts) and the view, like, comment and share counts of your own public videos, and post your own videos to your account (or send them to your TikTok inbox as drafts).</li>
-<li><strong>Your own account statistics.</strong> The follower count, total likes, views, watch time, shares and per-video counts read from your own YouTube, Instagram and TikTok accounts are shown only on the owner&apos;s private monitoring dashboard, to see how the uploaded videos perform. They are not used for anything else.</li>
-<li><strong>The videos and text you choose to upload.</strong> The video file, title, description, tags and publish time that you provide are sent directly to YouTube. Video files sent to TikTok go to your TikTok inbox as drafts; you add the caption and post them yourself in the TikTok app.</li>
+<li><strong>Facebook Page access.</strong> The owner&apos;s own Meta business gives the tool an access token for the owner&apos;s own Facebook Page (permissions <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>pages_read_user_content</code>, <code>pages_manage_engagement</code>, <code>read_insights</code> and <code>business_management</code>). It is used to publish the owner&apos;s videos on that Page, read the Page&apos;s follower count and its videos&apos; numbers, and read and answer comments on those videos.</li>
+<li><strong>Instagram access.</strong> An access token for the owner&apos;s own Instagram account is used to publish the owner&apos;s videos there, read that account&apos;s numbers, and read and answer comments on its posts.</li>
+<li><strong>Your own account statistics.</strong> The follower count, total likes, views, watch time, shares and per-video counts read from your own YouTube, Instagram, TikTok and Facebook accounts are shown on the owner&apos;s monitoring dashboard, to see how the uploaded videos perform. They are not used for anything else.</li>
+<li><strong>The videos and text you choose to upload.</strong> The video file, title, description, tags and publish time that you provide are sent directly to YouTube, Instagram and the Facebook Page. Video files sent to TikTok go to your TikTok inbox as drafts; you add the caption and post them yourself in the TikTok app.</li>
 </ul>
-<p>Apart from the account statistics above, the tool does not request or read your profile data, nor your viewing history, the identity of your followers, messages, contacts or any other personal information.</p>
+<p>Apart from the account statistics and comments above, the tool does not request or read your profile data, nor your viewing history, the identity of your followers, messages, contacts or any other personal information.</p>
 <h2>How information is used</h2>
-<p>The authorization token is used only to upload your videos and set their details. Nothing is used for advertising, profiling or any other purpose.</p>
+<p>Each authorization token is used only for the purposes listed above. Nothing is used for advertising, profiling or any other purpose.</p>
 <h2>Storage</h2>
-<p>The Google authorization token is stored only on your own computer, in a file readable only by your user account. It is never sent anywhere except to Google&apos;s servers when uploading.</p>
-<p>The TikTok tokens are used by the tool&apos;s private automation in the owner&apos;s GitHub repository (GitHub Actions). Between runs they are kept only in encrypted form (AES-256), and the key is held in the repository&apos;s GitHub Actions secrets, which only the owner can access. They are never sent anywhere except to TikTok&apos;s servers. Videos waiting to be sent are held briefly in the same repository and removed once TikTok has received them.</p>
-<p>The tool has no server or database of its own.</p>
+<p>The authorization tokens are never sent anywhere except to the servers of the platform they belong to.</p>
+<p>The Google, TikTok, Instagram and Facebook tokens are used by the tool&apos;s private automation in the owner&apos;s GitHub repository (GitHub Actions). Between runs they are kept only as GitHub Actions secrets or in encrypted form (AES-256) with the key held in those secrets, which only the owner can manage.</p>
+<p>Videos waiting to be published are held in the owner&apos;s private Cloudflare R2 storage, or in the GitHub repository when that storage is unavailable. The upload log, account statistics and comment records described above are kept in the GitHub repository and in the owner&apos;s Cloudflare D1 database.</p>
 <h2>Sharing</h2>
-<p>The tool does not share, sell or transfer any information to third parties. Videos and their details are sent only to YouTube and TikTok, at your request.</p>
+<p>The tool does not sell information or use it for advertising. Videos and their details are sent only to YouTube, TikTok, Instagram and Facebook, at your request. Comment text and video titles are sent to the Google Gemini API to write replies. GitHub and Cloudflare store the data described above as service providers; the GitHub repository is public, so the records kept in it can be viewed there.</p>
 <h2>Cookies and tracking</h2>
 <p>The tool uses no cookies, analytics or tracking. This website also uses none.</p>
 <h2>Revoking access and deleting data</h2>
 <ul>
 <li>You can revoke the tool&apos;s access at any time on the <a href="https://security.google.com/settings/security/permissions">Google security settings page</a>.</li>
 <li>You can revoke the tool&apos;s TikTok access at any time in the TikTok app: Settings and privacy, Security and permissions, Apps and services permissions.</li>
-<li>To delete all data the tool stores, delete the folder <code>~/.config/yt-uploader</code> on your computer and delete the <code>tiktok</code> release (with its encrypted token file) in the GitHub repository. Once deleted, no data held by the tool remains anywhere.</li>
-<li>Videos already uploaded are managed in YouTube Studio or the TikTok app and are governed by those platforms&apos; own policies.</li>
+<li>You can revoke the tool&apos;s Facebook and Instagram access at any time in Meta Business settings (System users, Apps) or in the Instagram app (Settings, Website permissions, Apps and websites).</li>
+<li>To delete all data the tool stores, the owner deletes the GitHub repository (with its encrypted token files), the Cloudflare storage and database, and the folder <code>~/.config/yt-uploader</code> on their computer.</li>
+<li>If you commented on one of our videos and want the stored copy of your comment removed, ask through the contact below and it will be deleted.</li>
+<li>Videos already uploaded are managed in YouTube Studio or in the TikTok, Instagram or Facebook app and are governed by those platforms&apos; own policies.</li>
 </ul>
 <h2>Changes</h2>
 <p>If this policy changes, the updated version will be posted on this page with a new date.</p>
