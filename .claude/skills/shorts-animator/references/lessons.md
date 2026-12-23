@@ -700,3 +700,10 @@ under the right heading, and commit it.
 - Topik selesai: kamar di dasar laut (balast, struktur lengkung, menara akses, ventilasi, anoda korban).
 - **Cek gerakan murah sebelum render penuh:** `video.mjs --fps 3 --workers 1 --size 360x640` lalu tile 19x6 per 38 dtk. Ketahuan label "SEGAR" menutupi muka dan malam yang masuk sebelum ganti shot. Jalankan ini SEBELUM render penuh, bukan sesudahnya.
 - **Perbaiki sebagian saja:** `main.js` menerima `?t0=&t1=` (`--q "t0=..&t1=.."`, kelipatan 1/fps), jadi cukup render potongan yang salah lalu sambung pakai `trim` + `concat` per frame. Cara `overlay ... enable=between(n,..)` diam-diam tidak menempel: selalu lihat frame di titik sambungan.
+
+## Rumah di Bulan (Bangun 3D ep. 2, Three.js, 117 dtk, 24 fps) — 23 Des 2026
+- Owner minta lagi "yang kayak gini tapi bangun yang lain": alur + tokoh berang-berang sama, dunia, masalah, musik, dan leluconnya baru. Lelucon berlanjut (gajah) bikin terasa serial.
+- Tokoh kaget (`eye` lebih dari 1,1) sempat tanpa pupil karena pupil mengecil ke dalam bola mata; sudah dibenerin di `kit.js`.
+- Benda langit (Bumi) paling gampang diatur pakai posisi layar: `Vector3(ndcX, ndcY, .5).unproject(cam)`, jadi tidak pernah ketutup judul atau gunung.
+- Cek gerakan 3 fps dulu: 47 detik, dan semua cacat ketemu sebelum render penuh.
+- Topik selesai: rumah di Bulan (modul tiup, regolit, airlock, puncak cahaya abadi, suitport).

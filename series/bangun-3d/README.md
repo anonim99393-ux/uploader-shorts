@@ -11,3 +11,10 @@ semua beres → "ternyata dari hari pertama ..." → solusi terakhir → "benera
 5. `film/world.js` = laut, ikan, hiu, pari; `props.js` = bangunan + berang-berang (`beaver().pose({...})`); `main.js` = keadaan per waktu, kamera (`SH`), akting (`act`), teks 2D.
 6. Cek: `sh sheet.sh nama 0 3.5 8.2 ...` (path di dalamnya disesuaikan). Render: Lemo-Opuscar `video.mjs --fps 24 --workers 4 --size 1080x1920` (±17 menit untuk 114 dtk).
 7. `python3 mix.py` → `out/mix.wav`, lalu gabung dengan ffmpeg.
+
+## Episode 2: Rumah di Bulan (`bulan/`)
+Mulai episode baru dari folder ini, bukan dari episode 1: kodenya sudah dipecah jadi modul.
+- `film/kit.js` = geometri, kaca, `beaver(scene, warna)` (warna `body/limb/belly/foot` = versi baju astronot). `film/hud.js` = judul, subtitle, chip, garis ukur, ikon.
+- Yang ditulis ulang per episode: dunia (`moon.js`), bangunan (`house.js`), dan `main.js` (kamera `SH`, akting `act`, partikel).
+- `sh motion.sh` = cek gerakan murah (3 fps, ±45 detik) **sebelum** render penuh.
+- `mix.py`: bagian efek + musik ditulis ulang per episode, bagian suara di bawah tetap.
