@@ -1,0 +1,15 @@
+# Produksi harian (10 video sehari)
+
+Satu folder kerja (`work/<tanggal>/`), satu subfolder per video. Urutannya:
+
+1. `scripts.py` = naskah semua video (`S[slug] = {voices, style, lines: [[tokoh, ucapan, subtitle?]]}`; angka ditulis seperti diucapkan, subtitle boleh pakai angka).
+2. `python3 tts.py` = 1 request Gemini per video (lebih dari 2 tokoh: pakai `groups`, 1 request per pasangan). Ganti model otomatis kalau kuota harian habis.
+3. `python3 cut.py -n` = potong per kalimat dari jeda (0 request). `python3 chk.py` = STT 1 request per video. Batas salah? isi `ov.json` (`{"slug/0": {"nomor batas": detik}}`).
+4. `python3 build.py` = `timeline.json`, `film/data.js`, `vo.npy` (jeda antar baris di tabel `GAP`).
+5. Font: unduh `.ttf` Google Fonts ke `fonts/`, lalu `sh mkhtml.sh slug NamaFont`.
+6. `slug/film/film.js` = gambarnya (`draw(t)`), pakai `common/lib.js` (`at(baris, 'kata')` = detik kata diucapkan, `lip`, `subs`, `CTA`). Contoh 9 gaya ada di `2026-12-24/`.
+7. `sh st.sh slug 0 3.5 ...` = cek gambar (±10 detik), 3D pakai `st3.sh`. `sh render.sh slug` = render (2–3,5 menit per video).
+8. `cues.py` = musik + efek per video, `sh fin.sh slug nama-file` = mix −14 LUFS, encode, verify, lembar 1 fps.
+9. `python3 posts.py` = `post.json` + jam upload, lalu `post_all.sh`.
+
+`common/` dan skrip di sini umum; `2026-12-24/` cuma contoh isi. Bikin gaya baru tiap video, jangan ulang yang sudah ada.

@@ -698,3 +698,14 @@ under the right heading, and commit it.
 - Subtitle di y 1345 menutup benda di bawah tengah: untuk close-up benda rendah (tiang), turunkan target kamera supaya bendanya naik ke y 700–1000.
 - Tokoh yang rebahan: posisi grup = telapak kaki, jadi kepala ada ±1,4 unit di belakangnya. Selimut dibuat menggembung waktu ada orangnya.
 - Topik selesai: kamar di dasar laut (balast, struktur lengkung, menara akses, ventilasi, anoda korban).
+
+## Batch 10 video malam Natal (24 Des 2026) — pipeline `series/harian/`
+- **10 video, 12 request TTS** (`gemini-3.1-flash-tts-preview`, sisanya `gemini-2.5-flash-preview-tts`): 1 request per video, 2 tokoh pakai multiSpeakerVoiceConfig, 4 tokoh = 2 request.
+- Potong otomatis yang memberi bobot ke jeda panjang benar di 9 dari 10 video. Yang salah cuma dialog dengan tokoh yang ngomong jauh lebih lambat dari lawannya (sidang): betulkan lewat `ov.json`, jangan rekam ulang.
+- STT `gemini-3.5-flash-lite` cuma 15 request/menit: gabung semua klip satu video (hening 2 detik di antaranya) jadi 1 request.
+- **Angka koma sering salah ucap** ("44,7" terdengar "44,4", dua kali dicek). Tulis "hampir empat puluh lima" saja.
+- Ide yang dikirim ke owner harus dihitung dari data, bukan kira-kira: waktu itu tertulis "3 dari 5 video teratas soal kucing", padahal cuma 2.
+- Gaya baru yang jadi (jangan diulang dekat-dekat): siaran stadion vektor, rubber hose 1930-an, sablon resep retro, sketsa sidang kertas, gradasi lembut tanpa garis, koboi woodcut, stiker kawaii, city pop, rajutan (kanvas 120x214 dikuantisasi + overlay jahitan V), 3D Antartika.
+- `obj.visible = kondisi || angka` di Three.js: angka 0 dianggap terlihat. Selalu `!!`.
+- Encode x264 bareng render bikin dua-duanya macet: encode belakangan.
+- Format & topik: kucing vs Bolt vs gajah (Tebak-tebakan), snooze (Mitos vs fakta), rumah Antartika (Gimana X dibangun?), kerupuk (Proses), sidang kucing jatuhin gelas (Kenapa), seukuran semut (Eksperimen), 3 benda jorok (Countdown), rapat kulkas mati listrik (Skit), jalan pulang berasa cepat (Dialog Raka), Santa ngebut (Eksperimen).
