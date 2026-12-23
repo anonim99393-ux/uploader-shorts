@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: 'youtube atau instagram'
+        description: 'youtube, instagram atau facebook'
         required: true
       comment_id:
         description: 'Id komentar (dari catatan auto-balas)'
@@ -29,6 +29,10 @@ jobs:
       IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       IG_USER_ID: ${{ vars.IG_USER_ID || '17841411028957601' }}
+      FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+      FB_APP_ID: ${{ secrets.FB_APP_ID }}
+      FB_APP_SECRET: ${{ secrets.FB_APP_SECRET }}
+      FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
       PLATFORM: ${{ inputs.platform }}
       COMMENT_ID: ${{ inputs.comment_id }}
       REPLY_TEXT: ${{ inputs.text }}
@@ -42,7 +46,7 @@ jobs:
       - name: Post the reply
         run: |
           cd "$RUNNER_TEMP"
-          : > yt.json; : > ig.json
+          : > yt.json; : > ig.json; : > fb.json
           if [ "$PLATFORM" = youtube ] && gh release download youtube -R "$GITHUB_REPOSITORY" -p token.enc -O yt.enc 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:YT_CLIENT_SECRET -in yt.enc -out yt.json
           fi
@@ -50,11 +54,15 @@ jobs:
           if [ "$PLATFORM" = instagram ] && [ -n "$IG_KEY" ] && gh release download instagram -R "$GITHUB_REPOSITORY" -p token.enc -O ig.enc 2>/dev/null; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:IG_KEY -in ig.enc -out ig.json 2>/dev/null || : > ig.json
           fi
+          export FB_KEY="${FB_APP_SECRET:-$FB_PAGE_TOKEN}"
+          if [ "$PLATFORM" = facebook ] && [ -n "$FB_KEY" ] && gh release download facebook -R "$GITHUB_REPOSITORY" -p token.enc -O fb.enc 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:FB_KEY -in fb.enc -out fb.json 2>/dev/null || : > fb.json
+          fi
           git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin post-log
           git -C "$GITHUB_WORKSPACE" show FETCH_HEAD:replied.json > replied.json
           python3 "$GITHUB_WORKSPACE/tools/comment_manual.py" --platform "$PLATFORM" --comment-id "$COMMENT_ID" \
-            --yt-token yt.json --ig-token ig.json --log replied.json | tee -a "$GITHUB_STEP_SUMMARY"
-          rm -f yt.json ig.json
+            --yt-token yt.json --ig-token ig.json --fb-token fb.json --log replied.json | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f yt.json ig.json fb.json
       - name: Save the reply log
         run: |
           cd "$GITHUB_WORKSPACE"
