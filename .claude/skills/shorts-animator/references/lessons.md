@@ -709,3 +709,5 @@ under the right heading, and commit it.
 - `obj.visible = kondisi || angka` di Three.js: angka 0 dianggap terlihat. Selalu `!!`.
 - Encode x264 bareng render bikin dua-duanya macet: encode belakangan.
 - Format & topik: kucing vs Bolt vs gajah (Tebak-tebakan), snooze (Mitos vs fakta), rumah Antartika (Gimana X dibangun?), kerupuk (Proses), sidang kucing jatuhin gelas (Kenapa), seukuran semut (Eksperimen), 3 benda jorok (Countdown), rapat kulkas mati listrik (Skit), jalan pulang berasa cepat (Dialog Raka), Santa ngebut (Eksperimen).
+- **Teks puncak yang nempel di kata terakhir** (cap "MITOS!", "KRIUK!", "AIR!") cuma kelihatan 0,3–0,5 detik karena adegan ganti begitu kalimatnya habis. Isi `GAP` 0,8–1,1 detik di baris itu SEBELUM render, dan cek lembar 1 fps: kalau teks puncaknya nggak nongol di lembar, berarti kecepetan.
+- `dengar.py` = tanya Gemini apa ucapan ketutup musik/efek (1 request per video). Ketemu musik Santa kekencangan.

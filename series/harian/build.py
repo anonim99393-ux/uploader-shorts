@@ -2,7 +2,7 @@ import json,wave,sys,re,os,shutil
 import numpy as np
 from scripts import S
 SR=48000
-GAP={'balapan':{1:.7,2:1.1},'sidang':{9:1.5,1:.35},'kulkas':{8:.9,11:1.3,12:.6},'semut':{0:.4,1:.5,4:.6},'santa':{0:.4},'snooze':{0:.45},'pulang':{},'kerupuk':{4:1.1},'buronan':{0:.6,4:.4},'antartika':{}}
+GAP={'balapan':{1:.7,2:1.1},'sidang':{9:1.5,1:.35},'kulkas':{8:.9,11:1.3,12:.6},'semut':{0:.4,1:.5,2:.8,4:.6,7:.8},'santa':{0:.4},'snooze':{0:.45,6:1.1},'pulang':{},'kerupuk':{0:.9,4:1.1,6:.8},'buronan':{0:.6,4:.4},'antartika':{}}
 TAIL={}
 def rd(p): w=wave.open(p); return np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
 def chunks(t,mx):
