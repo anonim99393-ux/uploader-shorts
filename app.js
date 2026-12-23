@@ -752,20 +752,17 @@ function bindTrends() {
 }
 
 // ---- Upload: one card per video, a chip per platform ----
+// One row per video on the day of its FIRST upload: a platform added later (e.g. old videos sent to Facebook) only adds
+// its logo to that row (owner, 23 Dec 2026). Needs the full log (LOG): stats.json keeps just the last 60 uploads.
 function renderUploads(d) {
-  const by = new Map();
-  for (const x of d.posted || []) {
-    const key = x.blob || x.video;
-    if (!by.has(key)) by.set(key, {video: x.video, at: x.at, list: []});
-    by.get(key).list.push(x);
-  }
-  const groups = [...by.values()].sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  const groups = videoList();
   const today = wibDay(new Date().toISOString()), tod = groups.filter(g => g.at && wibDay(g.at) === today), old = groups.filter(g => !tod.includes(g));
   const row = g => `<div class="rw"><div class="grow"><div class="t">${esc(nice(g.video))}</div><div class="w">${esc(g.at ? (tod.includes(g) ? hm(g.at) : tgl(g.at)) : '')}</div></div>
       <div class="lgs">${UPL.map(k => g.list.find(x => x.platform === k)).filter(Boolean).map(x => LOGO(x.platform, 30, '', x.link)).join('')}</div></div>`;
+  const open = $('ups').querySelector('details.rwall')?.open ? ' open' : '';   // stays open when the list is refreshed
   $('n-done').textContent = tod.length;
   $('ups').innerHTML = (tod.length ? `<div class="rowl">${tod.map(row).join('')}</div>` : '<div class="card mute small">Belum ada yang selesai hari ini.</div>')
-    + (old.length ? `<details class="rwall"><summary>Lihat semua riwayat (${old.length}) →</summary><div class="rowl">${old.map(row).join('')}</div></details>` : '');
+    + (old.length ? `<details class="rwall"${open}><summary>Lihat semua riwayat (${old.length}) →</summary><div class="rowl">${old.map(row).join('')}</div></details>` : '');
   const r = d.replied || {};
   $('replied').innerHTML = `<div class="mainl">Komentar dibalas otomatis</div>
     <div class="row2"><div class="mini"><div class="v">${r.youtube ?? 0}</div><div class="l">YouTube</div></div>
@@ -815,12 +812,14 @@ function videoList() {   // one entry per video (any platform), newest first, wi
   const fmtOf = {};
   for (const k of PLATS) for (const r of DATA?.platforms?.[k]?.recent || []) { const id = vidId(r.url); if (id && r.format) fmtOf[id] = r.format; }
   for (const x of posted) {
-    const key = x.blob || x.video, g = by.get(key) || {video: x.video, at: x.at, format: null, plats: []};
+    const key = x.blob || x.video, g = by.get(key) || {video: x.video, at: x.at, format: null, plats: [], list: []};
     if ((x.at || '') < (g.at || '')) g.at = x.at;
     g.format ||= fmtOf[vidId(x.link)] || fmtName(x.format) || null;
-    g.plats.push(x.platform); by.set(key, g);
+    g.plats.push(x.platform); g.list.push(x); by.set(key, g);
   }
-  return [...by.values()].sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  const newest = (a, b) => (b.at || '').localeCompare(a.at || '');
+  for (const g of by.values()) g.list.sort(newest);
+  return [...by.values()].sort(newest);
 }
 function renderToday() {
   if (!DATA) return;
@@ -882,7 +881,7 @@ async function loadExtras(force) {
   } catch { QUEUE = QUEUE || null; }
   try { const [sha, list] = await ideasNow(); IDEASHA = sha; IDEAS = list; } catch {}
   try { if (all) stateApply(all.state); else if (GITON) await stateLoad(); } catch {}
-  renderQueue(); renderIdeas(); renderComments(); renderToday(); renderPins();
+  renderQueue(); renderIdeas(); renderComments(); renderToday(); renderPins(); if (DATA) renderUploads(DATA);
 }
 
 // ---- 🔄 Shared between the APK, the phone app and the web (owner, 21 Dec 2026): captions copied / removed and the daily

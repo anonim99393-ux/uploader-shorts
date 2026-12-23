@@ -35,7 +35,12 @@ def wib_day(iso):
 
 
 def uploads_on(posted, day):
-    return len({x.get('blob') or x.get('video') for x in posted if wib_day(x.get('at') or '') == day})
+    """videos whose FIRST upload was that day: an old video added to another platform later is not a new one"""
+    first = {}
+    for x in posted:
+        k, d = x.get('blob') or x.get('video'), wib_day(x.get('at') or '')
+        if d and (k not in first or d < first[k]): first[k] = d
+    return sum(d == day for d in first.values())
 
 
 def gain(hist, key, days, back=0):
