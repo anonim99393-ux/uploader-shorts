@@ -76,6 +76,14 @@ jobs:
               except fb.Fail as e: r = str(e)[-200:]
               print('IZIN', perm, r)
           print('SCOPES', fb.debug(pt).get('scopes'))
+          # once, asked for by the owner: one comment as the Page (skipped when it is already there)
+          reel, text = '2635341650303852', 'Habis rumah di Bulan, enaknya kita bangun apa lagi? Tulis di sini 👇'
+          try:
+              have = fb.call('GET', f'{fb.GRAPH}/{fb.VER}/{reel}/comments', {'fields': 'id,message,from{id}', 'limit': 100, 'access_token': pt}).get('data', [])
+              if any(c.get('message') == text for c in have): print('KOMEN sudah ada')
+              else: print('KOMEN', fb.call('POST', f'{fb.GRAPH}/{fb.VER}/{reel}/comments', {'message': text, 'access_token': pt}))
+              print('KOMEN sekarang', json.dumps(fb.call('GET', f'{fb.GRAPH}/{fb.VER}/{reel}/comments', {'fields': 'id,message,from{name},permalink_url', 'access_token': pt}).get('data'), ensure_ascii=False))
+          except fb.Fail as e: print('KOMEN GAGAL', str(e)[-300:])
           EOF
       - name: Store the Page token encrypted
         run: |
