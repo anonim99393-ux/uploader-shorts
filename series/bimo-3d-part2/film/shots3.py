@@ -52,7 +52,7 @@ class _:   # the bell
 LBH=Vector((299.93,.36,1.12))
 def sari_box(T):
     """she comes back with the box; an awkward grin; then points at the roof"""
-    inn=1-(1-cl((T-14.5)/1.9))**2; y=lerp(3.0,.52,inn); st=4*inn*(1-inn); push=ss(18.9,19.7,T); up=ss(21.0,21.5,T)-ss(22.7,23.3,T); gone=ss(37.7,38.6,T); sh=.10*bump(T,19.9,.35)
+    inn=1-(1-cl((T-14.5)/1.9))**2; y=lerp(3.0,.52,inn); st=4*inn*(1-inn); push=ss(18.9,19.7,T); up=ss(21.0,21.5,T)-ss(23.2,23.9,T); gone=ss(37.7,38.6,T); sh=.10*bump(T,19.9,.35)
     bx=Vector((299.78+.13*push,y-.10-.05*push,.985+.012*st*vn(T,74,3.4)+.02*sh)); sari(T,299.40+.05*push,y,.80+.014*st*vn(T,74,3.4),lerp(-PI/2-.1,-.42,ss(15.5,16.5,T)),bow=.06+.10*push,hy=-.30*ss(16.2,17,T)+.12*vn(T,76,.4),hp=.12-.20*up,hr=.16*ss(17.6,18.6,T)-.10*bump(T,20.3,.4)+.03*st,eyes=0 if 19.4<T<20.9 or 23.6<T<25.6 else 1,brow=1.0*ss(16.8,17.4,T)*(1-ss(25,26,T)),
         R_=((.6,.1,.9),(bx+Vector((-.02,-.135,.07)),1-gone)),L_=((.6+1.9*up,.1+.15*up,.9-.55*up),(bx+Vector((-.02,.135,.07)),(1-up)*(1-gone))))
     return bx
