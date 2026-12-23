@@ -685,3 +685,16 @@ under the right heading, and commit it.
 - `git ls-tree` dari subfolder cuma menampilkan isi subfolder itu: jalankan dari root repo.
 - Topik selesai: Bimo Part 1 (paket untuk dirinya sendiri dari Nenek Sari). Ide Part 2: Bimo tinggal di rumah Nenek Sari.
 - **Ganti video yang masih di antrean:** upload lagi dengan nama file yang sama. Kalau jadwalnya pernah diubah/ditahan (ada `"edited"`), D1 menolak salinan Git yang baru (`gp_db.py check` → BEDA). Setelah `post_all.sh`, simpan jamnya lewat `queue-edit.yml` dengan `edited` = sekarang, lalu `check` lagi.
+
+## Kamar Tidur di Dasar Laut (Three.js 3D cerah, 114 dtk, 24 fps) — 23 Des 2026
+- Format: "Gimana X dibangun?" versi 3D, tokoh baru **berang-berang tukang** (helm toska, rompi oranye), bukan Raka. Kode: `series/bangun-3d/` (baca README-nya).
+- Owner kirim link Facebook (Fakta Semenit, 2,5 jt tayangan) dan minta **alurnya sama, yang dibangun beda**. Pola yang diambil: cara polos → gagal → solusi "ini namanya X" → masalah baru (5 putaran) → twist "ternyata dari hari pertama" → pertanyaan penutup. Naskah, tokoh, dan gambar dibuat sendiri.
+- **Buka video Facebook:** butuh izin host `www.facebook.com` + satu host video (`video-….fbcdn.net`, lihat `browser_native_sd_url` di HTML halaman). Ambil HTML dulu, baru minta host video yang persis. Lalu contact sheet + STT per 37 dtk.
+- `gemini_tts_batch.py` salah potong lagi (baris 1 = 13 dtk, baris 14 = 2 dtk) walau rekamannya lengkap. Cek kolom huruf/dtk (wajar 12–20); kalau aneh, potong manual **per frasa** dari silencedetect −36 dB / 0,09 dtk. Bonus: waktu per frasa langsung jadi waktu gambar + subtitle + SFX.
+- STT lite bisa melewatkan satu baris di rekaman panjang (baris "balok seng" hilang dari transkrip padahal ada). Cek ulang per potongan sebelum bikin ulang suara.
+- Rumus caustic air (joltz0r) wajib `mod(p, 2π) − 250`; tanpa itu nilainya selalu mentok 1 → pasir putih kebakar. Kalau pantulan air tidak kelihatan bentuknya, curigai ini dulu, bukan lampunya.
+- Ganti `THREE.ShaderChunk.fog_*` sekali = semua material otomatis dapat kabut air, warna malam, dan caustic (waktu + malam dititipkan di `fog.near/far`).
+- Kecepatan: MeshStandard + 1 bayangan 2048, langsung ke kanvas tanpa composer = ±1,1 dtk/frame sendirian, ±1,5 dtk/frame per worker dengan 4 worker.
+- Subtitle di y 1345 menutup benda di bawah tengah: untuk close-up benda rendah (tiang), turunkan target kamera supaya bendanya naik ke y 700–1000.
+- Tokoh yang rebahan: posisi grup = telapak kaki, jadi kepala ada ±1,4 unit di belakangnya. Selimut dibuat menggembung waktu ada orangnya.
+- Topik selesai: kamar di dasar laut (balast, struktur lengkung, menara akses, ventilasi, anoda korban).
