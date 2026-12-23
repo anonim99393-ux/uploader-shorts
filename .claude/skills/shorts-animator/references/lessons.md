@@ -695,3 +695,4 @@ under the right heading, and commit it.
 - TTS: 3.1 dan 2.5-flash habis kuota harian (pulih 15.00 WIB). `gemini-3.8-flash-lite-tts` + `Gacrux` paling dekat dengan suara Nenek Part 1 (cek nada dasar), `gemini-3.8-flash-tts` + `Enceladus` untuk Pak Raka. Nama "Pak Raka" terdengar "Parah Kak": tulis "Pak... Raka," lalu potong jedanya.
 - 12 mesin GitHub Actions: 3.276 frame dalam 23 menit (izin owner diminta per video).
 - Topik selesai: Bimo Part 2 (kotak lentera untuk Pak Raka).
+- `loudnorm` linear meloloskan puncak +4,6 dBFS (LUFS-nya benar). → Setelah jadi MP4, cek `ebur128=peak=true`: puncak harus di bawah −1 dBFS. Pakai gain biasa + `alimiter` (lihat `series/bimo-3d-part2/build.sh`).
