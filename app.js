@@ -450,8 +450,8 @@ function vidCard(r, i, withPl) {
       ${r.pl === 'youtube' && r.views != null ? `<button class="vana" data-i="${i}">🔍 ${DATA.platforms.youtube.curves?.[ytId(r)] ? 'Titik kabur & analisa' : 'Analisa video'}</button><div class="vpanel" id="vp-${i}"></div>` : ''}</div>`;
 }
 function renderVideo() {
-  $('seg').innerHTML = [['best', '🏆 Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
-    .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}">${t}</button>`).join('');
+  $('seg').innerHTML = [['best', 'Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
+    .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}"><span class="ic">${k === 'best' ? '🏆' : LOGO(k, 20)}</span>${t}</button>`).join('');
   $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; renderVideo(); });
   $('vqx').style.display = VQ ? '' : 'none';
   if (!DATA) return;

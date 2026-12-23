@@ -585,7 +585,7 @@ def main():
             if not first_v and vid in seen and reached > seen[vid]:
                 t = re.sub(r'\s*#\w+', '', r.get('title') or '').strip() if plat != 'youtube' else \
                     re.sub(r'\s*#shorts\b', '', r.get('title') or '', flags=re.I).strip()
-                ups.append(f'🔥 { {"tiktok": "TikTok ", "facebook": "Facebook "}.get(plat, "")}"{t[:70]}" tembus {reached:,} views!'.replace(',', '.'))
+                ups.append(f'🔥 { {"tiktok": "TikTok ", "facebook": "Facebook "}.get(plat, "")}"{t[:70]}" tembus ' + f'{reached:,} views!'.replace(',', '.'))
             seen[vid] = max(reached, seen.get(vid, 0))
     data['video_announced'] = seen
 

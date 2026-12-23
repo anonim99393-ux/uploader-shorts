@@ -90,6 +90,7 @@
   .hero .l{font-size:.95rem;opacity:.9} .hero .big{font-size:3rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
   .hero .s{font-size:.85rem;opacity:.9}
   .hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  @media (max-width:520px){.hgrid{grid-template-columns:repeat(2,1fr)}}
   .hgrid div{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 8px;min-width:0}
   .hgrid b{display:block;font-size:1.6rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
   .hgrid span{font-size:.8rem;opacity:.95} .hgrid i{display:block;font-style:normal;font-size:.75rem;opacity:.9;margin-top:2px}
@@ -116,8 +117,10 @@
   .spark .cap{color:var(--mute);font-size:.8rem}
   .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:.85rem;padding:4px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%);display:none}
   /* segmented control */
-  .seg{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);background:color-mix(in srgb,var(--card) 85%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
+  .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);background:color-mix(in srgb,var(--card) 85%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
   .seg button{height:48px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;padding:0 2px}
+  .seg button{height:54px;font-size:.74rem;line-height:1.2} .seg button .ic{display:flex;justify-content:center;align-items:center;height:22px;margin-bottom:3px;font-size:1.1rem}
+  @media (max-width:390px){.seg button{font-size:.66rem}}
   .seg button.on{background:var(--ink);color:var(--card)}
   .vsearch{position:relative;margin:-4px 0 12px}
   .vsearch input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 46px 10px 42px;border-radius:14px;border:1px solid var(--line);background:var(--card);background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--ink);font:inherit;-webkit-appearance:none;appearance:none}
@@ -398,6 +401,6 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igg" cx="30%" cy="107%" r="150%">
   <stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs></svg>
 
-<script src="app.js?v=83e2dd96df"></script>
+<script src="app.js?v=1a7b3c3fec"></script>
 </body>
 </html>
