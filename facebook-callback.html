@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" data-platform="facebook">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="callback.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect Facebook Page · Uploader Shorts</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.box { background: #f2f2f7; border-radius: 12px; padding: 16px; word-break: break-all; font: 15px/1.5 ui-monospace, Menlo, monospace; }
+button, .btn { display: inline-block; margin-top: 12px; padding: 10px 18px; border: 0; border-radius: 999px; background: #0b57d0; color: #fff; font-size: 16px; text-decoration: none; cursor: pointer; }
+input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 16px; border: 1px solid #c7c7cc; border-radius: 10px; }
+.err { color: #b3261e; }
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">Uploader Shorts</a><nav><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></nav></header>
+<main>
+<h1>Connect Facebook Page</h1>
+<p class="muted">Owner-only page. Sambungkan Halaman Facebook pemilik channel ke Uploader Shorts.</p>
+
+<section id="start" hidden>
+<h2>1. Open Facebook sign-in</h2>
+<p>Facebook App ID (not the secret) · <em>ID Aplikasi "Gabut Produktif Uploader" (bukan Kunci Rahasia)</em>:</p>
+<input id="key" autocomplete="off" placeholder="ID Aplikasi">
+<button id="go">Sign in with Facebook</button>
+<p class="muted">Permissions asked: <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code> (post the owner’s finished videos as Reels to the owner’s own Facebook Page), <code>pages_manage_engagement</code> (reply to comments on the owner’s Page), <code>read_insights</code> (show the Page’s numbers on the owner’s private dashboard), <code>business_management</code>.</p>
+</section>
+
+<section id="done" hidden>
+<h2>2. Copy this code · <em>Salin kode ini</em></h2>
+<div class="box" id="code"></div>
+<button id="copy">Copy · Salin</button>
+<h2>3. Finish on GitHub · <em>Selesaikan di GitHub</em></h2>
+<p>Open the workflow, tap <strong>Run workflow</strong>, paste the code and run it within a few minutes. · <em>Buka workflow, ketuk <strong>Run workflow</strong>, tempel kodenya, lalu jalankan dalam beberapa menit.</em></p>
+<a class="btn" href="https://github.com/anonim99393-ux/uploader-shorts/actions/workflows/facebook-connect.yml">Open “Facebook - sambungkan Page”</a>
+</section>
+
+<section id="fail" hidden>
+<h2 class="err">Facebook sign-in did not finish</h2>
+<p id="why"></p>
+<a class="btn" href="facebook-callback.html">Try again · Coba lagi</a>
+</section>
+</main>
+<footer><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="https://www.facebook.com/terms.php">Facebook Terms</a></footer>
+</body>
+</html>

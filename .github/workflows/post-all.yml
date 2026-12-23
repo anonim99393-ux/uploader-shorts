@@ -64,6 +64,7 @@ jobs:
           PLATFORMS: ${{ inputs.platforms }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          FB_APP_SECRET: ${{ secrets.FB_APP_SECRET }}
           FORCE: ${{ inputs.force }}
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
           DRY: ${{ inputs.dry_run }}
@@ -96,7 +97,9 @@ jobs:
             elif [ "$FORCE" != true ] && DONE=$(up $P) && [ -n "$DONE" ]; then
               S="no: video ini sudah pernah diupload ke sini: $DONE (anti-dobel; centang force kalau memang mau upload ulang)"
             elif [ $P = instagram ] && [ -n "$IG_ACCESS_TOKEN" ]; then S=yes
-            elif [ $P = facebook ]; then if [ -n "$FB_PAGE_TOKEN" ]; then S=yes; else S="no: akun belum disambungkan (secret FB_PAGE_TOKEN)"; fi
+            elif [ $P = facebook ]; then
+              if [ -n "$FB_PAGE_TOKEN$FB_APP_SECRET" ] && { [ -n "$FB_PAGE_TOKEN" ] || gh release view facebook -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx token.enc; }; then S=yes
+              else S="no: akun belum disambungkan (facebook-callback + facebook-connect)"; fi
             elif ! gh release view $P -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx token.enc; then
               S="no: akun belum disambungkan ($P-connect)"
             else S=yes; fi
@@ -348,9 +351,10 @@ jobs:
             (cd "$GITHUB_WORKSPACE" && sh tools/get_video.sh "$SHA" "$VIDEO" "$RUNNER_TEMP/$VIDEO")
             git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['facebook'].get('caption', ''))" > caption.txt
             # The Page token made from FB_PAGE_TOKEN is kept (encrypted with it) in the "facebook" release.
+            export FB_KEY="${FB_APP_SECRET:-$FB_PAGE_TOKEN}"
             : > tok.json
             if gh release download facebook -R "$GITHUB_REPOSITORY" -p token.enc 2>/dev/null; then
-              openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:FB_PAGE_TOKEN -in token.enc -out tok.json 2>/dev/null || : > tok.json
+              openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:FB_KEY -in token.enc -out tok.json 2>/dev/null || : > tok.json
             fi
             cp tok.json tok.orig
             python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim facebook --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { RC=$?; [ $RC = 10 ] && exit 0; [ $RC != 12 ] || echo "dbdown=1" >> "$GITHUB_OUTPUT"; exit 1; }
@@ -361,7 +365,8 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           [ -s tok.json ] && ! cmp -s tok.json tok.orig || { rm -f tok.json tok.orig; exit 0; }
-          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:FB_PAGE_TOKEN -in tok.json -out token.enc
+          export FB_KEY="${FB_APP_SECRET:-$FB_PAGE_TOKEN}"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:FB_KEY -in tok.json -out token.enc
           rm -f tok.json tok.orig
           gh release view facebook -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create facebook -R "$GITHUB_REPOSITORY" \
             --prerelease --title "Facebook token" --notes "Encrypted Facebook Page token. Managed by the Facebook workflows."

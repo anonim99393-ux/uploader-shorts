@@ -3,6 +3,8 @@
 
   post: upload VIDEO with --caption-file to the Page; prints "uploaded: <link>"
   info: check the token and print the Page it posts to (no upload)
+  connect: trade the code from facebook-callback.html (env FB_CODE) for a never-expiring Page token -> --token-file
+           (needs FB_APP_ID, FB_APP_SECRET; FB_REDIRECT_URI = the callback page's address)
 Env: FB_PAGE_TOKEN (secret) = a long-lived USER token (Access Token Debugger, "Extend Access Token") with
      pages_show_list, pages_read_engagement, pages_manage_posts (+ pages_manage_engagement for auto-replies),
      or a Page token. FB_PAGE_ID (repo variable, optional) picks the Page when the account has several.
@@ -178,6 +180,26 @@ def long_video(tok, video, caption):
     return f'https://www.facebook.com/{tok["page_id"]}/videos/{j["id"]}'
 
 
+def connect(a):
+    """Code from the Facebook Login for Business dialog -> user token -> 60-day user token -> Page token (never expires)."""
+    code = urllib.parse.unquote(os.environ.get('FB_CODE', '')).split('#')[0].strip(); mask(code)
+    app_id, secret = os.environ.get('FB_APP_ID', '').strip(), os.environ.get('FB_APP_SECRET', '').strip()
+    redirect = os.environ.get('FB_REDIRECT_URI', '').strip()
+    if not (code and app_id and secret and redirect): raise Fail('perlu FB_CODE, FB_APP_ID, FB_APP_SECRET dan FB_REDIRECT_URI')
+    j = call('GET', f'{GRAPH}/{VER}/oauth/access_token', {'client_id': app_id, 'client_secret': secret,
+                                                         'redirect_uri': redirect, 'code': code})
+    short = j['access_token']; mask(short)
+    j = call('GET', f'{GRAPH}/{VER}/oauth/access_token', {'grant_type': 'fb_exchange_token', 'client_id': app_id,
+                                                         'client_secret': secret, 'fb_exchange_token': short})
+    user = j['access_token']; mask(user)
+    os.environ['FB_PAGE_TOKEN'] = user          # page_from_secret() turns the user token into the Page token
+    os.environ.pop('FB_APP_SECRET', None)       # already long-lived: no second exchange
+    tok = page_from_secret()
+    save(a.token_file, tok)
+    print(f'Facebook connected: Page "{tok["page_name"]}" (id {tok["page_id"]}), '
+          + ('never expires' if not tok.get('expires_at') else 'expires ' + time.strftime('%Y-%m-%d', time.gmtime(tok['expires_at']))))
+
+
 def post(a):
     import mp4info
     caption = open(a.caption_file, encoding='utf-8').read().strip() if a.caption_file else ''
@@ -197,12 +219,13 @@ def post(a):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('cmd', choices=['post', 'info'])
+    p.add_argument('cmd', choices=['post', 'info', 'connect'])
     p.add_argument('video', nargs='?')
     p.add_argument('--caption-file')
     p.add_argument('--token-file', required=True)
     a = p.parse_args()
     try:
+        if a.cmd == 'connect': connect(a); a.cmd = 'info'
         if a.cmd == 'info':
             t = fresh(a.token_file)
             sc = debug(t['access_token']).get('scopes') or []

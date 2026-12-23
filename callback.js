@@ -1,4 +1,4 @@
-// The three *-callback.html pages: start a platform's sign-in, then show the one-time code it sends back.
+// The *-callback.html pages: start a platform's sign-in, then show the one-time code it sends back.
 // The platform is <html data-platform>. First thing: take the answer out of the address bar and the history.
 const q = new URLSearchParams(location.search), REDIRECT = location.origin + location.pathname;
 if (location.search) history.replaceState(null, '', REDIRECT);
@@ -9,6 +9,9 @@ const P = {
     scope: 'user.info.basic,user.info.profile,user.info.stats,video.list,video.upload,video.publish'}},
   instagram: {store: 'igAppId', url: 'https://www.instagram.com/oauth/authorize', id: 'client_id', extra: {enable_fb_login: '0', force_authentication: '1',
     scope: 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_comments,instagram_business_manage_insights'}},
+  // Facebook Login for Business: the permissions come from the app's configuration "Uploader" (pages_show_list,
+  // pages_read_engagement, pages_manage_posts, pages_manage_engagement, read_insights, business_management)
+  facebook: {store: 'fbAppId', url: 'https://www.facebook.com/v24.0/dialog/oauth', id: 'client_id', extra: {config_id: '2229244887631183'}},
 }[document.documentElement.dataset.platform];
 const STATE = 'oauth_' + P.store;   // {s, t}: made by this browser when the sign-in started, good once and for 15 minutes
 
