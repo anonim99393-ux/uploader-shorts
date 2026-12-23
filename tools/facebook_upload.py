@@ -119,18 +119,30 @@ def page_from_secret():
     return {'access_token': t, 'page_id': me['id'], 'page_name': me.get('name'), 'expires_at': exp}
 
 
+def src_id():
+    """Which FB_PAGE_TOKEN secret a saved Page token came from (a short hash, never the token)."""
+    import hashlib
+    raw = os.environ.get('FB_PAGE_TOKEN', '').strip()
+    return hashlib.sha256(clean_token(raw).encode()).hexdigest()[:16] if raw else None
+
+
 def fresh(path):
     """The saved Page token if it still works, else a new one from the FB_PAGE_TOKEN secret (saved to path)."""
     if path and os.path.exists(path) and os.path.getsize(path):
         try:
             tok = json.load(open(path)); mask(tok['access_token'])
             want = os.environ.get('FB_PAGE_ID', '').strip()
-            if (not want or want == tok['page_id']) and not (tok.get('expires_at') and tok['expires_at'] < time.time() + 600):
+            sc = debug(tok['access_token']).get('scopes') or []
+            if src_id() and tok.get('src') not in (None, src_id()):
+                print('FB_PAGE_TOKEN was replaced: making the Page token again from it')
+            elif sc and 'pages_manage_posts' not in sc:
+                print('saved Page token cannot post (no pages_manage_posts): making a new one from FB_PAGE_TOKEN')
+            elif (not want or want == tok['page_id']) and not (tok.get('expires_at') and tok['expires_at'] < time.time() + 600):
                 call('GET', f'{GRAPH}/{VER}/{tok["page_id"]}', {'fields': 'id', 'access_token': tok['access_token']})
                 return tok
         except (Fail, ValueError, KeyError) as e:
             print(f'saved Page token not usable ({e}); making a new one from FB_PAGE_TOKEN')
-    tok = page_from_secret()
+    tok = page_from_secret(); tok['src'] = src_id()
     print(f'Page: {tok["page_name"]} (id {tok["page_id"]})')
     if path: save(path, tok)
     return tok
@@ -192,9 +204,11 @@ def connect(a):
     j = call('GET', f'{GRAPH}/{VER}/oauth/access_token', {'grant_type': 'fb_exchange_token', 'client_id': app_id,
                                                          'client_secret': secret, 'fb_exchange_token': short})
     user = j['access_token']; mask(user)
+    src, old = src_id(), os.environ.get('FB_PAGE_TOKEN', '')
     os.environ['FB_PAGE_TOKEN'] = user          # page_from_secret() turns the user token into the Page token
     os.environ.pop('FB_APP_SECRET', None)       # already long-lived: no second exchange
-    tok = page_from_secret()
+    tok = page_from_secret(); tok['src'] = src
+    os.environ['FB_PAGE_TOKEN'] = old           # later runs see the secret again: same source, so this token is kept
     save(a.token_file, tok)
     print(f'Facebook connected: Page "{tok["page_name"]}" (id {tok["page_id"]}), '
           + ('never expires' if not tok.get('expires_at') else 'expires ' + time.strftime('%Y-%m-%d', time.gmtime(tok['expires_at']))))
