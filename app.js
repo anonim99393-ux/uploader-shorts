@@ -100,6 +100,7 @@ const PL = {
   youtube:   {label:'YouTube',   short:'YT', color:'var(--yt)', fl:'Subscriber', pl:'Video'},
   instagram: {label:'Instagram', short:'IG', color:'var(--ig)', fl:'Followers',  pl:'Post'},
   tiktok:    {label:'TikTok',    short:'TT', color:'var(--tt)', fl:'Followers',  pl:'Video'},
+  facebook:  {label:'Facebook',  short:'FB', color:'var(--fb)', fl:'Followers',  pl:'Video'},
 };
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard'],
                    ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot'],['push-subscribe.yml','Notifikasi app'],
@@ -122,8 +123,8 @@ const SVG = {
   tiktok: `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6.5" fill="#000"/><g transform="translate(5.2 4.6) scale(.6)"><path d="${TTP}" fill="#25f4ee" transform="translate(-1 -1)"/><path d="${TTP}" fill="#fe2c55" transform="translate(1 1)"/><path d="${TTP}" fill="#fff"/></g></svg>`,
 };
 const LOGO = (k, px = 28, st = '', href = '') => `<${href ? `a ${ext(href)}` : 'span'} class="lg ${st}" style="width:${px}px;height:${px}px" title="${esc(PL[k]?.label || QPL[k] || k)}">${SVG[k] || ''}${st && st !== 'wait' ? `<b>${{ok: '✓', bad: '✕', run: '…'}[st]}</b>` : ''}</${href ? 'a' : 'span'}>`;
-const PLATS = ['youtube', 'tiktok', 'instagram'];   // platforms with numbers in the app
-const UPL = [...PLATS, 'facebook'];                 // platforms a video is uploaded to (Facebook Page since 23 Dec 2026)
+const PLATS = ['youtube', 'tiktok', 'instagram', 'facebook'];   // platforms with numbers in the app (Facebook Page since 23 Dec 2026)
+const UPL = PLATS;                                              // platforms a video is uploaded to
 const tile = (k, st) => `<div class="tile ${st}">${LOGO(k, 30, st)}${PL[k]?.label || QPL[k] || k}${{ok: ' ✓', bad: ' ✕', run: ' …'}[st] || ''}</div>`;
 const nice = v => String(v || '').replace(/\.mp4$/i, '').replace(/[-_]+/g, ' ');
 const hm = iso => new Date(iso).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'});
@@ -138,7 +139,7 @@ function updAct() {   // PERLU AKSI counter + the calm line when nothing needs d
 }
 let DATA = null, SHA = null, busy = false, VTAB = 'best';
 let LOG = null, LOGSHA = null, QUEUE = null, IDEAS = null, IDEASHA = null, RUNNING = [], extrasAt = 0;
-const RANGE = {youtube: 30, instagram: 30};
+const RANGE = {youtube: 30, instagram: 30, tiktok: 30, facebook: 30};
 // A chart tooltip is centred on x but kept inside its card: one that stuck out past the screen edge made the phone
 // zoom the whole app out (owner, 21 Dec 2026).
 function placeTip(tip, x) {
@@ -147,7 +148,7 @@ function placeTip(tip, x) {
 }
 const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 'null') : localStorage.setItem(k, JSON.stringify(v));
 const wibDay = iso => new Date(iso).toLocaleDateString('en-CA', {timeZone: 'Asia/Jakarta'});   // the owner's calendar day
-const vidId = u => ((u || '').match(/(?:shorts\/|watch\?v=|youtu\.be\/|\/reel\/|\/p\/)([\w-]+)/) || [])[1];
+const vidId = u => ((u || '').match(/(?:shorts\/|watch\?v=|youtu\.be\/|\/reel\/|\/p\/|\/videos\/)([\w-]+)/) || [])[1];
 
 function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms); }
 
@@ -241,7 +242,7 @@ function renderHome(d) {
           `<button data-n="${n}" class="${RANGE[k] === n ? 'on' : ''}">${t}</button>`).join('')}</div><div class="spark" id="sp-${k}"></div>` : ''}</div>`;
   }).join('');
   const draw = k => { const el = $('sp-' + k); if (el) spark(el, d.history?.[k], 'f', PL[k].color, PL[k].fl, RANGE[k]); };
-  ['youtube', 'instagram', 'tiktok'].forEach(draw);
+  Object.keys(PL).forEach(draw);
   $('cards').querySelectorAll('.rng').forEach(g => g.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     RANGE[g.dataset.k] = +b.dataset.n; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(g.dataset.k);
@@ -270,7 +271,9 @@ function renderTokWarn(d) {
     if (left <= 14) items.push([k, left > 0 ? `Sambungan ${PL[k].label} habis ${left} hari lagi` : `Sambungan ${PL[k].label} sudah habis`]);
   }
   if (T.youtube?.broken) items.push(['youtube', 'Sambungan YouTube putus']);
-  $('tokwarn').innerHTML = items.map(([k, t]) => `<div class="card msg err" style="margin-top:0">⚠️ <b>${esc(t)}</b>: upload ke ${PL[k].label} bisa gagal.
+  const fbw = T.facebook?.broken ? `<div class="card msg err" style="margin-top:0">⚠️ <b>Sambungan Facebook putus</b>: upload ke Facebook bisa gagal.
+    <div class="small">Bikin token baru di Pengguna sistem (business.facebook.com), lalu ganti secret FB_PAGE_TOKEN di GitHub.</div></div>` : '';
+  $('tokwarn').innerHTML = fbw + items.map(([k, t]) => `<div class="card msg err" style="margin-top:0">⚠️ <b>${esc(t)}</b>: upload ke ${PL[k].label} bisa gagal.
     <a class="btn" href="${page[k]}">🔗 Sambungkan ulang ${PL[k].label}</a></div>`).join('');
 }
 
@@ -288,7 +291,7 @@ function renderWeek(d) {
     const a = gainDays(H.youtube, 'v', 7), b = gainDays(H.youtube, 'v', 7, 7);
     if (a != null && b != null) rows.push(['👁 Views YT', a, b, fmt]);
   }
-  for (const k of ['youtube', 'instagram', 'tiktok']) {
+  for (const k of Object.keys(PL)) {
     const a = gainDays(H[k], 'f', 7), b = gainDays(H[k], 'f', 7, 7);
     if (a != null && b != null) rows.push([`👥 ${PL[k].fl} ${PL[k].short}`, a, b, fmt]);
   }
@@ -355,7 +358,7 @@ function renderTraffic(d) {
 
 // ---- Ringkasan > views & shares per account, as bars (no grand total: the owner wants each account on its own) ----
 const fmtH = h => h == null ? '—' : (h >= 100 ? fmt(Math.round(h)) : String(h).replace('.', ',')) + ' jam';
-const SUM_PL = ['youtube', 'instagram'];   // TikTok joins once its read scopes pass TikTok's review
+const SUM_PL = ['youtube', 'instagram', 'facebook'];   // TikTok joins once its read scopes pass TikTok's review
 function renderSum(d) {
   const P = d.platforms || {};
   const group = (key, title) => {
@@ -366,13 +369,13 @@ function renderSum(d) {
         <div class="lb"><span>${PL[k].label}${P[k].views_scope ? ` <span class="mute small">(${esc(P[k].views_scope)})</span>` : ''}</span><b>${fmt(P[k][key])}</b></div>
         <div class="bar"><i style="width:${Math.max(2, P[k][key] / max * 100).toFixed(1)}%;background:${PL[k].color}"></i></div></div>`).join('');
   };
-  const yt = P.youtube || {};
+  const wh = ['youtube', ...SUM_PL.filter(k => k !== 'youtube' && P[k]?.watch_hours != null)];   // accounts whose watch time can be read
   $('sum').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📈 Per akun ${SRC('stat')}</div>
     ${group('views', '👁 Views')}
     <div class="mainl" style="margin-top:12px;font-weight:700;color:var(--ink)">⏱ Jam tonton</div>
-    <div class="barrow"><div class="lb"><span>YouTube</span><b>${yt.watch_hours != null ? fmtH(yt.watch_hours) : 'belum terbaca'}</b></div></div>
+    ${wh.map(k => `<div class="barrow"><div class="lb"><span>${PL[k].label}</span><b>${P[k]?.watch_hours != null ? fmtH(P[k].watch_hours) : 'belum terbaca'}</b></div></div>`).join('')}
     ${group('shares', '↗ Dibagikan')}
-    <div class="mute small">YouTube = semua video di channel; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.</div>`;
+    <div class="mute small">YouTube & Facebook = semua video; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.</div>`;
 }
 
 // ---- Ringkasan > daily bar chart (YouTube Analytics; without it: daily views from the saved history) ----
@@ -447,8 +450,8 @@ function vidCard(r, i, withPl) {
       ${r.pl === 'youtube' && r.views != null ? `<button class="vana" data-i="${i}">🔍 ${DATA.platforms.youtube.curves?.[ytId(r)] ? 'Titik kabur & analisa' : 'Analisa video'}</button><div class="vpanel" id="vp-${i}"></div>` : ''}</div>`;
 }
 function renderVideo() {
-  $('seg').innerHTML = [['best', '🏆 Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
-    .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}">${t}</button>`).join('');
+  $('seg').innerHTML = [['best', 'Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
+    .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}"><span class="ic">${k === 'best' ? '🏆' : LOGO(k, 20)}</span>${t}</button>`).join('');
   $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; renderVideo(); });
   $('vqx').style.display = VQ ? '' : 'none';
   if (!DATA) return;
@@ -810,7 +813,7 @@ function fmtName(f) {   // a format typed in post.json -> the app's own spelling
 function videoList() {   // one entry per video (any platform), newest first, with its format when known
   const posted = (LOG?.posted || DATA?.posted || []), by = new Map();
   const fmtOf = {};
-  for (const k of ['youtube', 'instagram']) for (const r of DATA?.platforms?.[k]?.recent || []) { const id = vidId(r.url); if (id && r.format) fmtOf[id] = r.format; }
+  for (const k of PLATS) for (const r of DATA?.platforms?.[k]?.recent || []) { const id = vidId(r.url); if (id && r.format) fmtOf[id] = r.format; }
   for (const x of posted) {
     const key = x.blob || x.video, g = by.get(key) || {video: x.video, at: x.at, format: null, plats: []};
     if ((x.at || '') < (g.at || '')) g.at = x.at;
@@ -1940,7 +1943,9 @@ const EN_PHRASES = [
   ['Dipakai kartu "Hari ini".', 'Used by the "Today" card.'],
   ['✅ Tersimpan di HP ini. Dipakai tombol ⚡, jadwal upload, kotak ide dan hapus balasan.', '✅ Saved on this phone. Used by ⚡, upload schedule, idea box and deleting replies.'],
   ['Belum ada. Tombol ⚡, jadwal upload, kotak ide dan hapus balasan bakal minta token pas dipakai.', 'Not set. ⚡, upload schedule, idea box and deleting replies will ask for it when used.'],
-  ['YouTube = semua video di channel; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.', 'YouTube = every video on the channel; Instagram = latest posts. TikTok follows once TikTok\'s review is done.'],
+  ['YouTube & Facebook = semua video; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.', 'YouTube & Facebook = every video; Instagram = latest posts. TikTok follows once TikTok\'s review is done.'],
+  ['Sambungan Facebook putus', 'Facebook connection broken'], ['upload ke Facebook bisa gagal.', 'uploads to Facebook may fail.'],
+  ['Bikin token baru di Pengguna sistem (business.facebook.com), lalu ganti secret FB_PAGE_TOKEN di GitHub.', 'Make a new token under System users (business.facebook.com), then replace the FB_PAGE_TOKEN secret on GitHub.'],
   ['Tersimpan di repo. Pas lu minta bikin video, Claude ambil dari sini.', 'Saved in the repo. When you ask for a video, Claude picks from here.'],
   ['Ketik ide video yang kepikiran… (misal: kenapa kucing suka kardus?)', 'Type a video idea… (e.g. why do cats love boxes?)'],
   ['Angka diambil dari YouTube & Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.', 'Numbers are read from YouTube & Instagram every 10 minutes, and this app checks for new data every minute.'],

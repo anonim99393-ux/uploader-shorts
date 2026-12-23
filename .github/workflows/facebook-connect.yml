@@ -49,6 +49,16 @@ jobs:
             fi
           fi
           python3 "$GITHUB_WORKSPACE/tools/facebook_upload.py" $CMD --token-file tok.json 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The numbers the app shows (read like stats.yml does; posts nothing)
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 - <<'EOF'
+          import json, os, sys
+          sys.path.insert(0, os.path.join(os.environ['GITHUB_WORKSPACE'], 'tools'))
+          import stats_collect
+          print('FACEBOOK ' + json.dumps(stats_collect.facebook('tok.json'), ensure_ascii=False))
+          EOF
       - name: Store the Page token encrypted
         run: |
           cd "$RUNNER_TEMP"
