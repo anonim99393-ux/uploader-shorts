@@ -1,6 +1,7 @@
 # Lepas dual-write Git → D1 saja, dan mengecilkan repo
 
-Status: **Git dilepas** begitu perubahan ini ada di `main` (`"git_write": false`). Keputusan owner 23 Des 2026, setelah masa pantau.
+Status: **disiapkan, belum dinyalakan.** Selama `"git_write": true` di `cloud/config.json`, semuanya jalan seperti biasa
+(Git ditulis, D1 disalin). Keputusan owner 23 Des 2026: Git dilepas setelah masa pantau 3–7 hari, dengan OK owner.
 
 ## 1. Cara kerjanya
 Satu saklar: `"git_write": false`. Setelah itu tiap workflow mengambil "branch data" dari D1 (`gp_db.py state` membuat repo

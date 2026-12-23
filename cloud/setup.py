@@ -2,7 +2,7 @@
 """Sets up the Cloudflare side of Proyek GP: R2 lifecycle + CORS on the bucket, the D1 database and its tables.
 Safe to run again: it creates only what is missing and never drops anything. Stdlib only; run by cloud-setup.yml.
 Env: CLOUDFLARE_API_TOKEN. The repo and its logs are public: the account id may show (it is no key), keys never."""
-import json, os, re, subprocess, sys, urllib.error, urllib.request
+import json, os, re, sys, urllib.error, urllib.request
 
 API, BUCKET, DB = 'https://api.cloudflare.com/client/v4', 'gp-video', 'gp-db'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,17 +65,11 @@ rows = call('POST', q, {'sql': "SELECT name FROM sqlite_master WHERE type = 'tab
 print('tabel:', ', '.join(r['name'] for r in rows))
 
 # the Worker (cloud/worker.js), with the bucket and its key bound to it
-def git_write():   # the switch counts only as it stands on main: trying a branch must not turn anything off or on
-    r = subprocess.run('git fetch -q origin main && git show FETCH_HEAD:cloud/config.json', shell=True, capture_output=True, text=True, cwd=HERE)
-    if r.returncode: sys.exit('GAGAL: cloud/config.json di main tidak bisa dibaca')
-    return json.loads(r.stdout).get('git_write') is not False
-
-
 w = f'/accounts/{acc}/workers'; key = os.environ.get('GP_API_KEY', '').strip()
 if key and len(key) < 32: sys.exit('GAGAL: GP_API_KEY terlalu pendek (minimal 32 karakter)')
 meta = {'main_module': 'worker.js', 'compatibility_date': '2026-12-01',
         'bindings': [{'type': 'r2_bucket', 'name': 'VIDEOS', 'bucket_name': BUCKET}, {'type': 'd1', 'name': 'DB', 'id': db['uuid']},
-                     {'type': 'plain_text', 'name': 'GIT_WRITE', 'text': 'on' if git_write() else 'off'}]
+                     {'type': 'plain_text', 'name': 'GIT_WRITE', 'text': 'off' if json.loads(load('config.json')).get('git_write') is False else 'on'}]
         + ([{'type': 'secret_text', 'name': 'GP_API_KEY', 'text': key}] if key else [])}
 sep = 'gp' + os.urandom(12).hex()
 form = (f'--{sep}\r\nContent-Disposition: form-data; name="metadata"\r\nContent-Type: application/json\r\n\r\n{json.dumps(meta)}\r\n'
@@ -85,7 +79,6 @@ call('PUT', f'{w}/scripts/gp-api', form, ctype='multipart/form-data; boundary=' 
 sub = (call('GET', w + '/subdomain', ok404=True) or {}).get('subdomain')
 if not sub: sub = call('PUT', w + '/subdomain', {'subdomain': 'gabutproduktif'})['subdomain']
 call('POST', f'{w}/scripts/gp-api/subdomain', {'enabled': True, 'previews_enabled': False})
-print('git_write di main:', 'on' if git_write() else 'off')
 print(f'worker: https://gp-api.{sub}.workers.dev', '(kunci terpasang)' if key else '(GP_API_KEY belum ada: menolak semua permintaan)')
 if public or custom: sys.exit('GAGAL: bucket masih publik')
 print('BERES')
