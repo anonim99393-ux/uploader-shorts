@@ -5,6 +5,9 @@ name: Facebook - cek sambungan Page
 # Repo variable FB_PAGE_ID (optional): which Page, when the account manages several.
 on:
   workflow_dispatch:
+  push:   # also when this file changes on a branch (before it is on main, where the Run button appears)
+    branches: [main, 'claude/**']
+    paths: ['.github/workflows/facebook-connect.yml']
 permissions:
   contents: write
 concurrency: facebook-token
