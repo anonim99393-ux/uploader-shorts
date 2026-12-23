@@ -698,3 +698,5 @@ under the right heading, and commit it.
 - Subtitle di y 1345 menutup benda di bawah tengah: untuk close-up benda rendah (tiang), turunkan target kamera supaya bendanya naik ke y 700–1000.
 - Tokoh yang rebahan: posisi grup = telapak kaki, jadi kepala ada ±1,4 unit di belakangnya. Selimut dibuat menggembung waktu ada orangnya.
 - Topik selesai: kamar di dasar laut (balast, struktur lengkung, menara akses, ventilasi, anoda korban).
+- **Cek gerakan murah sebelum render penuh:** `video.mjs --fps 3 --workers 1 --size 360x640` lalu tile 19x6 per 38 dtk. Ketahuan label "SEGAR" menutupi muka dan malam yang masuk sebelum ganti shot. Jalankan ini SEBELUM render penuh, bukan sesudahnya.
+- **Perbaiki sebagian saja:** `main.js` menerima `?t0=&t1=` (`--q "t0=..&t1=.."`, kelipatan 1/fps), jadi cukup render potongan yang salah lalu sambung pakai `trim` + `concat` per frame. Cara `overlay ... enable=between(n,..)` diam-diam tidak menempel: selalu lihat frame di titik sambungan.

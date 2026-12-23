@@ -13,7 +13,7 @@ const hide = (m, i) => put(m, i, 0, -50, 0, .0001), upd = m => m.instanceMatrix.
 // ---------- state ----------
 const FL = SURF - F - .35, OFF0 = -1.03;         // floating offset; early offset (slab resting on the sand)
 const eleT = i => A(6) - .55 + i * .19;           // each elephant lands
-const isNight = t => { let n = 0; const w = (a, b, f = .5) => n = Math.max(n, Math.min(seg(t, a - f, a), 1 - seg(t, b, b + f))); w(A(29), A(30) - .15, .12); w(A(40), A(42) - .1, .45); if (now(t, A(42), A(43) + 1)) n = .5 - .5 * Math.cos((t - A(42)) * 7); w(A(53), DUR + 9, .15); return n; };
+const isNight = t => { let n = 0; const w = (a, b, f = .5) => n = Math.max(n, Math.min(seg(t, a - f, a), 1 - seg(t, b, b + f))); w(A(29), A(30) - .15, .12); w(A(40), A(42) - .1, .45); if (now(t, A(42), A(43) + 1)) n = .5 - .5 * Math.cos((t - A(42)) * 7); w(A(53), DUR + 9, .0005); return n; };
 function roomOff(t) {
   if (t < A(3)) return OFF0 + Math.max(0, Math.sin(t * 2.2)) * .03;
   if (t < A(6) - .6) { const u = t - A(3) - .35, tw = Math.max(0, u) * .25; const s = A(4) - .1; if (t < s) return OFF0 + .25 * ss((t - A(3)) / (s - A(3))) + Math.sin(t * 30) * .02; const k = clamp((t - s) / 1.35), y = lerp(OFF0 + .25, FL + 1.5, ei(k) * .55 + k * .45); return k < 1 ? y : FL + 1.5 * Math.exp(-(t - s - 1.35) * 1.5) * Math.cos((t - s - 1.35) * 4) + Math.sin(t * 1.6) * .12; }
@@ -211,7 +211,7 @@ function overlay(t) { g.setTransform(K, 0, 0, K, 0, 0); g.clearRect(0, 0, 1080, 
   if (now(t, A(19) + .7, A(20))) { const rr = P.acr.rotation.y, c = Math.cos(rr), s = Math.sin(rr), f = (x, z) => proj(P.acr.position.x + c * x + s * z, P.acr.position.y + 1.0, P.acr.position.z - s * x + c * z); dim(f(.0, -.13), f(.0, .13), '12 cm', eo((t - A(19) - .7) / .3), { dy: -95, size: 104 }); }
   if (now(t, A(29), A(30) - .15)) for (let i = 0; i < 3; i++) { const u = ((t - A(29)) * .6 + i / 3) % 1, [x, y] = proj(-2.2, F + 1.5, -.6); txt('Z', x + 40 + u * 150 + Math.sin(u * 7) * 20, y - 40 - u * 260, 60 + u * 60, { c: `rgba(255,255,255,${1 - u})`, st: null }); }
   if (now(t, A(32) - .1, A(34))) { const [x, y] = proj(BV.B.position.x, BV.B.position.y + 1.95, BV.B.position.z); for (let i = 0; i < 4; i++) { const a = t * 4 + i * PI / 2; star(x + Math.cos(a) * 130, y + Math.sin(a) * 34, 26, '#ffd93b'); } }
-  if (now(t, A(35), A(37) - .05)) { const a = proj(-1.75, 7.2, -.9), b = proj(-.85, 6.0, -.9); txt('SEGAR', a[0] - 175, a[1], 74, { c: '#8fe0ff', k: back((t - A(35)) / .3) }); if (t > A(36)) txt('KOTOR', b[0] + 175, b[1], 74, { c: '#ffb08a', k: back((t - A(36)) / .3) }); }
+  if (now(t, A(35), A(37) - .05)) { const a = proj(-1.75, 8.75, -.9), b = proj(-.85, 6.0, -.9); txt('SEGAR', a[0] - 175, a[1], 74, { c: '#8fe0ff', k: back((t - A(35)) / .3) }); if (t > A(36)) txt('KOTOR', b[0] + 175, b[1], 74, { c: '#ffb08a', k: back((t - A(36)) / .3) }); }
   if (now(t, A(41), A(42))) txt('KREEEK...', 640, 420, 130, { c: '#fff', rot: -.09 + Math.sin(t * 40) * .02, k: back((t - A(41)) / .2) });
   if (now(t, A(42), A(43) + .3)) txt('HARI KE-' + Math.max(1, Math.round(1 + Math.pow(clamp((t - A(42)) / (A(43) - A(42) + .1)), 2) * 364)), 540, 262, 104, { c: '#ffd93b' });
   if (now(t, A(46) + .1, A(48))) { const z = proj(-2.68, .55, 2.05), b = proj(-2.45, 1.0, 1.9); txt('SENG', z[0] - 235, z[1], 82, { c: '#dfeaf2', k: back((t - A(46) - .1) / .3) }); if (t > A(47)) txt('BAJA AMAN', b[0] + 290, b[1] + 130, 74, { c: '#7df0b0', k: back((t - A(47)) / .3) }); }
@@ -226,5 +226,5 @@ function icon(i, x, y, k, s) { g.save(); g.translate(x, y); g.scale(k, k); g.fil
   if (i === 2) { g.moveTo(8, -46); g.lineTo(52, -6); g.lineTo(8, 34); g.lineTo(8, 12); g.quadraticCurveTo(-30, 10, -48, 40); g.quadraticCurveTo(-44, -20, 8, -24); g.closePath(); g.fill(); }
   if (i === 3) { g.rotate(Math.sin(k * 20) * .1); g.moveTo(-40, 26); g.quadraticCurveTo(-28, 12, -28, -10); g.quadraticCurveTo(-26, -40, 0, -42); g.quadraticCurveTo(26, -40, 28, -10); g.quadraticCurveTo(28, 12, 40, 26); g.closePath(); g.fill(); g.beginPath(); g.arc(0, 36, 12, 0, 7); g.fill(); g.beginPath(); g.arc(0, -46, 8, 0, 7); g.fill(); }
   g.restore(); txt(s, x, y + 132, 52, { k }); }
-window.DUR = DUR; window.render = t => { t = Math.min(t, DUR - .001); world(t); r.render(scene, cam); overlay(t); };
+const qs = new URLSearchParams(location.search), T0 = +(qs.get('t0') || 0), T1 = +(qs.get('t1') || DUR); window.DUR = T1 - T0; window.render = t => { t += T0; t = Math.min(t, DUR - .001); world(t); r.render(scene, cam); overlay(t); };
 await Promise.all([document.fonts.load('800 74px Baloo', 'Aa'), document.fonts.load('700 74px Baloo', 'Aa')]); P.drawSign(); window.render(0); window.READY = true;
