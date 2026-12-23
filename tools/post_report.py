@@ -5,6 +5,8 @@
   send --video NAME --res DIR --post post.json --youtube S --tiktok S --instagram S --facebook S ...
                                 -> sends the owner one report: as a Pantau GP app notification when the app's
                                    notifications are on (tools/push.py), else to Telegram (plus the video and the TikTok caption)
+  --queue-file F with "send": the queued post.json with what is still missing ("failed") and, when TikTok's drafts are full,
+                                   "tiktok_wait" {since, next, told}: post-scheduled.yml tries TikTok again every 30 minutes
   check --log posted.json --blob SHA --video NAME --platform P   -> prints the link if this video was already posted there
 A platform state S from the prep job is "yes" (attempted), "off" (not asked for this run) or "no: <reason>" (skipped).
 """
@@ -13,6 +15,7 @@ import argparse, glob, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import telegram_send as tg   # noqa: E402
 
+DRAFTS_FULL, WAIT_MIN = 'draf TikTok penuh', 30   # TikTok allows 5 unposted drafts in 24 hours (owner, 23 Dec 2026: wait, do not fail)
 NAMES = {'youtube': 'YouTube', 'tiktok': 'TikTok', 'instagram': 'Instagram', 'facebook': 'Facebook'}
 
 
@@ -64,7 +67,7 @@ def cmd_send(a):
         try: r = json.load(open(f)); res[r['platform']] = r
         except Exception: pass
     post = json.load(open(a.post)) if os.path.exists(a.post) else {}
-    out, failed, done, drafts = [f'📤 Laporan upload: {a.video}', ''], [], 0, []
+    out, failed, done, drafts, full = [f'📤 Laporan upload: {a.video}', ''], [], 0, [], False
     for p, name in NAMES.items():
         s = state[p] or ''
         if s == 'off': continue
@@ -84,18 +87,37 @@ def cmd_send(a):
                 out.append(f'   ⏰ terjadwal, tayang {w.strftime("%d-%m %H:%M")} WIB (sampai itu masih private)')
         else:
             failed.append(p)
+            if DRAFTS_FULL in ((r or {}).get('error') or ''):
+                full = True; out.append(f'📥 {name}: nunggu, draf lu di TikTok penuh (maks 5). Posting atau hapus draf di inbox TikTok; dicoba lagi otomatis tiap {WAIT_MIN} menit'); continue
             why = (r or {}).get('error') or f'job {jobs.get(p) or "tidak jalan"}'
             out.append(f'❌ {name}: GAGAL, {why}')
     out.append('')
-    if failed:
+    # what an earlier run could not do and this one was not asked to do is still missing: the video stays in the queue for it
+    known = load_log(a.log) if a.log else []
+    old = [p for p in post.get('failed') or [] if p in NAMES and (state[p] or 'off') == 'off' and not already(known, a.blob, a.video, p)]
+    for p in old: out.append(f'⏳ {NAMES[p]}: masih kurang dari upload sebelumnya')
+    left = failed + old; stuck = [p for p in left if not (p == 'tiktok' and (full or (p in old and post.get('tiktok_wait'))))]
+    if stuck:
         out.append(f'Video masih di antrean. Ulang yang gagal: Actions, "Upload ke semua platform", Run workflow, '
-                   f'video {a.video}, platforms {",".join(failed)}')
+                   f'video {a.video}, platforms {",".join(stuck)}')
     elif done:
         out.append(f'Beres: {done} platform terupload otomatis 🎉')
     out.append(f'Log: {a.run_url}')
     report = '\n'.join(out)
     print(report)
-    with open(a.status_file, 'w') as f: f.write('ok' if not failed else ','.join(failed))
+    with open(a.status_file, 'w') as f: f.write('ok' if not left else ','.join(left))
+    import datetime as dtm
+    now_ = dtm.datetime.now(dtm.timezone.utc); iso = lambda t: t.strftime('%Y-%m-%dT%H:%M:%SZ'); wait = dict(post.get('tiktok_wait') or {})
+    when = lambda s: dtm.datetime.fromisoformat(s.replace('Z', '+00:00'))
+    # one try after another with full drafts: a reminder every 3 hours at most, and none at night (22.00-07.00 WIB)
+    alone = failed == ['tiktok'] and full and not done; night = not 7 <= (now_ + dtm.timedelta(hours=7)).hour < 22
+    quiet = alone and bool(wait.get('told')) and (night or now_ - when(wait['told']) < dtm.timedelta(hours=3))
+    if full:
+        wait = {'since': wait.get('since') or iso(now_), 'next': iso(now_ + dtm.timedelta(minutes=WAIT_MIN)), 'told': wait['told'] if quiet else iso(now_)}
+    elif 'tiktok' not in old: wait = {}
+    if a.queue_file and left:
+        new = {**{k: v for k, v in post.items() if k not in ('failed', 'tiktok_wait')}, 'failed': left, **({'tiktok_wait': wait} if wait else {})}
+        with open(a.queue_file, 'w') as f: json.dump(new, f, ensure_ascii=False, indent=1)
     import gp_db
     if a.log and gp_db.GIT:   # remember every successful post, so the same video is never posted twice to one platform
                               # (once Git is let go the database has it already: gp_db.py claim + result)
@@ -126,7 +148,8 @@ def cmd_send(a):
     lines = [l for l in report.splitlines()[1:] if l.strip() and not l.startswith('Log: ')]
     body = '\n'.join(re.sub(r'\s*https?://\S+', '', l) for l in lines)
     if cap: body += '\n📋 Caption TikTok siap disalin di app'
-    title = (f'❌ Upload ada yang gagal: ' if failed else '✅ Upload beres: ') + a.video.replace('.mp4', '')
+    title = ('📥 Draf TikTok penuh: ' if alone else '❌ Upload ada yang gagal: ' if stuck else '✅ Upload beres, TikTok nunggu: ' if left else '✅ Upload beres: ') + a.video.replace('.mp4', '')
+    if quiet: print('drafts still full: already told, no notification'); return
     if push.notify(title, body, 'app.html#upload', 'upload-' + a.video):
         print('report sent as an app notification: Telegram skipped'); return
 
@@ -153,6 +176,7 @@ s = p.add_subparsers(dest='cmd', required=True)
 x = s.add_parser('result'); x.add_argument('platform'); x.add_argument('outcome'); x.add_argument('log')
 x = s.add_parser('send')
 for k in ('video', 'res', 'post', 'chat-file', 'run-url', 'status-file'): x.add_argument('--' + k, required=True)
+x.add_argument('--queue-file')
 for k in ('youtube', 'tiktok', 'instagram', 'facebook', 'job-results', 'video-file', 'log', 'blob', 'pins-log'): x.add_argument('--' + k, default='')
 x = s.add_parser('check')
 for k in ('log', 'video', 'platform'): x.add_argument('--' + k, required=True)

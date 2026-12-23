@@ -425,7 +425,7 @@ jobs:
             --job-results "${{ needs.youtube.result }},${{ needs.tiktok.result }},${{ needs.instagram.result }},${{ needs.facebook.result }}" \
             --chat-file "$RUNNER_TEMP/chat.txt" ${VF:+--video-file "$VF"} \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            --status-file "$RUNNER_TEMP/status.txt" --log "$RUNNER_TEMP/posted.json" --blob "${{ needs.prep.outputs.blob }}" \
+            --status-file "$RUNNER_TEMP/status.txt" --queue-file "$RUNNER_TEMP/queue.json" --log "$RUNNER_TEMP/posted.json" --blob "${{ needs.prep.outputs.blob }}" \
             --pins-log "$RUNNER_TEMP/pins.json" \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Save the list of posted videos (anti-double-upload) and the pin comments for the app
@@ -453,7 +453,17 @@ jobs:
       - name: Take the video off the queue once everything is posted
         if: always()
         run: |
-          [ "$(cat "$RUNNER_TEMP/status.txt" 2>/dev/null)" = ok ] || { echo "Ada yang gagal: video tetap di antrean untuk diulang."; exit 0; }
+          if [ "$(cat "$RUNNER_TEMP/status.txt" 2>/dev/null)" != ok ]; then
+            echo "Ada yang belum naik: video tetap di antrean."; [ -s "$RUNNER_TEMP/queue.json" ] || exit 0
+            for i in 1 2 3 4; do   # note what is missing; the app may change the queue at the same moment
+              git fetch -q --depth 1 origin post-queue || exit 0; Q=$(git rev-parse FETCH_HEAD)
+              git cat-file -e "$Q:queue/$VIDEO.post.json" 2>/dev/null || exit 0
+              export GIT_INDEX_FILE="$RUNNER_TEMP/idx$i"; git read-tree "$Q"
+              git update-index --add --cacheinfo "100644,$(git hash-object -w "$RUNNER_TEMP/queue.json"),queue/$VIDEO.post.json"
+              C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$(git write-tree)" -p "$Q" -m "Belum lengkap: $VIDEO")
+              git push -q origin "$C:refs/heads/post-queue" && exit 0; sleep 3
+            done; exit 1
+          fi
           git fetch -q --depth 1 origin post-queue
           if [ -z "$(git ls-tree --name-only FETCH_HEAD queue/ | grep -vxF -e "queue/$VIDEO" -e "queue/$VIDEO.post.json")" ]; then
             git push -q origin --delete post-queue

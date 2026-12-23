@@ -81,6 +81,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
    (caption ada di tab Upload app); owner buka notifikasi TikTok, tempel caption, lalu posting.
+   **Draf TikTok penuh** (aturan TikTok: maks 5 draf belum diposting dalam 24 jam; owner 23 Des 2026): bukan gagal. Video tetap di antrean dengan `"tiktok_wait"`, `post-scheduled.yml` nyoba TikTok-nya lagi tiap 30 menit, notifikasi maks tiap 3 jam dan nggak malam. `"failed"` di antrean = platform yang masih kurang; video baru keluar antrean kalau semuanya beres.
    **Anti-dobel:** tiap upload sukses dicatat di branch `post-log` (`posted.json`, dikenali dari isi file, bukan nama);
    video yang sama ditolak kalau mau diupload lagi ke platform yang sama (`FORCE=1` hanya kalau owner minta).
    Upload sebelum ada catatan ini (mis. TikTok lama) tidak tercatat: cek dulu sebelum upload ulang.

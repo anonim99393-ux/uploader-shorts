@@ -18,6 +18,7 @@ Env: GP_API_KEY (or injected by the environment's proxy). Exit 12 = the database
   ready   exit 0 when the database answers
   due --commit SHA   the queued video whose time has come (post-scheduled.yml): Git's queue, with the times the owner
         changed in the app when those are newer. exit 0 prints its name, or nothing; 12: database down, wait
+  waiting --commit SHA   the video that waits for room in TikTok's drafts and may be tried again now ("tiktok_wait")
   state [--dir DIR]   git_write false: the data branches, made from the database (nothing to do while it is true)
   sha SHA             the commit to read the queue from: SHA, or the tag "gpq" of that local repository
   get NAME            one file from the database, e.g. ideas.json, posted.json, queue/x.mp4.post.json
@@ -302,6 +303,15 @@ def cmd_due(a):
     if due: print(min(due)[1])
 
 
+def cmd_waiting(a):
+    now = dt.datetime.now(dt.timezone.utc); due = []; at = lambda v: dt.datetime.fromisoformat(v.replace('Z', '+00:00'))
+    for p in git('ls-tree', '--name-only', a.commit, 'queue/').split():
+        if not p.endswith('.mp4.post.json'): continue
+        d = json.loads(git('show', f'{a.commit}:{p}')); w = (d.get('tiktok_wait') or {}).get('next'); sent = (d.get('r2') or {}).get('at')
+        if d.get('started') and w and at(w) <= now and not (sent and now - at(sent) > dt.timedelta(days=29)): due.append((at(w), p[6:-10]))
+    if due: print(min(due)[1])
+
+
 KEYS = {'post_queue': ('video',), 'post_log': ('content_id', 'platform', 'repost_no'), 'captions': ('video',), 'ideas': ('id',),
         'app_state': ('key',), 'stats': ('name',), 'comments_seen': ('purpose', 'platform', 'comment_id')}
 
@@ -345,7 +355,7 @@ if __name__ == '__main__':
     for o in ('--blob', '--video', '--state'): c.add_argument(o, required=True)
     c = s.add_parser('result'); c.add_argument('--post')
     for o in ('--state', '--res', '--outcome'): c.add_argument(o, required=True)
-    s.add_parser('due').add_argument('--commit', required=True)
+    s.add_parser('due').add_argument('--commit', required=True); s.add_parser('waiting').add_argument('--commit', required=True)
     c = s.add_parser('posted'); c.add_argument('--blob', required=True); c.add_argument('--out', required=True)
     c = s.add_parser('results'); c.add_argument('--dir', required=True)
     s.add_parser('state').add_argument('--dir'); s.add_parser('sha').add_argument('sha'); s.add_parser('get').add_argument('name')

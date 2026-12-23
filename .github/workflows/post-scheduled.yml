@@ -5,6 +5,8 @@ name: Upload terjadwal
 # GitHub starts cron runs very late (every 40-90 min instead of 15, Dec 2026), so videos went up an hour after their
 # time. Now one run stays awake ~5h50m and checks the queue every minute, then starts the next run itself; the cron
 # below is only the backup that restarts the chain if it ever breaks. A video is never posted before its time.
+# A video TikTok refused because the owner's drafts are full ("tiktok_wait", set by post-all.yml) goes to TikTok again every
+# 30 minutes, when no other video is due (23 Dec 2026).
 # It also starts stats.yml every 15 minutes: that workflow's own cron came every 36-68 minutes (22 Dec 2026).
 on:
   schedule:
@@ -54,23 +56,26 @@ jobs:
           when = dt.datetime.fromisoformat(t.replace("Z", "+00:00"))
           if when <= dt.datetime.now(dt.timezone.utc): print(when.isoformat(), sys.argv[1])' "$(basename "$f" .post.json)"
               done | sort | head -1 | cut -d' ' -f2)
+            PL=all; [ -n "$VIDEO" ] || { PL=tiktok; VIDEO=$(python3 tools/gp_db.py waiting --commit "$SHA") || return 1; }
             [ -n "$VIDEO" ] || return 0
             case "$VIDEO" in *[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; return 1;; esac
             # the .mp4 is in R2 ("r2" in post.json) or, for older videos, on this branch
             git cat-file -e "$SHA:queue/$VIDEO" 2>/dev/null || git show "$SHA:queue/$VIDEO.post.json" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("r2") else 1)' \
               || { echo "queue/$VIDEO hilang"; return 1; }
             # mark it started first, so a slow post-all run is never started twice
-            git show "$SHA:queue/$VIDEO.post.json" | python3 -c '
-          import json, sys, datetime as dt
-          d = json.load(sys.stdin); d["started"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            git show "$SHA:queue/$VIDEO.post.json" | PL=$PL python3 -c '
+          import json, os, sys, datetime as dt
+          d = json.load(sys.stdin); now = dt.datetime.now(dt.timezone.utc); iso = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
+          if os.environ["PL"] == "tiktok": d["tiktok_wait"]["next"] = iso(now + dt.timedelta(minutes=30))
+          else: d["started"] = iso(now)
           json.dump(d, open("post.json", "w"), ensure_ascii=False, indent=1)' || return 1
             T=$(GIT_INDEX_FILE="$RUNNER_TEMP/idx" sh -c 'git read-tree "$1" && git update-index --add --cacheinfo "100644,$(git hash-object -w post.json),queue/$2.post.json" && git write-tree' _ "$SHA" "$VIDEO") || return 1
             C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p "$SHA" -m "Start $VIDEO") || return 1
             git push -q origin "$C:refs/heads/post-queue" || return 1   # the app changed the queue meanwhile: next minute
             timeout 600 python3 tools/gp_db.py sync || return 1   # the app sees "started" at once; no database = no upload
-            gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=all \
-              || gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=all
-            echo "$(date -u +%H:%M) UTC diserahkan ke post-all: $VIDEO" | tee -a "$GITHUB_STEP_SUMMARY"
+            gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=$PL \
+              || gh workflow run post-all.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}" -f video="$VIDEO" -f platforms=$PL
+            echo "$(date -u +%H:%M) UTC diserahkan ke post-all: $VIDEO ($PL)" | tee -a "$GITHUB_STEP_SUMMARY"
             HANDED=1
           }
 
