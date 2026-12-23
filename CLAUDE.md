@@ -55,7 +55,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 
 ## C. Pengiriman (setelah tiap video) — otomatis, owner tidak perlu salin-tempel
 1. Tulis `post.json` (judul YouTube **dengan `#shorts` di akhir** — kecuali video **lebih dari 3 menit**: itu bukan Shorts,
-   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram (**tanpa `"pins"`** — owner nggak pakai pin komentar lagi, 20 Des 2026; tanpa `"telegram"` — owner nggak butuh file video di Telegram, 20 Des 2026),
+   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, caption Facebook (**tanpa `"pins"`** — owner nggak pakai pin komentar lagi, 20 Des 2026; tanpa `"telegram"` — owner nggak butuh file video di Telegram, 20 Des 2026),
    dan `"format"` = format video, tulis persis salah satu: `Skit Raka`, `Mitos vs fakta`, `Tebak-tebakan`, `Dialog Raka vs Raka 2027`,
    `Eksperimen "kalau X…"`, `Countdown "N hal…"`, `Gimana X dibangun?`, `Kenapa…? (penjelasan)`, `Proses pembuatan`, `Tips & trik` — dipakai app buat ranking format)
    — **selalu pakai `"post_at": "auto"`** (owner minta 20 Des 2026: atur jadwal dari app GP): video menunggu di antrean `post-queue`
@@ -63,7 +63,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    upload ke semua platform pada jamnya. Owner bisa ubah jam (token cuma izin Actions juga bisa: app otomatis lewat workflow `queue-edit.yml` kalau tulis file ditolak 403), batalkan, "Upload sekarang", lihat yang gagal dan "Ulangi yang gagal"
    di `app.html` tab Upload (butuh token GitHub di HP). Tanpa `post_at` = langsung upload; `youtube.publish_at: "auto"` = cuma YouTube yang dijadwal —
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
-   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan**
+   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram + Facebook (Page, sebagai Reels) sekaligus, lalu kirim **laporan**
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati). Kalau **notifikasi app Pantau GP** nyala (tombol 🔔 di app,
    `push-subscribe.yml` + `tools/push.py`), laporan masuk sebagai notifikasi HP dan **Telegram dilewati**; **caption TikTok tiap video baru**
    muncul di tab Upload app (📋 Caption TikTok) dengan tombol Salin (`pins.json` → `tiktok_caption` di `post-log`), apa pun hasil upload TikTok-nya. **Telegram tidak dipakai lagi** (owner 20 Des 2026: semua sudah ada di app):
@@ -71,6 +71,13 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    nyalakan lagi hanya kalau owner minta: variabel repo `TG_REPORT` (video+caption+laporan) / `COMMENT_TG` / `SUB_NOTIFY` = `on`.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
+   Facebook: sambungkan lewat `facebook-callback.html` (ID Aplikasi Meta "Gabut Produktif Uploader", konfigurasi Login for Business
+   "Uploader" = izin pages_*) → kode → workflow `facebook-connect.yml` (input `code`; secret `FB_APP_ID` + `FB_APP_SECRET`) → token Page
+   yang nggak kedaluwarsa, terenkripsi di release `facebook`. Tanpa kode, workflow itu cuma cek sambungan + daftar izin token.
+   **Yang jalan (23 Des 2026):** secret `FB_PAGE_TOKEN` = token **pengguna sistem `gp-uploader`** dari portofolio bisnis "Gabut Produktif"
+   (business.facebook.com → Pengguna sistem → Buat token, app "Gabut Produktif Uploader", masa berlaku Tidak pernah, izin pages_*).
+   Login dialog Facebook (Explorer maupun facebook-callback) selalu "Sorry, something went wrong" untuk akun owner: jangan dipakai lagi.
+   Semua video dicoba sebagai Reels dulu: video 117 detik diterima sebagai Reel (23 Des 2026); ditolak = video Page biasa (butuh publish_video, nggak ada).
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
    (caption ada di tab Upload app); owner buka notifikasi TikTok, tempel caption, lalu posting.
@@ -81,12 +88,13 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Tes `post_all.sh` selalu dengan `NO_RUN=1` — tanpa itu video benar-benar terposting.
 2. Kirim file ke owner lewat SendUserFile, plus ringkasan singkat (link dari laporan, model TTS Gemini yang dipakai, catatan label AI).
 3. Tambah lessons, commit, push.
-**Auto-balas komentar:** workflow `comment-reply.yml` jalan tiap jam, membalas komentar baru YouTube + Instagram
+**Auto-balas komentar:** workflow `comment-reply.yml` jalan tiap jam, membalas komentar baru YouTube + Instagram + Facebook Page (23 Des 2026; token upload yang sama, izin `pages_read_user_content` + `pages_manage_engagement`)
 (balasan ditulis Gemini, spam/link/kebencian di-skip, maks 20 per jam, id yang sudah dibalas dicatat di `post-log`/`replied.json`)
 dan kirim ringkasannya sebagai notifikasi app (Telegram hanya kalau `COMMENT_TG` = `on`). TikTok tidak bisa (tidak ada API komentar). Matikan: variabel repo `COMMENT_REPLY` = `off`.
 **Dashboard pantau akun:** `monitor.html` (GitHub Pages) menampilkan subscriber/followers, views, video terbaru,
 catatan upload dan status workflow. Datanya dari workflow `stats.yml` (tiap 10 menit + tombol ⚡ di halaman, read-only) → `stats.json` di branch `stats`.
 Subscriber YouTube / followers IG naik → notifikasi app (Telegram hanya kalau `SUB_NOTIFY` = `on`; hanya kalau lewat angka tertinggi yang sudah diumumkan, plus 🏆 milestone; matikan semua: `SUB_NOTIFY` = `off`).
+Angka Facebook Page (23 Des 2026: followers, views, like, komen, dibagikan, jam tonton, % ditonton per video, 100 video terbaru) dibaca `stats_collect.py` pakai token yang sama dengan upload (izin `read_insights` + `pages_read_engagement`); cek cepat: jalankan `facebook-connect.yml` tanpa kode.
 Angka TikTok (followers, likes, views per video) dibaca kalau token TikTok punya izin `user.info.profile`, `user.info.stats`, `video.list` (scope harus diaktifkan di app TikTok developer, lalu sambungkan ulang lewat `tiktok-callback.html` + `tiktok-connect.yml`); tanpa itu app cuma menampilkan catatan upload. Ringkasan app juga punya kartu "Per akun" (views, jam tonton YouTube, dibagikan per akun — tanpa total gabungan, permintaan owner; TikTok ditambah setelah review TikTok) dan grafik batang harian YouTube (views / jam tonton / dibagikan): jam tonton & dibagikan YouTube butuh izin `yt-analytics.readonly` + "YouTube Analytics API" aktif di Google Cloud (sambung ulang lewat `youtube-callback.html`); views & dibagikan Instagram butuh izin `instagram_business_manage_insights` (sambung ulang lewat `instagram-callback.html`); tanpa izin itu kartunya kasih catatan. Versi HP `app.html` juga punya: kartu "Hari ini" (video hari ini vs target (default 7), format berulang, format gilir yang belum dipakai),
 grafik 7/30 hari, 🏆 video terbaik + rata-rata views per format, tab Upload (desain "papan gelap" pilihan owner 20 Des 2026: selalu gelap, bagian 🔴 Perlu aksi / ⏰ Terjadwal (kartu geser) / 📋 Caption TikTok / ✅ Selesai hari ini, riwayat & status otomatis dilipat; platform pakai logo asli YouTube/TikTok/IG, bukan tulisan): antrean & jadwal (ubah jam / upload sekarang / tahan) + tombol 🔁 ulangi upload yang gagal (video yang masih di `post-queue`),
 💡 kotak ide (`idea.yml` → `ideas.json` di branch `ideas`), 💬 komentar + balasan bot (di atas cuma yang dilewati bot ≤3 hari; yang sudah dijawab dilipat di 📁 Arsip komentar, owner 23 Des 2026) dengan tombol hapus (`comment-delete.yml`; riwayat 100 terakhir

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Post a finished video to YouTube, TikTok and Instagram in one go, then get one Telegram report with the links.
+# Post a finished video to YouTube, TikTok, Instagram and the Facebook Page in one go, then get one Telegram report with the links.
 #   sh tools/post_all.sh output/some-video.mp4 post.json [platforms]
 # post.json (each platform key is optional; a platform without one is skipped):
 #   {"youtube":   {"title": "..." (#shorts added for videos up to 3 min; none for longer ones), "description": "#shorts ...", "tags": ["..."], "privacy": "public", "publish_at": "ISO time, or \"auto\", optional"},
@@ -7,6 +7,7 @@
 #   TikTok and Instagram still post right away. The chosen time is written back into post.json and the Telegram report.
 #    "tiktok":    {"caption": "..."},
 #    "instagram": {"caption": "..."},
+#    "facebook":  {"caption": "..."},                                         <- the Facebook Page, as a Reel (over 90 s: normal Page video)
 #    (tiktok.caption also goes to the app's Upload tab with a copy button, for every new video; "pins" is no longer used, owner 20 Dec 2026)
 #    "telegram":  true,                                                       <- video file to Telegram, only when repo var TG_REPORT=on (default off)
 #    "format":    "mitos vs fakta",                                           <- the video's format, for the app (optional)
@@ -29,7 +30,7 @@ case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - on
 python3 - "$J" "$F" "$(dirname "$0")" <<'EOF'
 import json, os, sys
 d = json.load(open(sys.argv[1]))
-bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'pins', 'telegram', 'format', 'post_at')]
+bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'facebook', 'pins', 'telegram', 'format', 'post_at')]
 if bad: sys.exit(f'unknown keys in post.json: {bad}')
 y = d.get('youtube') or {}
 for k in ('title', 'description'):
@@ -43,9 +44,9 @@ if short and '#shorts' not in t.lower(): t += ' #shorts'
 if not short and '#shorts' in (t + str(y.get('description', ''))).lower():
     print('note: video is over 3 minutes (not a Short): #shorts will be taken out of the YouTube title and description')
 if len(t) > 100: sys.exit(f'youtube.title with #shorts is {len(t)} characters; YouTube allows 100')
-for k in ('tiktok', 'instagram'):
+for k in ('tiktok', 'instagram', 'facebook'):
     if k in d and len((d[k] or {}).get('caption', '')) > 2200: sys.exit(f'{k}.caption is over 2200 characters')
-print('post.json ok:', ', '.join(k for k in ('youtube', 'tiktok', 'instagram') if k in d))
+print('post.json ok:', ', '.join(k for k in ('youtube', 'tiktok', 'instagram', 'facebook') if k in d))
 EOF
 # Where the queue and the log live: the Git branches, or (once "git_write" is false in cloud/config.json on main) the
 # database, handed out as a throw-away local repository. Without the database nothing is queued then: try again later.
@@ -61,7 +62,7 @@ export GP_GIT_WRITE
 # Anti-double-upload: refuse a platform this very video (same content, any name) was already posted to. FORCE=1 overrides.
 LOG=$(mktemp); { git fetch -q --depth 1 "$O" post-log && git show FETCH_HEAD:posted.json; } > "$LOG" 2>/dev/null || echo '[]' > "$LOG"
 BLOB=$(git hash-object "$F"); DUP=""
-for P in $(python3 -c "import json,sys; print(' '.join(k for k in ('youtube','tiktok','instagram') if k in json.load(open(sys.argv[1]))))" "$J"); do
+for P in $(python3 -c "import json,sys; print(' '.join(k for k in ('youtube','tiktok','instagram','facebook') if k in json.load(open(sys.argv[1]))))" "$J"); do
   if [ "$PL" != all ] && ! printf ',%s,' "$PL" | tr -d ' ' | grep -q ",$P,"; then continue; fi
   D=$(python3 "$(dirname "$0")/post_report.py" check --log "$LOG" --blob "$BLOB" --video "$N" --platform "$P")
   [ -z "$D" ] || { echo "DOBEL: video ini sudah pernah diupload ke $P: $D" >&2; DUP=1; }

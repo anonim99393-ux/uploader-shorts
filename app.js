@@ -100,6 +100,7 @@ const PL = {
   youtube:   {label:'YouTube',   short:'YT', color:'var(--yt)', fl:'Subscriber', pl:'Video'},
   instagram: {label:'Instagram', short:'IG', color:'var(--ig)', fl:'Followers',  pl:'Post'},
   tiktok:    {label:'TikTok',    short:'TT', color:'var(--tt)', fl:'Followers',  pl:'Video'},
+  facebook:  {label:'Facebook',  short:'FB', color:'var(--fb)', fl:'Followers',  pl:'Video'},
 };
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard'],
                    ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot'],['push-subscribe.yml','Notifikasi app'],
@@ -118,11 +119,13 @@ const TTP = 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.1
 const SVG = {
   youtube: '<svg viewBox="0 0 24 24"><rect y="3.5" width="24" height="17" rx="5" fill="#ff0000"/><path d="M9.7 8.1v7.8l6.7-3.9z" fill="#fff"/></svg>',
   instagram: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6.5" fill="url(#igg)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.4" cy="7.6" r="1.05" fill="#fff"/></svg>',
+  facebook: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6.5" fill="#0866ff"/><path d="M15.6 24v-8.6h2.9l.4-3.4h-3.3V9.9c0-1 .3-1.6 1.7-1.6h1.8v-3a24 24 0 0 0-2.6-.1c-2.6 0-4.4 1.6-4.4 4.5V12H9.2v3.4h2.9V24z" fill="#fff"/></svg>',
   tiktok: `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6.5" fill="#000"/><g transform="translate(5.2 4.6) scale(.6)"><path d="${TTP}" fill="#25f4ee" transform="translate(-1 -1)"/><path d="${TTP}" fill="#fe2c55" transform="translate(1 1)"/><path d="${TTP}" fill="#fff"/></g></svg>`,
 };
-const LOGO = (k, px = 28, st = '', href = '') => `<${href ? `a ${ext(href)}` : 'span'} class="lg ${st}" style="width:${px}px;height:${px}px" title="${esc(PL[k]?.label || k)}">${SVG[k] || ''}${st && st !== 'wait' ? `<b>${{ok: '✓', bad: '✕', run: '…'}[st]}</b>` : ''}</${href ? 'a' : 'span'}>`;
-const PLATS = ['youtube', 'tiktok', 'instagram'];
-const tile = (k, st) => `<div class="tile ${st}">${LOGO(k, 30, st)}${PL[k].label}${{ok: ' ✓', bad: ' ✕', run: ' …'}[st] || ''}</div>`;
+const LOGO = (k, px = 28, st = '', href = '') => `<${href ? `a ${ext(href)}` : 'span'} class="lg ${st}" style="width:${px}px;height:${px}px" title="${esc(PL[k]?.label || QPL[k] || k)}">${SVG[k] || ''}${st && st !== 'wait' ? `<b>${{ok: '✓', bad: '✕', run: '…'}[st]}</b>` : ''}</${href ? 'a' : 'span'}>`;
+const PLATS = ['youtube', 'tiktok', 'instagram', 'facebook'];   // platforms with numbers in the app (Facebook Page since 23 Dec 2026)
+const UPL = PLATS;                                              // platforms a video is uploaded to
+const tile = (k, st) => `<div class="tile ${st}">${LOGO(k, 30, st)}${PL[k]?.label || QPL[k] || k}${{ok: ' ✓', bad: ' ✕', run: ' …'}[st] || ''}</div>`;
 const nice = v => String(v || '').replace(/\.mp4$/i, '').replace(/[-_]+/g, ' ');
 const hm = iso => new Date(iso).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'});
 const when = iso => { const d = wibDay(iso), t = wibDay(new Date().toISOString()), m = wibDay(new Date(Date.now() + 864e5).toISOString());
@@ -136,7 +139,7 @@ function updAct() {   // PERLU AKSI counter + the calm line when nothing needs d
 }
 let DATA = null, SHA = null, busy = false, VTAB = 'best';
 let LOG = null, LOGSHA = null, QUEUE = null, IDEAS = null, IDEASHA = null, RUNNING = [], extrasAt = 0;
-const RANGE = {youtube: 30, instagram: 30};
+const RANGE = {youtube: 30, instagram: 30, tiktok: 30, facebook: 30};
 // A chart tooltip is centred on x but kept inside its card: one that stuck out past the screen edge made the phone
 // zoom the whole app out (owner, 21 Dec 2026).
 function placeTip(tip, x) {
@@ -145,7 +148,7 @@ function placeTip(tip, x) {
 }
 const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 'null') : localStorage.setItem(k, JSON.stringify(v));
 const wibDay = iso => new Date(iso).toLocaleDateString('en-CA', {timeZone: 'Asia/Jakarta'});   // the owner's calendar day
-const vidId = u => ((u || '').match(/(?:shorts\/|watch\?v=|youtu\.be\/|\/reel\/|\/p\/)([\w-]+)/) || [])[1];
+const vidId = u => ((u || '').match(/(?:shorts\/|watch\?v=|youtu\.be\/|\/reel\/|\/p\/|\/videos\/)([\w-]+)/) || [])[1];
 
 function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms); }
 
@@ -239,7 +242,7 @@ function renderHome(d) {
           `<button data-n="${n}" class="${RANGE[k] === n ? 'on' : ''}">${t}</button>`).join('')}</div><div class="spark" id="sp-${k}"></div>` : ''}</div>`;
   }).join('');
   const draw = k => { const el = $('sp-' + k); if (el) spark(el, d.history?.[k], 'f', PL[k].color, PL[k].fl, RANGE[k]); };
-  ['youtube', 'instagram', 'tiktok'].forEach(draw);
+  Object.keys(PL).forEach(draw);
   $('cards').querySelectorAll('.rng').forEach(g => g.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     RANGE[g.dataset.k] = +b.dataset.n; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(g.dataset.k);
@@ -268,7 +271,9 @@ function renderTokWarn(d) {
     if (left <= 14) items.push([k, left > 0 ? `Sambungan ${PL[k].label} habis ${left} hari lagi` : `Sambungan ${PL[k].label} sudah habis`]);
   }
   if (T.youtube?.broken) items.push(['youtube', 'Sambungan YouTube putus']);
-  $('tokwarn').innerHTML = items.map(([k, t]) => `<div class="card msg err" style="margin-top:0">⚠️ <b>${esc(t)}</b>: upload ke ${PL[k].label} bisa gagal.
+  const fbw = T.facebook?.broken ? `<div class="card msg err" style="margin-top:0">⚠️ <b>Sambungan Facebook putus</b>: upload ke Facebook bisa gagal.
+    <div class="small">Bikin token baru di Pengguna sistem (business.facebook.com), lalu ganti secret FB_PAGE_TOKEN di GitHub.</div></div>` : '';
+  $('tokwarn').innerHTML = fbw + items.map(([k, t]) => `<div class="card msg err" style="margin-top:0">⚠️ <b>${esc(t)}</b>: upload ke ${PL[k].label} bisa gagal.
     <a class="btn" href="${page[k]}">🔗 Sambungkan ulang ${PL[k].label}</a></div>`).join('');
 }
 
@@ -286,7 +291,7 @@ function renderWeek(d) {
     const a = gainDays(H.youtube, 'v', 7), b = gainDays(H.youtube, 'v', 7, 7);
     if (a != null && b != null) rows.push(['👁 Views YT', a, b, fmt]);
   }
-  for (const k of ['youtube', 'instagram', 'tiktok']) {
+  for (const k of Object.keys(PL)) {
     const a = gainDays(H[k], 'f', 7), b = gainDays(H[k], 'f', 7, 7);
     if (a != null && b != null) rows.push([`👥 ${PL[k].fl} ${PL[k].short}`, a, b, fmt]);
   }
@@ -353,7 +358,7 @@ function renderTraffic(d) {
 
 // ---- Ringkasan > views & shares per account, as bars (no grand total: the owner wants each account on its own) ----
 const fmtH = h => h == null ? '—' : (h >= 100 ? fmt(Math.round(h)) : String(h).replace('.', ',')) + ' jam';
-const SUM_PL = ['youtube', 'instagram'];   // TikTok joins once its read scopes pass TikTok's review
+const SUM_PL = ['youtube', 'instagram', 'facebook'];   // TikTok joins once its read scopes pass TikTok's review
 function renderSum(d) {
   const P = d.platforms || {};
   const group = (key, title) => {
@@ -364,13 +369,13 @@ function renderSum(d) {
         <div class="lb"><span>${PL[k].label}${P[k].views_scope ? ` <span class="mute small">(${esc(P[k].views_scope)})</span>` : ''}</span><b>${fmt(P[k][key])}</b></div>
         <div class="bar"><i style="width:${Math.max(2, P[k][key] / max * 100).toFixed(1)}%;background:${PL[k].color}"></i></div></div>`).join('');
   };
-  const yt = P.youtube || {};
+  const wh = ['youtube', ...SUM_PL.filter(k => k !== 'youtube' && P[k]?.watch_hours != null)];   // accounts whose watch time can be read
   $('sum').innerHTML = `<div class="mainl" style="font-weight:700;color:var(--ink)">📈 Per akun ${SRC('stat')}</div>
     ${group('views', '👁 Views')}
     <div class="mainl" style="margin-top:12px;font-weight:700;color:var(--ink)">⏱ Jam tonton</div>
-    <div class="barrow"><div class="lb"><span>YouTube</span><b>${yt.watch_hours != null ? fmtH(yt.watch_hours) : 'belum terbaca'}</b></div></div>
+    ${wh.map(k => `<div class="barrow"><div class="lb"><span>${PL[k].label}</span><b>${P[k]?.watch_hours != null ? fmtH(P[k].watch_hours) : 'belum terbaca'}</b></div></div>`).join('')}
     ${group('shares', '↗ Dibagikan')}
-    <div class="mute small">YouTube = semua video di channel; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.</div>`;
+    <div class="mute small">YouTube & Facebook = semua video; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.</div>`;
 }
 
 // ---- Ringkasan > daily bar chart (YouTube Analytics; without it: daily views from the saved history) ----
@@ -445,8 +450,8 @@ function vidCard(r, i, withPl) {
       ${r.pl === 'youtube' && r.views != null ? `<button class="vana" data-i="${i}">🔍 ${DATA.platforms.youtube.curves?.[ytId(r)] ? 'Titik kabur & analisa' : 'Analisa video'}</button><div class="vpanel" id="vp-${i}"></div>` : ''}</div>`;
 }
 function renderVideo() {
-  $('seg').innerHTML = [['best', '🏆 Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
-    .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}">${t}</button>`).join('');
+  $('seg').innerHTML = [['best', 'Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
+    .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}"><span class="ic">${k === 'best' ? '🏆' : LOGO(k, 20)}</span>${t}</button>`).join('');
   $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; renderVideo(); });
   $('vqx').style.display = VQ ? '' : 'none';
   if (!DATA) return;
@@ -757,7 +762,7 @@ function renderUploads(d) {
   const groups = [...by.values()].sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   const today = wibDay(new Date().toISOString()), tod = groups.filter(g => g.at && wibDay(g.at) === today), old = groups.filter(g => !tod.includes(g));
   const row = g => `<div class="rw"><div class="grow"><div class="t">${esc(nice(g.video))}</div><div class="w">${esc(g.at ? (tod.includes(g) ? hm(g.at) : tgl(g.at)) : '')}</div></div>
-      <div class="lgs">${PLATS.map(k => g.list.find(x => x.platform === k)).filter(Boolean).map(x => LOGO(x.platform, 30, '', x.link)).join('')}</div></div>`;
+      <div class="lgs">${UPL.map(k => g.list.find(x => x.platform === k)).filter(Boolean).map(x => LOGO(x.platform, 30, '', x.link)).join('')}</div></div>`;
   $('n-done').textContent = tod.length;
   $('ups').innerHTML = (tod.length ? `<div class="rowl">${tod.map(row).join('')}</div>` : '<div class="card mute small">Belum ada yang selesai hari ini.</div>')
     + (old.length ? `<details class="rwall"><summary>Lihat semua riwayat (${old.length}) →</summary><div class="rowl">${old.map(row).join('')}</div></details>` : '');
@@ -808,7 +813,7 @@ function fmtName(f) {   // a format typed in post.json -> the app's own spelling
 function videoList() {   // one entry per video (any platform), newest first, with its format when known
   const posted = (LOG?.posted || DATA?.posted || []), by = new Map();
   const fmtOf = {};
-  for (const k of ['youtube', 'instagram']) for (const r of DATA?.platforms?.[k]?.recent || []) { const id = vidId(r.url); if (id && r.format) fmtOf[id] = r.format; }
+  for (const k of PLATS) for (const r of DATA?.platforms?.[k]?.recent || []) { const id = vidId(r.url); if (id && r.format) fmtOf[id] = r.format; }
   for (const x of posted) {
     const key = x.blob || x.video, g = by.get(key) || {video: x.video, at: x.at, format: null, plats: []};
     if ((x.at || '') < (g.at || '')) g.at = x.at;
@@ -868,7 +873,7 @@ async function loadExtras(force) {
     RUNNING = runs.filter(r => r.status !== 'completed');
     const list = [];
     for (const {v: video, d: post, blob} of await queueItems()) {
-      const want = ['youtube', 'tiktok', 'instagram'].filter(k => post[k]);
+      const want = UPL.filter(k => post[k]);
       const done = new Set((LOG?.posted || DATA?.posted || []).filter(x => (blob && x.blob === blob) || x.video === video).map(x => x.platform));
       const waiting = (post.post_at && !post.started) || (post.started && Date.now() - new Date(post.started) < 30 * 6e4);   // scheduled, or upload just started
       if (!waiting) list.push({video, missing: want.filter(k => !done.has(k)), done: [...done]});
@@ -1034,7 +1039,7 @@ function renderQueue() {
   const items = (QUEUE || []).filter(q => q.missing.length), run = RUNNING.length;
   const html = items.filter(q => !FAILV.has(q.video)).map(q => `<div class="actc">
       <div class="t">${esc(nice(q.video))}</div><div class="w">Belum ke semua platform</div>
-      <div class="tiles">${PLATS.filter(k => q.done.includes(k) || q.missing.includes(k)).map(k => tile(k, q.missing.includes(k) ? 'bad' : 'ok')).join('')}</div>
+      <div class="tiles">${UPL.filter(k => q.done.includes(k) || q.missing.includes(k)).map(k => tile(k, q.missing.includes(k) ? 'bad' : 'ok')).join('')}</div>
       ${q.missing.map(p => `<button class="bigb" data-v="${esc(q.video)}" data-p="${p}" ${run ? 'disabled' : ''}>🔁 Ulangi ${PL[p]?.label || p} aja</button>`).join('')}
       ${q.missing.length > 1 ? `<button class="bigb sec" data-v="${esc(q.video)}" data-p="${q.missing.join(',')}" ${run ? 'disabled' : ''}>Ulangi semua</button>` : ''}
       ${run ? '<div class="warnl">⏳ Upload lagi jalan. Tombol nyala lagi kalau udah selesai.</div>' : ''}</div>`).join('');
@@ -1109,10 +1114,10 @@ $('ideasave').onclick = async () => {
 function renderComments() {
   const hist = [...(LOG?.replied?.history || [])].reverse(), gone = store('cmDeleting') || {}, sending = store('cmSending') || {};
   if (!LOG) { $('cms').innerHTML = '<div class="empty">Memuat…</div>'; return; }
-  const err = ['youtube', 'instagram'].map(k => LOG.replied?.[k + '_error'] ? `<div class="msg err">⚠️ ${PL[k].label}: ${esc(LOG.replied[k + '_error'])}</div>` : '').join('');
+  const err = ['youtube', 'instagram', 'facebook'].map(k => LOG.replied?.[k + '_error'] ? `<div class="msg err">⚠️ ${PL[k].label}: ${esc(LOG.replied[k + '_error'])}</div>` : '').join('');
   if (!hist.length) {
     $('cms').innerHTML = err + `<div class="empty">Belum ada catatan komentar.<br>Mulai dari run auto-balas berikutnya (tiap jam),
-      komentar yang dibalas bot muncul di sini.<br><br>Total dibalas sejauh ini: YouTube ${(LOG.replied?.youtube || []).length}, Instagram ${(LOG.replied?.instagram || []).length}</div>`;
+      komentar yang dibalas bot muncul di sini.<br><br>Total dibalas sejauh ini: YouTube ${(LOG.replied?.youtube || []).length}, Instagram ${(LOG.replied?.instagram || []).length}, Facebook ${(LOG.replied?.facebook || []).length}</div>`;
     return;
   }
   // On top only what may need the owner: comments the bot skipped in the last 3 days. Everything answered (and older skips)
@@ -1175,7 +1180,7 @@ async function renderRuns() {
 
 
 // ---- Upload queue: videos waiting on post-queue, their time (post_at), post now, and the result of each upload ----
-const QPL = {youtube:'YouTube', tiktok:'TikTok', instagram:'Instagram'};
+const QPL = {youtube:'YouTube', tiktok:'TikTok', instagram:'Instagram', facebook:'Facebook'};
 const b64 = t => btoa(unescape(encodeURIComponent(t)));
 const toLocalInput = iso => { const d = new Date(iso || Date.now() + 36e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 let QBUSY = false, QLOADED = 0, QEDIT = 0, QITEMS = [], QTAKEN = [];   // QEDIT: owner is picking a time, don't redraw
@@ -1304,7 +1309,7 @@ async function loadQueue(force) {
       if (run && failed.length && run.status === 'completed') {
         fv.add(v);
         ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w">${esc(tgl(run.created_at))} · gagal ke ${failed.map(k => QPL[k]).join(', ')}</div>
-          <div class="tiles">${PLATS.filter(k => jobs[k]).map(k => tile(k, jst(k))).join('')}</div>
+          <div class="tiles">${UPL.filter(k => jobs[k]).map(k => tile(k, jst(k))).join('')}</div>
           ${TOKEN ? failed.map(k => `<button class="bigb" data-a="retry" data-p="${k}">🔁 Ulangi ${QPL[k]} aja</button>`).join('')
             + (failed.length > 1 ? `<button class="bigb sec" data-a="retry" data-p="${failed.join(',')}">🔁 Ulangi yang gagal</button>` : '') : ''}
           <a class="bigb sec" ${ext(run.html_url)}>📄 Lihat alasan gagal</a></div>`);
@@ -1313,7 +1318,7 @@ async function loadQueue(force) {
       const others = items.filter(x => x.v !== v && x.d.post_at).map(x => +new Date(x.d.post_at));
       if (going) { if (d.post_at) QTAKEN.push(+new Date(d.post_at)); } else QITEMS.push({v, at: d.post_at, title});
       qh.push(`<div class="sc" data-v="${esc(v)}"><div class="cv" style="background:${cover(v)}"><span class="when">${esc(badge)}</span><div class="t">${esc(title)}</div></div>
-        <div class="bd">${going ? '' : r2Warn(d)}${Object.keys(jobs).length ? `<div class="tiles">${PLATS.map(k => tile(k, jst(k))).join('')}</div>` : ''}
+        <div class="bd">${going ? '' : r2Warn(d)}${Object.keys(jobs).length ? `<div class="tiles">${UPL.filter(k => k !== 'facebook' || jobs[k]).map(k => tile(k, jst(k))).join('')}</div>` : ''}
         ${TOKEN && !going ? `<input type="datetime-local" min="${toLocalInput(new Date().toISOString())}" value="${toLocalInput(d.post_at)}">
         <div class="chips">${peakChips(others)}</div>
         <div class="acts sq"><button data-a="save">💾 Simpan</button><button class="pri" data-a="now">🚀 Upload</button>
@@ -1331,7 +1336,7 @@ async function loadQueue(force) {
     $('results').innerHTML = rows.length ? rows.map(({r, jobs}) => { const f = failedOf(jobs);
       const st = r.status !== 'completed' ? ['run', '⏳ jalan'] : f.length || r.conclusion !== 'success' ? ['bad', '❌ ada yang gagal'] : ['ok', '✅ sukses'];
       return `<a class="card" style="display:block;text-decoration:none" ${ext(r.html_url)}><div class="up-v">${esc(vidOf(r).replace(/\.mp4$/, '') || 'Upload')}</div>
-        <div class="mute small">${esc(tgl(r.created_at))}</div><div class="q-st ${st[0]}">${st[1]}</div><div class="lgs" style="margin-top:8px">${PLATS.filter(k => jobs[k]).map(k => LOGO(k, 28, jobs[k].status !== 'completed' ? 'run' : ['success', 'skipped'].includes(jobs[k].conclusion) ? 'ok' : 'bad')).join('')}</div></a>`; }).join('')
+        <div class="mute small">${esc(tgl(r.created_at))}</div><div class="q-st ${st[0]}">${st[1]}</div><div class="lgs" style="margin-top:8px">${UPL.filter(k => jobs[k]).map(k => LOGO(k, 28, jobs[k].status !== 'completed' ? 'run' : ['success', 'skipped'].includes(jobs[k].conclusion) ? 'ok' : 'bad')).join('')}</div></a>`; }).join('')
       : '<div class="empty">Belum ada upload.</div>';
   } catch (e) { $('sched').innerHTML = `<div class="card msg err">Gagal memuat antrean: ${esc(e.message)}</div>`; }
   QBUSY = false;
@@ -1355,7 +1360,7 @@ $('sched').onclick = $('actq').onclick = async e => {
     if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
       if (!confirm(`Upload ulang ke ${plats} aja? Platform lain nggak diulang.`)) throw new Error('batal');
       await runPost(v, b.dataset.p); toast(`Upload ulang ke ${plats} dimulai 🔁 hasilnya muncul di sini`, 5000); }
-    if (a === 'now') { if (!confirm('Upload video ini sekarang ke YouTube, TikTok, dan Instagram?')) throw new Error('batal');
+    if (a === 'now') { if (!confirm('Upload video ini sekarang ke YouTube, TikTok, Instagram, dan Facebook?')) throw new Error('batal');
       const how = await queueEdit([{video: v, start: true}]); wait = how === 'wf';
       toast('Upload dimulai 🚀 hasilnya muncul di sini' + viaWf(how), 5000); }
     setTimeout(() => loadQueue(true), wait ? 45e3 : 2500);
@@ -1376,19 +1381,19 @@ function muHint() {
   const p = MU_WHEN === 'peak' && muPeak();
   $('mu-whenhint').textContent = MU_WHEN === 'peak' ? (p ? 'Jam rame berikutnya yang kosong: ' + when(p) + ' WIB' : '')
     : MU_WHEN === 'now' ? 'Langsung diupload begitu file selesai terkirim.' : 'Jam bisa diubah lagi nanti di kartu antrean.';
-  ['yt', 'tt', 'ig'].forEach(k => $('mu-' + k + 'box').style.display = $('mu-' + k).checked ? '' : 'none');
+  ['yt', 'tt', 'ig', 'fb'].forEach(k => $('mu-' + k + 'box').style.display = $('mu-' + k).checked ? '' : 'none');
   $('mu-go').textContent = MU_WHEN === 'now' ? '🚀 Upload sekarang' : '⬆️ Kirim ke antrean'; $('mu-long').style.display = MU_LONG ? '' : 'none';
 }
 const muWhen = w => { MU_WHEN = w; $('mu-when').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.w === w)); };
 // Over 3 minutes = a normal YouTube video, not a Short (owner 22 Dec 2026): it goes out at once, to YouTube only, and
 // takes no busy hour. Only the starting choice: everything can still be changed. A short file puts the usual choice back.
 function muLong(on) {
-  if (on !== MU_LONG) { MU_LONG = on; muWhen(on ? 'now' : 'peak'); $('mu-yt').checked = true; $('mu-tt').checked = $('mu-ig').checked = !on; }
+  if (on !== MU_LONG) { MU_LONG = on; muWhen(on ? 'now' : 'peak'); $('mu-yt').checked = true; $('mu-tt').checked = $('mu-ig').checked = $('mu-fb').checked = !on; }
   muHint();
 }
 $('mu-when').onclick = e => { const b = e.target.closest('button'); if (!b) return; muWhen(b.dataset.w);
   if (MU_WHEN === 'pick' && !$('mu-at').value) $('mu-at').value = toLocalInput(muPeak()); muHint(); };
-['mu-yt', 'mu-tt', 'mu-ig'].forEach(id => $(id).onchange = muHint);
+['mu-yt', 'mu-tt', 'mu-ig', 'mu-fb'].forEach(id => $(id).onchange = muHint);
 $('manual').addEventListener('toggle', () => { if (!$('manual').open) return; muHint();
   if (!TOKEN) $('mu-msg').textContent = 'Simpan token GitHub dulu (di atas) buat upload manual.'; });
 $('mu-file').onchange = () => { const f = $('mu-file').files[0]; $('mu-info').textContent = '';
@@ -1428,17 +1433,18 @@ async function r2Put(f, blob, name, onp) {
 $('mu-go').onclick = () => working(async () => {
   const msg = t => $('mu-msg').textContent = t, prog = $('mu-prog'), f = $('mu-file').files[0];
   if (!TOKEN) return msg('Simpan token GitHub dulu (di atas) buat upload manual.');
-  const on = {youtube: $('mu-yt').checked, tiktok: $('mu-tt').checked, instagram: $('mu-ig').checked};
+  const on = {youtube: $('mu-yt').checked, tiktok: $('mu-tt').checked, instagram: $('mu-ig').checked, facebook: $('mu-fb').checked};
   try {
     if (!f) throw new Error('pilih file videonya dulu');
     if (!/\.mp4$/i.test(f.name) && f.type !== 'video/mp4') throw new Error('file harus .mp4');
     if (f.size > 95e6) throw new Error('file lebih dari 95 MB, kecilin dulu (GitHub maks ~95 MB)');
-    if (!on.youtube && !on.tiktok && !on.instagram) throw new Error('pilih minimal satu platform');
-    const title = $('mu-title').value.trim(), desc = $('mu-desc').value.trim(), tt = $('mu-tt-cap').value.trim(), ig = $('mu-ig-cap').value.trim() || tt;
+    if (!on.youtube && !on.tiktok && !on.instagram && !on.facebook) throw new Error('pilih minimal satu platform');
+    const title = $('mu-title').value.trim(), desc = $('mu-desc').value.trim(), tt = $('mu-tt-cap').value.trim(), ig = $('mu-ig-cap').value.trim() || tt, fbc = $('mu-fb-cap').value.trim() || ig;
     if (on.youtube && !title) throw new Error('judul YouTube masih kosong');
     if (on.youtube && /[<>]/.test(title + desc)) throw new Error('judul/deskripsi YouTube nggak boleh pakai tanda < atau >');
     if (on.tiktok && !tt) throw new Error('caption TikTok masih kosong');
     if (on.instagram && !ig) throw new Error('caption Instagram masih kosong');
+    if (on.facebook && !fbc) throw new Error('caption Facebook masih kosong');
     let at = null;
     if (MU_WHEN === 'peak') { at = muPeak(); if (!at) throw new Error('nggak nemu jam rame yang kosong, pilih jam sendiri'); }
     if (MU_WHEN === 'pick') { const t = new Date($('mu-at').value); if (!$('mu-at').value || isNaN(t)) throw new Error('isi tanggal & jam dulu');
@@ -1450,12 +1456,13 @@ $('mu-go').onclick = () => working(async () => {
     const blobId = await gitBlobId(f);
     let log = [];
     try { log = (await dbAll())?.posted || GITON && await (await fetch(`https://raw.githubusercontent.com/${REPO}/post-log/posted.json?t=${Date.now()}`, {cache: 'no-store'})).json(); } catch {}
-    const dup = PLATS.filter(k => on[k] && Array.isArray(log) && log.some(e => e.platform === k && e.blob === blobId));
+    const dup = UPL.filter(k => on[k] && Array.isArray(log) && log.some(e => e.platform === k && e.blob === blobId));
     if (dup.length && !confirm(`Video yang sama persis udah pernah diupload ke ${dup.map(k => QPL[k]).join(', ')}. Platform itu bakal dilewati (anti-dobel). Lanjut?`)) throw new Error('batal');
     const post = {format: $('mu-format').value};
     if (on.youtube) post.youtube = {title, description: desc, tags: $('mu-tags').value.split(',').map(x => x.trim()).filter(Boolean), privacy: 'public'};
     if (on.tiktok) post.tiktok = {caption: tt};
     if (on.instagram) post.instagram = {caption: ig};
+    if (on.facebook) post.facebook = {caption: fbc};
     if (at) post.post_at = at;
     if (MU_WHEN === 'now') post.started = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     msg('Ngirim video… jangan tutup app');
@@ -1483,8 +1490,8 @@ $('mu-go').onclick = () => working(async () => {
     if (MU_WHEN === 'now') await runPost(name);
     prog.value = 100;
     toast(MU_WHEN === 'now' ? 'Upload dimulai 🚀 hasilnya muncul di tab Upload' : 'Masuk antrean ✅ diupload ' + when(at) + ' WIB', 6000);
-    msg('✅ ' + (MU_WHEN === 'now' ? 'Lagi diupload ke ' : 'Dijadwal ' + when(at) + ' WIB ke ') + PLATS.filter(k => on[k]).map(k => QPL[k]).join(', ') + '.');
-    ['mu-file', 'mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap'].forEach(id => $(id).value = ''); $('mu-info').textContent = ''; muLong(false);
+    msg('✅ ' + (MU_WHEN === 'now' ? 'Lagi diupload ke ' : 'Dijadwal ' + when(at) + ' WIB ke ') + UPL.filter(k => on[k]).map(k => QPL[k]).join(', ') + '.');
+    ['mu-file', 'mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap', 'mu-fb-cap'].forEach(id => $(id).value = ''); $('mu-info').textContent = ''; muLong(false);
     setTimeout(() => loadQueue(true), 2500);
   } catch (e) {
     if (e.message === 'batal') msg('');
@@ -1737,7 +1744,7 @@ function lkIn(tok, resumed) {   // logged in, until lockNow()
   document.documentElement.classList.remove('locked', 'pinset'); if (resumed) sessSeen(); else sessSave(); appStart();
 }
 // What the owner was typing (no secrets in these) survives a lock, in this tab only.
-const DRAFTS = ['mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap', 'ideatx'];
+const DRAFTS = ['mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap', 'mu-fb-cap', 'ideatx'];
 const drafts = () => JSON.stringify(Object.fromEntries(DRAFTS.map(id => [id, $(id).value]).filter(x => x[1])));
 let TOUCHED = 0, RELOAD = false;
 function lockNow() {   // the token, the database pass and typed passwords go at once; the reload then empties the rest
@@ -1936,13 +1943,15 @@ const EN_PHRASES = [
   ['Dipakai kartu "Hari ini".', 'Used by the "Today" card.'],
   ['✅ Tersimpan di HP ini. Dipakai tombol ⚡, jadwal upload, kotak ide dan hapus balasan.', '✅ Saved on this phone. Used by ⚡, upload schedule, idea box and deleting replies.'],
   ['Belum ada. Tombol ⚡, jadwal upload, kotak ide dan hapus balasan bakal minta token pas dipakai.', 'Not set. ⚡, upload schedule, idea box and deleting replies will ask for it when used.'],
-  ['YouTube = semua video di channel; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.', 'YouTube = every video on the channel; Instagram = latest posts. TikTok follows once TikTok\'s review is done.'],
+  ['YouTube & Facebook = semua video; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.', 'YouTube & Facebook = every video; Instagram = latest posts. TikTok follows once TikTok\'s review is done.'],
+  ['Sambungan Facebook putus', 'Facebook connection broken'], ['upload ke Facebook bisa gagal.', 'uploads to Facebook may fail.'],
+  ['Bikin token baru di Pengguna sistem (business.facebook.com), lalu ganti secret FB_PAGE_TOKEN di GitHub.', 'Make a new token under System users (business.facebook.com), then replace the FB_PAGE_TOKEN secret on GitHub.'],
   ['Tersimpan di repo. Pas lu minta bikin video, Claude ambil dari sini.', 'Saved in the repo. When you ask for a video, Claude picks from here.'],
   ['Ketik ide video yang kepikiran… (misal: kenapa kucing suka kardus?)', 'Type a video idea… (e.g. why do cats love boxes?)'],
   ['Angka diambil dari YouTube & Instagram tiap 10 menit, dan aplikasi ini mengecek data baru tiap menit.', 'Numbers are read from YouTube & Instagram every 10 minutes, and this app checks for new data every minute.'],
   ['Tombol ⚡, atur jadwal, ulangi upload, kotak ide dan hapus balasan butuh token GitHub sekali aja (izin Actions + Contents: Read and write), disimpan di HP ini saja.', '⚡, scheduling, retrying uploads, the idea box and deleting replies need a GitHub token once (Actions + Contents: Read and write), kept on this phone only.'],
   ['Antrean kosong: semua video sudah terupload', 'Queue empty: every video is uploaded'],
-  ['Upload video ini sekarang ke YouTube, TikTok, dan Instagram?', 'Upload this video to YouTube, TikTok and Instagram now?'],
+  ['Upload video ini sekarang ke YouTube, TikTok, Instagram, dan Facebook?', 'Upload this video to YouTube, TikTok, Instagram and Facebook now?'],
   ['Hapus token GitHub dari HP ini?', 'Remove the GitHub token from this phone?'],
   ['Tempel token GitHub (izin Actions: Read and write):', 'Paste a GitHub token (Actions: Read and write):'],
   ['butuh token GitHub (cukup sekali di HP/browser ini, disimpan di sini aja). Tempel token sekarang?', 'needs a GitHub token (once per phone/browser, kept here only). Paste it now?'],
@@ -2148,7 +2157,7 @@ const EN_PHRASES = [
 ];
 const EN_EXACT = {'Batal': 'Cancel', 'Ide': 'Ideas', 'Udah': 'Done', 'Balikin': 'Restore', 'Tahan': 'Hold', 'Udah dibikin': 'Made', 'batal': 'cancelled',
                   'Subscriber': 'Subscribers', 'Normal': 'Normal', 'Video': 'Videos', 'Upload': 'Upload', 'Lainnya': 'Other', 'Post': 'Posts', 'Profil': 'Profile', 'Semua': 'All'};
-const EN_RX = [[/Try again (\d+) detik/g, 'Try again in $1 s'], [/🔁 Ulangi (YouTube|TikTok|Instagram)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
+const EN_RX = [[/Try again (\d+) detik/g, 'Try again in $1 s'], [/🔁 Ulangi (YouTube|TikTok|Instagram|Facebook)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram|Facebook) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
   [/(\d[\d.,]*) rb\b/g, '$1K'], [/(\d[\d.,]*) jt\b/g, '$1M'], [/(\d[\d.,]*) jam\b/g, '$1 h'], [/(\d+) hari\b/g, '$1 days'],
   [/(\d+) video\b/g, '$1 videos'], [/\bbelum$/g, 'not yet'], [/\bdalam (\d+) hari\b/g, 'in $1 days'], [/\brata-rata\b/g, 'avg'], [/\/hari\b/g, '/day'], [/\bGrafik\b/g, 'Chart']];
 const EN_SORTED = EN_PHRASES.slice().sort((a, b) => b[0].length - a[0].length);

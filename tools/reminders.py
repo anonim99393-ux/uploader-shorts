@@ -89,7 +89,7 @@ def weekly(a):
     else:
         g = gain(H.get('youtube'), 'v', 7)
         if g is not None: lines.append(f'👁 YouTube: {fmt(g)} views')
-    for k, label, unit in (('youtube', 'YouTube', 'subscriber'), ('instagram', 'Instagram', 'followers'), ('tiktok', 'TikTok', 'followers')):
+    for k, label, unit in (('youtube', 'YouTube', 'subscriber'), ('instagram', 'Instagram', 'followers'), ('tiktok', 'TikTok', 'followers'), ('facebook', 'Facebook', 'followers')):
         g = gain(H.get(k), 'f', 7)
         if g is not None: lines.append(f'👥 {label}: {"+" if g >= 0 else "−"}{fmt(abs(g))} {unit} (sekarang {fmt((P.get(k) or {}).get("followers"))})')
     today = datetime.now(WIB).date()

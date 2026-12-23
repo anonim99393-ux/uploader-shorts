@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sets up the Cloudflare side of Proyek GP: R2 lifecycle + CORS on the bucket, the D1 database and its tables.
-Safe to run again: it creates only what is missing and never drops anything. Stdlib only; run by cloud-setup.yml.
+Safe to run again: it creates only what is missing and drops nothing but post_log after copying it into a new table (once, to add Facebook). Stdlib only; run by cloud-setup.yml.
 Env: CLOUDFLARE_API_TOKEN. The repo and its logs are public: the account id may show (it is no key), keys never."""
 import json, os, re, sys, urllib.error, urllib.request
 
@@ -59,6 +59,19 @@ print(f'database {DB}:', 'sudah ada' if db else 'dibuat')
 db = db or call('POST', d1, {'name': DB, 'primary_location_hint': 'apac'})
 q = f"{d1}/{mask(db['uuid'])}/query"
 call('POST', q, {'sql': load('schema.sql')})
+# post_log made before Facebook was added only allows youtube/tiktok/instagram: SQLite cannot change a CHECK, so the
+# table is copied into a new one (same columns, same rows, ids kept) and swapped in. Rows are counted before the swap.
+old = call('POST', q, {'sql': "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'post_log'"})[0]['results']
+if old and "'facebook'" not in old[0]['sql']:
+    new = re.search(r'CREATE TABLE IF NOT EXISTS post_log \((.*?)\n\);', load('schema.sql'), re.S).group(1)
+    cols = 'id, content_id, platform, repost_no, video, status, link, format, publish_at, error, run_id, at'
+    call('POST', q, {'sql': f'DROP TABLE IF EXISTS post_log_new; CREATE TABLE post_log_new ({new}\n); '
+                            f'INSERT INTO post_log_new ({cols}) SELECT {cols} FROM post_log;'})
+    n = [call('POST', q, {'sql': f'SELECT count(*) AS n FROM {t}'})[0]['results'][0]['n'] for t in ('post_log', 'post_log_new')]
+    if n[0] != n[1]: sys.exit(f'GAGAL: salinan post_log tidak lengkap ({n[1]} dari {n[0]} baris); tabel lama tidak diubah')
+    call('POST', q, {'sql': 'DROP TABLE post_log; ALTER TABLE post_log_new RENAME TO post_log; '
+                            'CREATE INDEX IF NOT EXISTS post_log_at ON post_log (at);'})
+    print(f'post_log: Facebook ditambahkan ({n[0]} baris catatan upload ikut dipindah)')
 call('POST', q, {'sql': "DELETE FROM post_log WHERE video = 'tes-db.mp4'"})   # left by gp_db.py selftest
 if sys.argv[1:] == ['cleanup']: sys.exit()
 rows = call('POST', q, {'sql': "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf%' ESCAPE '\\' ORDER BY name"})[0]['results']

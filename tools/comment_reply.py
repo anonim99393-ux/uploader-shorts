@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Auto-reply to new comments on the channel's YouTube videos and Instagram posts. Stdlib only.
+"""Auto-reply to new comments on the channel's YouTube videos, Instagram posts and Facebook Page videos. Stdlib only.
 
-  python3 tools/comment_reply.py --yt-token yt.json --ig-token ig.json --log replied.json --report report.txt
+  python3 tools/comment_reply.py --yt-token yt.json --ig-token ig.json --fb-token fb.json --log replied.json --report report.txt
 
 Each new comment (from someone else, not answered before, at most --days old) goes to Gemini, which writes a short
 casual reply as the channel admin, or says to skip it (spam, links, promotion, hate, sexual content, nonsense).
@@ -10,7 +10,7 @@ answered twice. At most --max replies per run, so the account does not look like
 The last 100 handled comments (text, reply or skip reason, reply id) are kept in the log's "history" list, so the
 monitoring app can show them and the owner can have a bad reply deleted (comment-delete.yml).
 Env: GEMINI_API_KEY, GEMINI_MODEL (default gemini-flash-latest), YT_CLIENT_ID, YT_CLIENT_SECRET,
-     IG_* as in instagram_upload.py, DRY=1 (write the replies but post nothing).
+     IG_* as in instagram_upload.py, FB_* as in facebook_upload.py, DRY=1 (write the replies but post nothing).
 The report (only when something was answered or an error is new) is plain text for Telegram.
 """
 import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -24,7 +24,7 @@ FALLBACK = ['gemini-2.5-flash', 'gemini-flash-lite-latest']
 GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/'
 YT = 'https://www.googleapis.com/youtube/v3/'
 
-PROMPT = """Kamu admin channel "Gabut Produktif" (YouTube Shorts / Instagram Reels berisi fakta unik, sains, dan
+PROMPT = """Kamu admin channel "Gabut Produktif" (YouTube Shorts / Instagram Reels / Facebook Reels berisi fakta unik, sains, dan
 pengetahuan sehari-hari dengan animasi). Tulis SATU balasan untuk komentar penonton di bawah.
 
 Aturan balasan:
@@ -277,11 +277,80 @@ def instagram(a, done, budget, since):
     return out, max(0, len(todo) - budget)
 
 
+# ---------- Facebook Page ----------
+
+def fb_page(token_file):
+    """(the Page's token record, the Graph address) with the token uploads use; its permissions cover comments too."""
+    import facebook_upload as fb
+    try:
+        return fb.fresh(token_file), f'{fb.GRAPH}/{fb.VER}'
+    except (fb.Fail, OSError) as e:
+        raise Fail(f'token Facebook tidak bisa dipakai: {e}'[:300])
+
+
+def fb_reply(tok, base, cid, text):
+    """Answer a comment as the Page; (status, answer)."""
+    return http(f'{base}/{cid}/comments', urllib.parse.urlencode({'message': text, 'access_token': tok['access_token']}).encode(),
+                {'Content-Type': 'application/x-www-form-urlencoded'}, 'POST')
+
+
+def facebook(a, done, budget, since):
+    tok, base = fb_page(a.fb_token)
+    pid = str(tok['page_id'])
+
+    def get(path, **q):
+        st, j = http(f'{base}/{path}?' + urllib.parse.urlencode({**q, 'access_token': tok['access_token']}))
+        if st != 200:
+            if (j.get('error') or {}).get('code') in (10, 200):
+                raise Fail('izin komentar Facebook kurang: token pengguna sistem perlu pages_read_user_content + pages_manage_engagement')
+            raise Fail(f'Facebook HTTP {st}: {err_text(j)}')
+        return j
+
+    link = lambda u: u if (u or '').startswith('http') else 'https://www.facebook.com' + (u or '/' + pid)
+    mine = lambda c: str((c.get('from') or {}).get('id')) == pid
+    vids = get(f'{pid}/videos', type='uploaded', limit=50,
+               fields='id,title,description,created_time,permalink_url,comments.summary(true).limit(0)').get('data', [])
+    oldest = (datetime.now(timezone.utc) - timedelta(days=60)).strftime('%Y-%m-%dT%H:%M:%S')
+    todo, checked = [], 0
+    for i, v in enumerate(vids):
+        if v.get('created_time', '') < oldest: break
+        if not ((v.get('comments') or {}).get('summary') or {}).get('total_count') and i: continue   # the newest is always read: shows a missing permission
+        checked += 1
+        title = (v.get('title') or v.get('description') or '').split('\n')[0][:150]
+        cs = get(f'{v["id"]}/comments', filter='toplevel', order='reverse_chronological', limit=50,
+                 fields='id,message,from{id,name},created_time,permalink_url,comments.limit(25){from{id}}')
+        for c in cs.get('data', []):
+            if c['id'] in done or mine(c) or c.get('created_time', '')[:19] < since[:19]: continue
+            if any(mine(r) for r in (c.get('comments') or {}).get('data', [])):
+                done.add(c['id']); continue   # answered by hand already
+            if not (c.get('message') or '').strip():   # only a sticker or a photo: nothing to answer
+                done.add(c['id']); continue
+            todo.append((c['created_time'], c['id'], title, (c.get('from') or {}).get('name') or 'Penonton Facebook', c['message'],
+                         link(c.get('permalink_url') or v.get('permalink_url'))))
+    todo.sort()   # oldest first
+    print(f'Facebook {tok.get("page_name")}: {len(vids)} video terbaru dicek, {checked} daftar komentar dibaca, {len(todo)} komentar baru')
+    out = []
+    for _, cid, title, author, text, url in todo[:budget]:
+        try:
+            reply, why = write_reply(title, author, text)
+            rid = ''
+            if reply and not DRY:
+                st, j = fb_reply(tok, base, cid, reply)
+                if st != 200: raise Fail(f'gagal membalas di Facebook (HTTP {st}: {err_text(j)})')
+                rid = j.get('id', '')
+        except Fail as e:
+            if not out: raise
+            print(f'Facebook: berhenti ({e}); sisanya dicoba run berikutnya'); break   # keep the record of what was answered
+        if not DRY: done.add(cid)
+        out.append((author, text, reply, why, {'cid': cid, 'rid': rid, 'title': title, 'url': url}))
+    return out, max(0, len(todo) - len(out))
+
+
 # ---------- main ----------
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--yt-token'); ap.add_argument('--ig-token')
+    ap.add_argument('--yt-token'); ap.add_argument('--ig-token'); ap.add_argument('--fb-token')
     ap.add_argument('--log', required=True); ap.add_argument('--report', required=True)
     ap.add_argument('--max', type=int, default=20); ap.add_argument('--days', type=int, default=7)
     a = ap.parse_args()
@@ -290,11 +359,14 @@ def main():
     if not isinstance(log, dict): log = {}
     since = (datetime.now(timezone.utc) - timedelta(days=a.days)).strftime('%Y-%m-%dT%H:%M:%SZ')
     budget, lines, total = a.max, [], 0
-    plats = [('youtube', 'YouTube', youtube, a.yt_token), ('instagram', 'Instagram', instagram, a.ig_token)]
+    plats = [('youtube', 'YouTube', youtube, a.yt_token), ('instagram', 'Instagram', instagram, a.ig_token),
+             ('facebook', 'Facebook', facebook, a.fb_token)]
     for key, name, fn, tokf in plats:
         if not tokf or not os.path.exists(tokf) or not os.path.getsize(tokf):
             if key == 'instagram' and os.environ.get('IG_ACCESS_TOKEN', '').strip() and tokf:
                 pass   # instagram_upload.fresh() falls back to the IG_ACCESS_TOKEN secret
+            elif key == 'facebook' and os.environ.get('FB_PAGE_TOKEN', '').strip() and tokf:
+                pass   # facebook_upload.fresh() makes the Page token from the secret
             else:
                 print(f'{name}: tidak tersambung, dilewati'); continue
         done = set(log.get(key, []))

@@ -19,11 +19,11 @@
 <meta name="apple-mobile-web-app-title" content="Pantau GP">
 <script src="app-head.js?v=885b0a93a9"></script>
 <style>
-  :root{--bg:#f2f2f6;--card:#fff;--ink:#16161a;--mute:#5f5f66;--line:#e3e3e8;--grid:#e6e6eb;--ok:#1a7f37;--bad:#c62828;--warn:#9a6700;--accent:#ff7a00;--yt:#ec4647;--ig:#6a4ce2;--tt:#00a3a3;
+  :root{--bg:#f2f2f6;--card:#fff;--ink:#16161a;--mute:#5f5f66;--line:#e3e3e8;--grid:#e6e6eb;--ok:#1a7f37;--bad:#c62828;--warn:#9a6700;--accent:#ff7a00;--yt:#ec4647;--ig:#6a4ce2;--tt:#00a3a3;--fb:#1877f2;
         --nav:72px;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
   /* dark mode: follows the phone (Otomatis) unless Pengaturan picks Terang / Gelap (data-theme on <html>) */
-  @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0e10;--card:#1b1b1f;--ink:#f4f4f6;--mute:#b0b0b8;--line:#2d2d33;--grid:#2b2b30;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c;--yt:#eb6263;--ig:#9887ef;--tt:#14b3b3;color-scheme:dark}}
-  :root[data-theme=dark]{--bg:#0e0e10;--card:#1b1b1f;--ink:#f4f4f6;--mute:#b0b0b8;--line:#2d2d33;--grid:#2b2b30;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c;--yt:#eb6263;--ig:#9887ef;--tt:#14b3b3;color-scheme:dark} :root[data-theme=light]{color-scheme:light}
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0e10;--card:#1b1b1f;--ink:#f4f4f6;--mute:#b0b0b8;--line:#2d2d33;--grid:#2b2b30;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c;--yt:#eb6263;--ig:#9887ef;--tt:#14b3b3;--fb:#5b9bff;color-scheme:dark}}
+  :root[data-theme=dark]{--bg:#0e0e10;--card:#1b1b1f;--ink:#f4f4f6;--mute:#b0b0b8;--line:#2d2d33;--grid:#2b2b30;--ok:#4ac26b;--bad:#ff6b6b;--warn:#e3b341;--accent:#ff9a3c;--yt:#eb6263;--ig:#9887ef;--tt:#14b3b3;--fb:#5b9bff;color-scheme:dark} :root[data-theme=light]{color-scheme:light}
   html[data-size=big]{font-size:21px !important}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   /* no zoom on the phone (owner, 21 Dec 2026): no double-tap zoom, no pinch zoom; scrolling still works */
@@ -89,7 +89,8 @@
   .hero{background:linear-gradient(135deg,#ff8a1f,#e8502f);color:#fff;border:0}
   .hero .l{font-size:.95rem;opacity:.9} .hero .big{font-size:3rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
   .hero .s{font-size:.85rem;opacity:.9}
-  .hgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  @media (max-width:520px){.hgrid{grid-template-columns:repeat(2,1fr)}}
   .hgrid div{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 8px;min-width:0}
   .hgrid b{display:block;font-size:1.6rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
   .hgrid span{font-size:.8rem;opacity:.95} .hgrid i{display:block;font-style:normal;font-size:.75rem;opacity:.9;margin-top:2px}
@@ -116,8 +117,10 @@
   .spark .cap{color:var(--mute);font-size:.8rem}
   .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:.85rem;padding:4px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%);display:none}
   /* segmented control */
-  .seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);background:color-mix(in srgb,var(--card) 85%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
+  .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);background:color-mix(in srgb,var(--card) 85%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;position:sticky;top:calc(var(--toph, 110px) + 6px);z-index:3}
   .seg button{height:48px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;padding:0 2px}
+  .seg button{height:54px;font-size:.74rem;line-height:1.2} .seg button .ic{display:flex;justify-content:center;align-items:center;height:22px;margin-bottom:3px;font-size:1.1rem}
+  @media (max-width:390px){.seg button{font-size:.66rem}}
   .seg button.on{background:var(--ink);color:var(--card)}
   .vsearch{position:relative;margin:-4px 0 12px}
   .vsearch input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 46px 10px 42px;border-radius:14px;border:1px solid var(--line);background:var(--card);background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--ink);font:inherit;-webkit-appearance:none;appearance:none}
@@ -308,7 +311,7 @@
     <div class="mute small" id="mu-info"></div>
     <div class="aipl small" id="mu-long" style="display:none">🎞️ Video panjang (lebih dari 3 menit): langsung diupload ke YouTube sebagai video biasa, bukan Shorts, dan nggak nunggu jadwal. Mau TikTok/Instagram atau jam lain? Tinggal ubah di bawah.</div>
     <label class="mul">Kirim ke</label>
-    <div class="muplat"><label><input type="checkbox" id="mu-yt" checked> YouTube</label><label><input type="checkbox" id="mu-tt" checked> TikTok</label><label><input type="checkbox" id="mu-ig" checked> Instagram</label></div>
+    <div class="muplat"><label><input type="checkbox" id="mu-yt" checked> YouTube</label><label><input type="checkbox" id="mu-tt" checked> TikTok</label><label><input type="checkbox" id="mu-ig" checked> Instagram</label><label><input type="checkbox" id="mu-fb" checked> Facebook</label></div>
     <div class="aipl" style="margin-top:12px"><label class="mul" style="margin-top:0">✨ Bikinin teks pakai AI <span class="mute small">(Gemini)</span></label>
       <input type="text" id="mu-topic" maxlength="200" placeholder="Topik video, misal: kenapa kucing suka kardus">
       <button class="act sec" id="mu-ai" type="button" style="margin-top:8px;width:100%">✨ Isi judul, deskripsi, tags &amp; caption</button>
@@ -318,6 +321,7 @@
     <label class="mul">Tags <span class="mute small">(pisah koma)</span></label><input type="text" id="mu-tags"></div>
     <div id="mu-ttbox"><label class="mul">Caption TikTok</label><textarea id="mu-tt-cap" rows="3" maxlength="2200"></textarea></div>
     <div id="mu-igbox"><label class="mul">Caption Instagram <span class="mute small">(kosong = sama dengan TikTok)</span></label><textarea id="mu-ig-cap" rows="3" maxlength="2200"></textarea></div>
+    <div id="mu-fbbox"><label class="mul">Caption Facebook <span class="mute small">(kosong = sama dengan Instagram)</span></label><textarea id="mu-fb-cap" rows="3" maxlength="2200"></textarea></div>
     <label class="mul">Format</label><select id="mu-format"></select>
     <label class="mul">Kapan diupload</label>
     <div class="opt" id="mu-when"><button data-w="peak" class="on">🔥 Jam rame</button><button data-w="pick">🕓 Pilih jam</button><button data-w="now">🚀 Sekarang</button></div>
@@ -342,7 +346,7 @@
     <div class="card" id="runs"><div class="empty">Memuat…</div></div>
     <div class="card" id="replied"></div>
     <div class="card small mute">
-      <b>Live · D1</b> = dibaca langsung dari database tiap menit atau pas ⚡ ditekan. <b>Berkala · 15 mnt</b> = angka dari YouTube, Instagram dan TikTok, diambil tiap 15 menit.
+      <b>Live · D1</b> = dibaca langsung dari database tiap menit atau pas ⚡ ditekan. <b>Berkala · 15 mnt</b> = angka dari YouTube, Instagram, TikTok dan Facebook, diambil tiap 15 menit.
       Tombol ⚡, atur jadwal, ulangi upload, kotak ide dan hapus balasan butuh token GitHub sekali aja (izin Actions + Contents: Read and write), disimpan di HP ini saja.
     </div>
   </details>
@@ -397,6 +401,6 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igg" cx="30%" cy="107%" r="150%">
   <stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs></svg>
 
-<script src="app.js?v=754155ecae"></script>
+<script src="app.js?v=b2eaec1b92"></script>
 </body>
 </html>

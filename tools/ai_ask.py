@@ -146,8 +146,8 @@ def context(st, weekly=False):
     now = datetime.now(timezone.utc)
     yt = (st.get('platforms') or {}).get('youtube') or {}
     d = {'sekarang_wib': now.astimezone(WIB).strftime('%A %d %b %Y %H:%M'),
-         'akun': {k: summary(st, k) for k in ('youtube', 'instagram', 'tiktok')},
-         'pengikut_naik_7_hari': {k: gain(st, k, 7) for k in ('youtube', 'instagram', 'tiktok')},
+         'akun': {k: summary(st, k) for k in ('youtube', 'instagram', 'tiktok', 'facebook')},
+         'pengikut_naik_7_hari': {k: gain(st, k, 7) for k in ('youtube', 'instagram', 'tiktok', 'facebook')},
          'youtube_views_harian_28_hari': [[x.get('d'), x.get('v')] for x in (yt.get('daily') or [])][-28:],
          'ypp': yt.get('ypp'), 'sumber_penonton_youtube': yt.get('traffic'),
          'rata2_views_per_format_youtube': best_formats(st)}
@@ -155,11 +155,12 @@ def context(st, weekly=False):
         wk = now - timedelta(days=7)
         d['week'] = {'youtube': videos(st, 'youtube', since=wk), 'instagram': videos(st, 'instagram', since=wk, n=20)}
         d['prev'] = {'youtube': videos(st, 'youtube', since=wk - timedelta(days=7), until=wk)}
-        d['pengikut_naik_minggu_lalu'] = {k: gain(st, k, 7, back=7) for k in ('youtube', 'instagram', 'tiktok')}
+        d['pengikut_naik_minggu_lalu'] = {k: gain(st, k, 7, back=7) for k in ('youtube', 'instagram', 'tiktok', 'facebook')}
     else:
         d['video_youtube_terbaru'] = videos(st, 'youtube', n=40)
         d['post_instagram_terbaru'] = videos(st, 'instagram', n=12)
         d['video_tiktok_terbaru'] = videos(st, 'tiktok', n=15)
+        d['video_facebook_terbaru'] = videos(st, 'facebook', n=15)
     return json.dumps(d, ensure_ascii=False, default=str)
 
 

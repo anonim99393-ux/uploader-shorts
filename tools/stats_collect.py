@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collect the channel's numbers for the monitoring app (app.html). Stdlib only.
 
-  python3 tools/stats_collect.py --yt-token yt.json --ig-token ig.json --posted posted.json \
+  python3 tools/stats_collect.py --yt-token yt.json --ig-token ig.json --fb-token fb.json --posted posted.json \
       --replied replied.json --old stats.json --out stats.json
 
 Writes one JSON file with, per platform: the account (name, followers, total views / posts), its latest videos with
@@ -13,7 +13,8 @@ Read-only: it posts nothing. It saves no token, except the TikTok one: when its 
 (no upload for a day), it is refreshed here and written back to --tt-token so the workflow can store it again.
 TikTok: needs the scopes user.info.stats (followers, likes, video count) and video.list (views per video); with an
 older connection (upload scopes only) the page shows the upload log and a note to reconnect TikTok.
-Env: YT_CLIENT_ID, YT_CLIENT_SECRET (YouTube refresh token); TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET (TikTok refresh).
+Facebook: the Page token uploads use (facebook_upload.py; permissions pages_read_engagement + read_insights).
+Env: YT_CLIENT_ID, YT_CLIENT_SECRET (YouTube refresh token); FB_* as in facebook_upload.py; TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET (TikTok refresh).
 """
 import argparse, json, os, re, sys, time, urllib.parse
 from datetime import datetime, timezone
@@ -260,6 +261,86 @@ def ig_insights(get, out):
         out['views_scope'] = f'{len(out["recent"])} post terbaru'
 
 
+# ---------- Facebook Page ----------
+
+FB_PAGE, FB_PAGES = 25, 4   # videos per request, and how many requests: the newest 100 videos of the Page
+FB_FIELDS = ('id,title,description,created_time,permalink_url,picture,format{picture,height},length,views,published,'
+             'likes.summary(true).limit(0),comments.summary(true).limit(0)')
+
+
+def facebook(token_file):
+    """The Page and its videos. /videos lists Reels and normal videos together."""
+    import facebook_upload as fb
+    if not (os.environ.get('FB_PAGE_TOKEN', '').strip() or load(token_file, None)):
+        return {'error': 'Facebook belum disambungkan'}
+    try:
+        tok = fb.fresh(token_file)
+    except fb.Fail as e:
+        raise Fail(f'token Facebook tidak berlaku: ganti secret FB_PAGE_TOKEN. {e}'[:300])
+    pid = tok['page_id']
+
+    def get(path, **q):
+        st, j = http(f'{fb.GRAPH}/{fb.VER}/{path}?' + urllib.parse.urlencode({**q, 'access_token': tok['access_token']}))
+        if st != 200:
+            raise Fail(f'Facebook HTTP {st}: {err_text(j)}')
+        return j
+
+    me = get(pid, fields='name,username,link,followers_count,fan_count,picture.type(large){url}')
+    out = {'name': me.get('name') or tok.get('page_name') or 'Facebook', 'url': me.get('link') or f'https://www.facebook.com/{pid}',
+           'avatar': ((me.get('picture') or {}).get('data') or {}).get('url'),
+           'followers': num(me.get('followers_count') if me.get('followers_count') is not None else me.get('fan_count')),
+           'posts': 0, 'views': None, 'recent': []}
+    vids, after, insights = [], None, True
+    for _ in range(FB_PAGES):
+        q = {'type': 'uploaded', 'limit': FB_PAGE, **({'after': after} if after else {})}
+        try:
+            j = get(f'{pid}/videos', fields=FB_FIELDS + (',video_insights{name,values}' if insights else ''), **q)
+        except Fail as e:
+            if not insights: raise
+            insights = False   # numbers without shares / watch time beat no numbers at all
+            out['note'] = 'Jam tonton & dibagikan Facebook belum terbaca. ' + str(e)[:200]
+            j = get(f'{pid}/videos', fields=FB_FIELDS, **q)
+        vids += j.get('data') or []
+        pg = j.get('paging') or {}
+        after = (pg.get('cursors') or {}).get('after') if pg.get('next') else None   # "next" itself holds the token: never keep it
+        if not after: break
+    out['recent'] = [fb_video(v) for v in vids if v.get('published') is not False]
+    out['recent'].sort(key=lambda r: r['at'] or '', reverse=True)
+    rows = out['recent']
+    out['posts'] = len(rows)
+    out['views'] = sum(r['views'] or 0 for r in rows)
+    if any(r.get('shares') is not None for r in rows): out['shares'] = sum(r.get('shares') or 0 for r in rows)
+    secs = [r.pop('_secs') for r in rows]
+    if any(s is not None for s in secs): out['watch_hours'] = round(sum(s or 0 for s in secs) / 3600, 1)
+    if after: out['views_scope'] = f'{len(rows)} video terbaru'
+    return out
+
+
+def fb_video(v):
+    ins = {x.get('name'): ((x.get('values') or [{}])[0].get('value')) for x in (v.get('video_insights') or {}).get('data', [])}
+    total = lambda k: num(((v.get(k) or {}).get('summary') or {}).get('total_count'))
+    text = [' '.join(x.split()) for x in (v.get('title') or v.get('description') or '').splitlines() if x.strip()]
+    t = text[0] if text else ''
+    url = v.get('permalink_url') or f'/reel/{v["id"]}/'
+    pics = sorted((f for f in v.get('format') or [] if f.get('picture')), key=lambda f: f.get('height') or 0)
+    pic = next((f['picture'] for f in pics if (f.get('height') or 0) >= 300), None) or (pics[-1]['picture'] if pics else v.get('picture'))
+    r = {'title': t[:90] + ('…' if len(t) > 90 else ''), 'id': v['id'], 'at': (v.get('created_time') or '').replace('+0000', '+00:00') or None,
+         'url': url if url.startswith('http') else 'https://www.facebook.com' + url, 'thumb': pic,
+         'views': max((n for n in (num(v.get('views')), num(ins.get('fb_reels_total_plays'))) if n is not None), default=None),
+         'likes': total('likes'), 'comments': total('comments'), '_secs': None}
+    react = ins.get('post_video_likes_by_reaction_type')
+    if isinstance(react, dict) and react: r['likes'] = max(r['likes'] or 0, sum(num(n) or 0 for n in react.values()))   # love, haha, ... count too
+    acts = ins.get('post_video_social_actions')
+    if isinstance(acts, dict): r['shares'] = next((num(n) or 0 for k, n in acts.items() if 'share' in k.lower()), 0)
+    if num(ins.get('post_video_view_time')) is not None:
+        r['_secs'] = num(ins['post_video_view_time']) / 1000
+        r['watch_hours'] = round(r['_secs'] / 3600, 1)
+    avg = num(ins.get('post_video_avg_time_watched'))
+    if avg and v.get('length'):   # milliseconds, replays included
+        r['avg_sec'], r['retention'] = round(avg / 1000), round(avg / 10 / v['length'], 1)
+    return r
+
+
 # ---------- TikTok ----------
 
 TT = os.environ.get('TIKTOK_API_BASE', 'https://open.tiktokapis.com')   # override only for local tests
@@ -399,14 +480,14 @@ def guess_format(title):
 
 
 def tag_formats(platforms, posted):
-    """Give each YouTube / Instagram video a format: from the upload log when post.json named one, else a guess."""
+    """Give each video a format: from the upload log when post.json named one, else a guess."""
     by_link = {}
     for x in posted:
-        m = re.search(r'(?:shorts/|watch\?v=|youtu\.be/|/reel/|/p/|/video/)([\w-]+)', x.get('link') or '')
+        m = re.search(r'(?:shorts/|watch\?v=|youtu\.be/|/reel/|/p/|/videos?/)([\w-]+)', x.get('link') or '')
         if m and x.get('format'): by_link[m.group(1)] = normalize_format(x['format'])
-    for name in ('youtube', 'instagram', 'tiktok'):
+    for name in ('youtube', 'instagram', 'tiktok', 'facebook'):
         for r in (platforms.get(name) or {}).get('recent') or []:
-            m = re.search(r'(?:shorts/|/reel/|/p/|/video/)([\w-]+)', r.get('url') or '')
+            m = re.search(r'(?:shorts/|/reel/|/p/|/videos?/)([\w-]+)', r.get('url') or '')
             known = by_link.get(m.group(1)) if m else None
             r['format'], r['format_guess'] = (known, False) if known else (guess_format(r.get('title')), True)
 
@@ -415,7 +496,7 @@ def tag_formats(platforms, posted):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--yt-token'); ap.add_argument('--ig-token'); ap.add_argument('--tt-token')
+    ap.add_argument('--yt-token'); ap.add_argument('--ig-token'); ap.add_argument('--tt-token'); ap.add_argument('--fb-token')
     ap.add_argument('--posted'); ap.add_argument('--replied')
     ap.add_argument('--old'); ap.add_argument('--out', required=True)
     ap.add_argument('--notify', help='write a Telegram message here when followers went up')
@@ -425,7 +506,8 @@ def main():
     old = load(a.old, {})
     OLD.update(old)
     data = {'updated_at': now.isoformat(), 'platforms': {}}
-    for name, fn, tok in (('youtube', youtube, a.yt_token), ('instagram', instagram, a.ig_token), ('tiktok', tiktok, a.tt_token)):
+    for name, fn, tok in (('youtube', youtube, a.yt_token), ('instagram', instagram, a.ig_token), ('tiktok', tiktok, a.tt_token),
+                          ('facebook', facebook, a.fb_token)):
         try:
             data['platforms'][name] = fn(tok)
         except Fail as e:
@@ -472,7 +554,7 @@ def main():
     best = dict(old.get('announced') or {})
     first = not best
     ups = []
-    for name, label in (('youtube', 'Subscriber YouTube'), ('instagram', 'Followers Instagram'), ('tiktok', 'Followers TikTok')):
+    for name, label in (('youtube', 'Subscriber YouTube'), ('instagram', 'Followers Instagram'), ('tiktok', 'Followers TikTok'), ('facebook', 'Followers Facebook')):
         p = data['platforms'].get(name) or {}
         now_n = p.get('followers')
         if p.get('error') or now_n is None:
@@ -487,11 +569,12 @@ def main():
             best[name] = now_n
     data['announced'] = best
 
-    # per-video views milestones (YouTube): a video is announced once per milestone it passes; a video seen for the
+    # per-video views milestones (YouTube, TikTok, Facebook): a video is announced once per milestone it passes; a video seen for the
     # first time (or the first run) only records where it stands, so old videos do not all ring at once
     seen = dict(old.get('video_announced') or {})
     first_v = 'video_announced' not in old
-    for plat, rx, key in (('youtube', r'shorts/([\w-]+)', '{}'), ('tiktok', r'/video/(\d+)', 'tt:{}')):
+    for plat, rx, key in (('youtube', r'shorts/([\w-]+)', '{}'), ('tiktok', r'/video/(\d+)', 'tt:{}'),
+                          ('facebook', r'/(?:reel|videos)/(\d+)', 'fb:{}')):
         p = data['platforms'].get(plat) or {}
         if p.get('error'): continue
         for r in p.get('recent') or []:
@@ -500,9 +583,9 @@ def main():
             vid, views = key.format(m.group(1)), r['views']
             reached = max([x for x in VIEW_MILESTONES if x <= views], default=0)
             if not first_v and vid in seen and reached > seen[vid]:
-                t = re.sub(r'\s*#\w+', '', r.get('title') or '').strip() if plat == 'tiktok' else \
+                t = re.sub(r'\s*#\w+', '', r.get('title') or '').strip() if plat != 'youtube' else \
                     re.sub(r'\s*#shorts\b', '', r.get('title') or '', flags=re.I).strip()
-                ups.append(f'🔥 {"TikTok " if plat == "tiktok" else ""}"{t[:70]}" tembus {reached:,} views!'.replace(',', '.'))
+                ups.append(f'🔥 { {"tiktok": "TikTok ", "facebook": "Facebook "}.get(plat, "")}"{t[:70]}" tembus ' + f'{reached:,} views!'.replace(',', '.'))
             seen[vid] = max(reached, seen.get(vid, 0))
     data['video_announced'] = seen
 
@@ -526,6 +609,8 @@ def main():
     yt_err = (data['platforms'].get('youtube') or {}).get('error') or ''
     if 'ditolak' in yt_err or 'sambungkan ulang' in yt_err.lower():
         toks['youtube'] = {'broken': yt_err}
+    fb_err = (data['platforms'].get('facebook') or {}).get('error') or ''
+    if 'token Facebook' in fb_err: toks['facebook'] = {'broken': fb_err}
     data['tokens'], data['token_warned'] = toks, warned
     if a.notify:
         with open(a.notify, 'w') as f:   # the workflow sends it as an app notification, else to Telegram (+ link)

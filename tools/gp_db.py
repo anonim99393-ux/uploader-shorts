@@ -29,7 +29,8 @@ import argparse, datetime as dt, glob, json, os, shutil, subprocess, sys, tempfi
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 with open(os.path.join(ROOT, 'cloud', 'config.json')) as f: CFG = json.load(f)
-PLATFORMS = ('youtube', 'tiktok', 'instagram')
+PLATFORMS = ('youtube', 'tiktok', 'instagram', 'facebook')
+REPLY_ON = ('youtube', 'instagram', 'facebook')   # platforms the comment bot answers on
 GIT = {'on': True, 'off': False}.get(os.environ.get('GP_GIT_WRITE', ''), CFG.get('git_write') is not False)   # the variable is for tests and post_all.sh
 TMP = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
 REMOTE = os.environ.get('GP_ORIGIN') or 'origin'
@@ -164,9 +165,9 @@ def from_git():
                                 for x in read(c, 'pins.json', []) if x.get('tiktok_caption')}.values())
         rep = read(c, 'replied.json', {}); hist = {(h.get('p'), str(h.get('cid'))): h for h in rep.get('history', []) if h.get('cid')}
         out['comments_seen'] = [{'purpose': 'reply', 'platform': p, 'comment_id': str(i), 'json': json.dumps(hist[p, str(i)], ensure_ascii=False) if (p, str(i)) in hist else None}
-                                for p, i in dict.fromkeys([(p, str(i)) for p in ('youtube', 'instagram') for i in rep.get(p, [])] + list(hist))]
+                                for p, i in dict.fromkeys([(p, str(i)) for p in REPLY_ON for i in rep.get(p, [])] + list(hist))]
         # what is wrong with an account, told to the owner once: "" = nothing
-        out['comments_seen'] += [{'purpose': 'reply', 'platform': p, 'comment_id': '_error', 'json': json.dumps(rep.get(p + '_error') or '', ensure_ascii=False)} for p in ('youtube', 'instagram')]
+        out['comments_seen'] += [{'purpose': 'reply', 'platform': p, 'comment_id': '_error', 'json': json.dumps(rep.get(p + '_error') or '', ensure_ascii=False)} for p in REPLY_ON]
     c = branch('ideas')
     if c:
         marks['ideas'] = stamp(c)
@@ -200,7 +201,7 @@ def to_files(d):   # {branch: {file: text}} from GET /dump, the reverse of from_
         p = json.loads(r['post_json']); p.update(post_at=r['post_at'], started=r['started_at']); q[f"queue/{r['video']}.post.json"] = J(clean(p))
     log = sorted((r for r in d['post_log'] if r['status'] == 'posted'), key=lambda r: (r['at'], r['repost_no'], r['id']))
     seen = d['comments_seen']; rep = {}
-    for p in ('youtube', 'instagram'):
+    for p in REPLY_ON:
         rep[p] = [r['comment_id'] for r in seen if r['purpose'] == 'reply' and r['platform'] == p and r['comment_id'] != '_error']
         e = next((json.loads(r['json'] or '""') for r in seen if r['platform'] == p and r['comment_id'] == '_error'), '')
         if e: rep[p + '_error'] = e
