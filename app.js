@@ -108,7 +108,8 @@ const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml'
 let TARGET = +localStorage.getItem('gp_target') || 7;   // owner's daily target (7 since 21 Dec 2026, was 10); changeable in Pengaturan
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => n == null ? '—' : n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + ' jt' : n >= 1e4 ? (n/1e3).toFixed(1).replace('.0','') + ' rb' : n.toLocaleString('id-ID');
+const dec1 = x => x.toFixed(1).replace('.0', '').replace('.', document.documentElement.lang === 'en' ? '.' : ',');   // 33,3 rb (Indonesian comma)
+const fmt = n => n == null ? '—' : n >= 1e6 ? dec1(n/1e6) + ' jt' : n >= 1e4 ? dec1(n/1e3) + ' rb' : n.toLocaleString('id-ID');
 const ago = iso => { if (!iso) return ''; const m = (Date.now() - new Date(iso)) / 6e4;
   return m < 60 ? Math.max(1, Math.round(m)) + ' mnt lalu' : m < 1440 ? Math.round(m/60) + ' jam lalu' : Math.round(m/1440) + ' hari lalu'; };
 const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
@@ -211,8 +212,10 @@ function spark(el, hist, key, color, label, days) {
 }
 
 // ---- Ringkasan ----
+// The whole upload log, newest first. stats.json only holds its last 60 rows, so many uploads to one platform pushed the others out.
+const uploadLog = () => [...(LOG?.posted || DATA?.posted || [])].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
 function renderHome(d) {
-  const P = d.platforms || {}, posted = d.posted || [];
+  const P = d.platforms || {}, posted = uploadLog();
   $('hfol').innerHTML = Object.keys(PL).map(k => { const f = P[k]?.followers, g = gainDays(d.history?.[k], 'f', 7);
     return `<div><b>${fmt(f)}</b><span>${PL[k].label}</span><i>${f == null ? 'belum terbaca' : g == null ? '&nbsp;' : (g >= 0 ? '▲ +' : '▼ −') + fmt(Math.abs(g)) + ' / 7 hari'}</i></div>`; }).join('');
   renderTokWarn(d); renderYpp(d); renderWeek(d);
@@ -437,7 +440,7 @@ const vqMark = t => { t = String(t); const w = vqWords(), low = fold(t);
 function vidRows(k) {
   const p = DATA?.platforms?.[k] || {};
   let rows = p.recent || [];
-  if (k === 'tiktok' && !rows.length) rows = (DATA?.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
+  if (k === 'tiktok' && !rows.length) rows = uploadLog().filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
   return rows.map(r => ({...r, pl: k}));
 }
 function vidCard(r, i, withPl) {
@@ -1233,10 +1236,10 @@ async function putPost(video, edit, msg) {
 let QVIA_WF = localStorage.getItem('gp_qwf') === '1';
 const queueEdit = list => working(async () => {
   const edited = nowIso(), edits = list.map(e => ({...e, edited})), start = edits.some(e => e.start);
-  const saved = !start && (await db('/app/queue', {edits}))?.changed.length === edits.length;
+  const res = start ? null : await db('/app/queue', {edits}), saved = res?.changed.length === edits.length;
   DBMEMO = null;
   if (!GITON) {   // the database only: it says itself when an upload has begun already
-    const ok = start ? (await db('/app/queue', {edits}))?.changed : saved && edits;
+    const ok = (start ? await db('/app/queue', {edits}) : res)?.changed;
     if (!ok) throw new Error(DBERR);
     if (ok.length < edits.length) throw new Error('video ini sudah mulai diupload');
     if (start) for (const e of edits) await runPost(e.video);
@@ -1584,6 +1587,7 @@ async function load() {
   try {
     const all = await dbAll();
     if (all) {
+      LOG = {posted: all.posted, replied: all.replied, pins: all.pins}; LOGSHA = null;   // before the drawing: the TikTok list comes from it
       if (all.stats) { DATA = all.stats; SHA = 'db:' + all.at.stats; renderHome(DATA); renderVideo(); renderUploads(DATA); }
       if (all.trends) { TRENDS = all.trends; TRAT = all.at.trends; renderTrends(); }
       setTimeout(() => saveLast(all), 500);
