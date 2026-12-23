@@ -1,12 +1,12 @@
 const REPO = 'anonim99393-ux/uploader-shorts';
 const API = `https://api.github.com/repos/${REPO}`;
 // 🔐 The GitHub token lives on this phone only encrypted with the owner's password (see the login part below); after
-// login it is in this variable only, never in any storage, and lockNow() clears it.
+// login it is in this variable, plus one encrypted copy for a refresh (sessSave); lockNow() clears both.
 let LOCKED = true, TOKEN = '';
 function askToken() { lockNow(); return false; }   // every button already has the token once logged in
 function dropBadToken(status) {   // 401 = token expired or revoked: log out, log in again with a new token
   if (status !== 401 || LOCKED) return;
-  TOKEN = ''; PASS = null; LOCKED = true; localStorage.removeItem('gp_vault'); localStorage.removeItem('gp_bio');
+  TOKEN = ''; PASS = null; LOCKED = true; sessDrop(); localStorage.removeItem('gp_vault'); localStorage.removeItem('gp_bio');
   localStorage.setItem('gp_why', 'Token GitHub kedaluwarsa atau dicabut. Masuk lagi pakai token baru.');
   setTimeout(() => location.reload(), 2500);
 }
@@ -1565,7 +1565,7 @@ function renderSettings() {
 // encrypted with the password (PBKDF2-SHA-256, 600 000 rounds, AES-GCM; an older vault with 310 000 is upgraded at the
 // next password login). The password itself is never stored.
 // Later logins: the password only. The app locks, and the token leaves memory, after 5 minutes without a touch (in the
-// app or away from it) and whenever the page is reloaded.
+// app or away from it). A refresh within those 5 minutes stays logged in (owner, 23 Dec 2026).
 // 5 wrong passwords: wait 30 s, doubling each time (max 15 min). Forgot the password = log in again with the token.
 // What it guards: everything that changes something needs the token, and without the password the token cannot be
 // read from the phone. (The numbers themselves are also in the public repo on GitHub.)
@@ -1635,18 +1635,49 @@ function lkShow(mode) {   // login | setup (first time / forgot password) | repa
   if ($('lkbio')) { $('lkbio').onclick = bioLogin; if (!document.hidden) setTimeout(bioLogin, 300); return; }   // fingerprint first
   const first = $('lkfields').querySelector('input:not([disabled])'); if (first) setTimeout(() => first.focus(), 50);
 }
-function lkIn(tok) {   // logged in, until lockNow()
+// The refresh copy: the token encrypted with a key the browser never gives out (not extractable, in IndexedDB), the
+// ciphertext in this tab's sessionStorage, good for 5 minutes after the last touch. A closed tab or a lock ends it.
+const sessDb = fn => new Promise((ok, no) => { const o = indexedDB.open('gp', 1); o.onupgradeneeded = () => o.result.createObjectStore('keys'); o.onerror = () => no(o.error);
+  o.onsuccess = () => { const db = o.result, t = db.transaction('keys', 'readwrite'), r = fn(t.objectStore('keys')); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }; });
+const sessSeen = () => { if (!LOCKED) sessionStorage.setItem('gp_at', TOUCHED); };
+async function sessSave() {
+  sessDrop();
+  try {
+    const id = lkB64(crypto.getRandomValues(new Uint8Array(12))), iv = crypto.getRandomValues(new Uint8Array(12)), tok = TOKEN;
+    const k = await crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+    const c = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, k, new TextEncoder().encode(tok)));
+    await sessDb(s => { s.openCursor().onsuccess = e => { const x = e.target.result; if (x) { if (Date.now() - x.value.t > 12 * 36e5) x.delete(); x.continue(); } }; s.put({k, t: Date.now()}, id); });
+    if (LOCKED || TOKEN !== tok) { sessDb(s => s.delete(id)).catch(() => {}); return; }   // locked meanwhile
+    sessionStorage.setItem('gp_sess', JSON.stringify({id, i: lkB64(iv), c: lkB64(c)})); sessSeen();
+  } catch {}   // no IndexedDB (private window): a refresh asks for the password, as before
+}
+function sessDrop() {
+  const v = JSON.parse(sessionStorage.getItem('gp_sess') || 'null'); sessionStorage.removeItem('gp_sess'); sessionStorage.removeItem('gp_at');
+  if (v) sessDb(s => s.delete(v.id)).catch(() => {});
+}
+async function sessResume() {   // true = still logged in after a refresh
+  const v = JSON.parse(sessionStorage.getItem('gp_sess') || 'null'), age = Date.now() - (+sessionStorage.getItem('gp_at') || 0);
+  if (!v) return false;
+  try {
+    if (age < 0 || age >= AWAY || !localStorage.getItem('gp_vault')) throw 0;
+    const r = await sessDb(s => s.get(v.id));
+    const tok = new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(v.i)}, r.k, unb64(v.c)));
+    lkIn(tok, true); return true;
+  } catch { sessDrop(); return false; }
+}
+function lkIn(tok, resumed) {   // logged in, until lockNow()
   ['gp_lkf', 'gp_lku', 'ghTok', 'gp_pinh', 'gp_pins', 'gp_pinf', 'gp_pinu'].forEach(k => localStorage.removeItem(k));   // old plain token / PIN go
   TOKEN = tok; LOCKED = false; TOUCHED = Date.now(); $('lkfields').innerHTML = '';
-  document.documentElement.classList.remove('locked', 'pinset'); appStart();
+  document.documentElement.classList.remove('locked', 'pinset'); if (resumed) sessSeen(); else sessSave(); appStart();
 }
 // What the owner was typing (no secrets in these) survives a lock, in this tab only.
 const DRAFTS = ['mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap', 'ideatx'];
+const drafts = () => JSON.stringify(Object.fromEntries(DRAFTS.map(id => [id, $(id).value]).filter(x => x[1])));
 let TOUCHED = 0, RELOAD = false;
 function lockNow() {   // the token, the database pass and typed passwords go at once; the reload then empties the rest
   if (LOCKED && RELOAD) return;
-  if (!LOCKED) sessionStorage.setItem('gp_draft', JSON.stringify(Object.fromEntries(DRAFTS.map(id => [id, $(id).value]).filter(x => x[1]))));
-  TOKEN = ''; PASS = null; DBMEMO = null; LOCKED = RELOAD = true;
+  if (!LOCKED) sessionStorage.setItem('gp_draft', drafts());
+  TOKEN = ''; PASS = null; DBMEMO = null; LOCKED = RELOAD = true; sessDrop();
   document.querySelectorAll('input[type=password]').forEach(i => { i.value = ''; });
   document.documentElement.classList.remove('pinset'); document.documentElement.classList.add('locked'); $('lkfields').innerHTML = '';
   if (document.hidden) setTimeout(() => location.reload(), 2500); else location.reload();   // hidden: let the last save go out
@@ -1680,7 +1711,7 @@ $('lkform').onsubmit = async e => {
     if (m === 'repass') { await lkSeal(cur, pw, lkUser()); toast('🔐 Kata sandi diganti'); }
     if (m === 'retoken') {
       const tok = lkVal('lk-tok').trim(), me = await lkCheckToken(tok);
-      await lkSeal(tok, lkVal('lk-old'), me); TOKEN = tok; PASS = null;
+      await lkSeal(tok, lkVal('lk-old'), me); TOKEN = tok; PASS = null; sessSave();
       if (bioOn()) { localStorage.removeItem('gp_bio'); toast('🔑 Token diganti. Nyalain sidik jari lagi di sini.', 5000); } else toast('🔑 Token diganti');
     }
     document.documentElement.classList.remove('pinset'); renderAccount();
@@ -1757,23 +1788,23 @@ function renderAccount() {
   $('actok').onclick = () => lkShow('retoken');
   $('acout').onclick = () => {
     if (!confirm('Keluar dari HP ini? Token GitHub dihapus dari HP ini, lain kali masuk lagi pakai token. Upload dan akun aman.')) return;
-    ['gp_last', 'gp_vault', 'gp_bio', 'ghTok', 'gp_lkf', 'gp_lku'].forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); location.reload();
+    ['gp_last', 'gp_vault', 'gp_bio', 'ghTok', 'gp_lkf', 'gp_lku'].forEach(k => localStorage.removeItem(k)); LOCKED = true; sessDrop(); sessionStorage.clear(); setTimeout(() => location.reload(), 150);
   };
 }
-lkShow(localStorage.getItem('gp_vault') ? 'login' : 'setup'); cfg();   // the switches are ready before the password is
 // Locked after 5 minutes without a touch, in the app or away from it (owner, 23 Dec 2026: a quick look at another app must
 // not lock it; the day before it locked at once). Never while something is being sent (WORK). The phone may freeze the
 // timer in the background, so the time is checked again the moment the app comes back.
 const AWAY = 5 * 6e4, lockIfOld = () => { if (!LOCKED && !WORK && Date.now() - TOUCHED >= AWAY) lockNow(); };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
+  if (document.hidden) return sessSeen();
   if (RELOAD) location.reload();
   else if (LOCKED) { if (LK.mode === 'login' && bioOn() && bioCan()) bioLogin(); }
   else lockIfOld();
 });
 addEventListener('pageshow', lockIfOld);
+addEventListener('pagehide', () => { if (!LOCKED) { sessSeen(); sessionStorage.setItem('gp_draft', drafts()); } });   // a refresh keeps what was typed
 ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(t => addEventListener(t, () => { if (Date.now() - TOUCHED >= AWAY) lockIfOld(); TOUCHED = Date.now(); }, {passive: true, capture: true}));
-setInterval(lockIfOld, 10e3);
+setInterval(() => { lockIfOld(); sessSeen(); }, 10e3);
 $('gear').onclick = () => { location.hash = location.hash === '#set' ? 'home' : 'set'; };
 
 // ---- 🌐 English: the app is written in Indonesian; in English mode each piece of app text is swapped on screen.
@@ -2090,3 +2121,4 @@ function appStart() {   // right after login
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) load(); });
 window.addEventListener('online', () => load());
+sessResume().then(ok => ok || lkShow(localStorage.getItem('gp_vault') ? 'login' : 'setup')); cfg();   // the switches are ready before the password is
