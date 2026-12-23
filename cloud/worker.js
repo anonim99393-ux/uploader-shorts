@@ -23,7 +23,7 @@ const json = (status, body) => new Response(JSON.stringify(body), {status, heade
 const sha = t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const cut = (v, n) => v == null || v === '' ? null : String(v).slice(0, n);
-const PLATFORMS = ['youtube', 'tiktok', 'instagram'];
+const PLATFORMS = ['youtube', 'tiktok', 'instagram', 'facebook'];
 
 async function allowed(req, key) {
   const got = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');

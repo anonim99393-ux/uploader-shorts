@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS post_queue_due ON post_queue (status, post_at);
 CREATE TABLE IF NOT EXISTS post_log (
   id          INTEGER PRIMARY KEY,
   content_id  TEXT NOT NULL CHECK (length(content_id) = 40),
-  platform    TEXT NOT NULL CHECK (platform IN ('youtube', 'tiktok', 'instagram')),
+  platform    TEXT NOT NULL CHECK (platform IN ('youtube', 'tiktok', 'instagram', 'facebook')),
   repost_no   INTEGER NOT NULL DEFAULT 0 CHECK (repost_no >= 0),
   video       TEXT NOT NULL,
   status      TEXT NOT NULL CHECK (status IN ('claimed', 'posted', 'failed')),

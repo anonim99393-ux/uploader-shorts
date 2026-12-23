@@ -1,7 +1,7 @@
 name: Upload ke semua platform
 run-name: Upload ${{ inputs.video }}
 # Posts one queued video (texts: queue/<video>.post.json on the "post-queue" branch; the .mp4: Cloudflare R2, or that
-# branch for older videos and as a fallback, see tools/get_video.sh) to YouTube, TikTok and Instagram at once, each with its own
+# branch for older videos and as a fallback, see tools/get_video.sh) to YouTube, TikTok, Instagram and the Facebook Page at once, each with its own
 # text from queue/<video>.post.json, then sends the owner one Telegram report: which platforms worked (with links),
 # which failed (and why), plus the pin comments to paste. Queued by tools/post_all.sh.
 # A platform is skipped (and said so in the report) when it is missing from post.json or its account is not connected.
@@ -13,7 +13,7 @@ on:
         description: 'Nama file video di branch "post-queue" (folder queue/)'
         required: true
       platforms:
-        description: 'Platform: all, atau sebagian dipisah koma (youtube,tiktok,instagram)'
+        description: 'Platform: all, atau sebagian dipisah koma (youtube,tiktok,instagram,facebook)'
         required: false
         default: all
       force:
@@ -45,6 +45,7 @@ jobs:
       youtube: ${{ steps.p.outputs.youtube }}
       tiktok: ${{ steps.p.outputs.tiktok }}
       instagram: ${{ steps.p.outputs.instagram }}
+      facebook: ${{ steps.p.outputs.facebook }}
       blob: ${{ steps.p.outputs.blob }}
       dbdown: ${{ steps.p.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}
     steps:
@@ -62,6 +63,7 @@ jobs:
           VIDEO: ${{ inputs.video }}
           PLATFORMS: ${{ inputs.platforms }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           FORCE: ${{ inputs.force }}
           GP_API_KEY: ${{ secrets.GP_API_KEY }}
           DRY: ${{ inputs.dry_run }}
@@ -85,7 +87,7 @@ jobs:
           up() {   # the link when it is already there
             if [ $RC = 3 ]; then python3 tools/post_report.py check --log posted.json --blob "$BLOB" --video "$VIDEO" --platform $1
             else python3 -c "import json,sys; print(json.load(open('done.json')).get(sys.argv[1], ''), end='')" $1; fi; }
-          for P in youtube tiktok instagram; do
+          for P in youtube tiktok instagram facebook; do
             if [ "$DRY" = true ]; then S="off"
             elif [ "${PLATFORMS:-all}" != all ] && ! printf ',%s,' "$PLATFORMS" | tr -d ' ' | grep -q ",$P,"; then S="off"
             elif ! python3 -c "import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1])) else 1)" post.json $P; then
@@ -94,6 +96,7 @@ jobs:
             elif [ "$FORCE" != true ] && DONE=$(up $P) && [ -n "$DONE" ]; then
               S="no: video ini sudah pernah diupload ke sini: $DONE (anti-dobel; centang force kalau memang mau upload ulang)"
             elif [ $P = instagram ] && [ -n "$IG_ACCESS_TOKEN" ]; then S=yes
+            elif [ $P = facebook ]; then if [ -n "$FB_PAGE_TOKEN" ]; then S=yes; else S="no: akun belum disambungkan (secret FB_PAGE_TOKEN)"; fi
             elif ! gh release view $P -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx token.enc; then
               S="no: akun belum disambungkan ($P-connect)"
             else S=yes; fi
@@ -310,8 +313,72 @@ jobs:
         if: always()
         with: { name: res-instagram, path: res/, retention-days: 3 }
 
+  facebook:
+    needs: prep
+    if: needs.prep.outputs.facebook == 'yes'
+    runs-on: ubuntu-latest
+    outputs: { dbdown: "${{ steps.up.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}" }
+    concurrency: facebook-token
+    env:
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      GP_API_KEY: ${{ secrets.GP_API_KEY }}
+      BLOB: ${{ needs.prep.outputs.blob }}
+      FORCED: ${{ inputs.force && '--force' || '' }}
+      FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+      FB_APP_ID: ${{ secrets.FB_APP_ID }}
+      FB_APP_SECRET: ${{ secrets.FB_APP_SECRET }}
+      FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+      VIDEO: ${{ needs.prep.outputs.video }}
+      SHA: ${{ needs.prep.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Data from the database (does nothing while Git is still written, "git_write" in cloud/config.json)
+        id: st
+        env:
+          GP_API_KEY: ${{ secrets.GP_API_KEY }}
+        run: python3 tools/gp_db.py state
+      - id: up
+        name: Post to the Facebook Page as a Reel
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP"
+          {
+            git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin "$SHA"
+            (cd "$GITHUB_WORKSPACE" && sh tools/get_video.sh "$SHA" "$VIDEO" "$RUNNER_TEMP/$VIDEO")
+            git -C "$GITHUB_WORKSPACE" show "$SHA:queue/$VIDEO.post.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['facebook'].get('caption', ''))" > caption.txt
+            # The Page token made from FB_PAGE_TOKEN is kept (encrypted with it) in the "facebook" release.
+            : > tok.json
+            if gh release download facebook -R "$GITHUB_REPOSITORY" -p token.enc 2>/dev/null; then
+              openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:FB_PAGE_TOKEN -in token.enc -out tok.json 2>/dev/null || : > tok.json
+            fi
+            cp tok.json tok.orig
+            python3 "$GITHUB_WORKSPACE/tools/gp_db.py" claim facebook --blob "$BLOB" --video "$VIDEO" --state "$RUNNER_TEMP/claim.json" $FORCED || { RC=$?; [ $RC = 10 ] && exit 0; [ $RC != 12 ] || echo "dbdown=1" >> "$GITHUB_OUTPUT"; exit 1; }
+            python3 "$GITHUB_WORKSPACE/tools/facebook_upload.py" post "$VIDEO" --caption-file caption.txt --token-file tok.json
+          } 2>&1 | tee log.txt
+      - name: Save the Page token
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -s tok.json ] && ! cmp -s tok.json tok.orig || { rm -f tok.json tok.orig; exit 0; }
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:FB_PAGE_TOKEN -in tok.json -out token.enc
+          rm -f tok.json tok.orig
+          gh release view facebook -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create facebook -R "$GITHUB_REPOSITORY" \
+            --prerelease --title "Facebook token" --notes "Encrypted Facebook Page token. Managed by the Facebook workflows."
+          gh release upload facebook token.enc --clobber -R "$GITHUB_REPOSITORY"
+      - name: Note the result
+        if: always()
+        run: |
+          mkdir -p res
+          python3 tools/post_report.py result facebook "${{ steps.up.outcome }}" "$RUNNER_TEMP/log.txt" > res/facebook.json
+          git show "$SHA:queue/$VIDEO.post.json" > "$RUNNER_TEMP/texts.json" 2>/dev/null || true
+          python3 tools/gp_db.py result --state "$RUNNER_TEMP/claim.json" --res res/facebook.json --outcome "${{ steps.up.outcome }}" --post "$RUNNER_TEMP/texts.json" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: res-facebook, path: res/, retention-days: 3 }
+
   report:
-    needs: [prep, youtube, tiktok, instagram]
+    needs: [prep, youtube, tiktok, instagram, facebook]
     if: always() && needs.prep.result == 'success' && needs.prep.outputs.sha && !inputs.dry_run
     runs-on: ubuntu-latest
     concurrency: telegram
@@ -349,8 +416,8 @@ jobs:
           fi
           python3 tools/post_report.py send --video "$VIDEO" --res res --post "$RUNNER_TEMP/post.json" \
             --youtube "${{ needs.prep.outputs.youtube }}" --tiktok "${{ needs.prep.outputs.tiktok }}" \
-            --instagram "${{ needs.prep.outputs.instagram }}" \
-            --job-results "${{ needs.youtube.result }},${{ needs.tiktok.result }},${{ needs.instagram.result }}" \
+            --instagram "${{ needs.prep.outputs.instagram }}" --facebook "${{ needs.prep.outputs.facebook }}" \
+            --job-results "${{ needs.youtube.result }},${{ needs.tiktok.result }},${{ needs.instagram.result }},${{ needs.facebook.result }}" \
             --chat-file "$RUNNER_TEMP/chat.txt" ${VF:+--video-file "$VF"} \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --status-file "$RUNNER_TEMP/status.txt" --log "$RUNNER_TEMP/posted.json" --blob "${{ needs.prep.outputs.blob }}" \
@@ -406,8 +473,8 @@ jobs:
           python3 tools/gp_db.py sync
 
   ulang:   # the database was down: wait for it (up to 50 minutes), then upload what is still missing
-    needs: [prep, youtube, tiktok, instagram, report]
-    if: always() && needs.prep.result == 'success' && !inputs.dry_run && (needs.prep.outputs.dbdown || needs.youtube.outputs.dbdown || needs.tiktok.outputs.dbdown || needs.instagram.outputs.dbdown)
+    needs: [prep, youtube, tiktok, instagram, facebook, report]
+    if: always() && needs.prep.result == 'success' && !inputs.dry_run && (needs.prep.outputs.dbdown || needs.youtube.outputs.dbdown || needs.tiktok.outputs.dbdown || needs.instagram.outputs.dbdown || needs.facebook.outputs.dbdown)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -420,7 +487,7 @@ jobs:
       ASKED: ${{ inputs.platforms || 'all' }}
       FORCE: ${{ inputs.force }}
       ALL_DOWN: ${{ needs.prep.outputs.dbdown }}
-      ONE_DOWN: ${{ needs.youtube.outputs.dbdown && 'youtube,' || '' }}${{ needs.tiktok.outputs.dbdown && 'tiktok,' || '' }}${{ needs.instagram.outputs.dbdown && 'instagram,' || '' }}
+      ONE_DOWN: ${{ needs.youtube.outputs.dbdown && 'youtube,' || '' }}${{ needs.tiktok.outputs.dbdown && 'tiktok,' || '' }}${{ needs.instagram.outputs.dbdown && 'instagram,' || '' }}${{ needs.facebook.outputs.dbdown && 'facebook,' || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Try again once the database answers

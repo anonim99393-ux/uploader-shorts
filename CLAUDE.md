@@ -55,7 +55,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 
 ## C. Pengiriman (setelah tiap video) — otomatis, owner tidak perlu salin-tempel
 1. Tulis `post.json` (judul YouTube **dengan `#shorts` di akhir** — kecuali video **lebih dari 3 menit**: itu bukan Shorts,
-   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram (**tanpa `"pins"`** — owner nggak pakai pin komentar lagi, 20 Des 2026; tanpa `"telegram"` — owner nggak butuh file video di Telegram, 20 Des 2026),
+   jadi tanpa `#shorts` di judul maupun deskripsi; uploader mengecek durasinya sendiri — deskripsi/tags YouTube, caption TikTok, caption Instagram, caption Facebook (**tanpa `"pins"`** — owner nggak pakai pin komentar lagi, 20 Des 2026; tanpa `"telegram"` — owner nggak butuh file video di Telegram, 20 Des 2026),
    dan `"format"` = format video, tulis persis salah satu: `Skit Raka`, `Mitos vs fakta`, `Tebak-tebakan`, `Dialog Raka vs Raka 2027`,
    `Eksperimen "kalau X…"`, `Countdown "N hal…"`, `Gimana X dibangun?`, `Kenapa…? (penjelasan)`, `Proses pembuatan`, `Tips & trik` — dipakai app buat ranking format)
    — **selalu pakai `"post_at": "auto"`** (owner minta 20 Des 2026: atur jadwal dari app GP): video menunggu di antrean `post-queue`
@@ -63,7 +63,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    upload ke semua platform pada jamnya. Owner bisa ubah jam (token cuma izin Actions juga bisa: app otomatis lewat workflow `queue-edit.yml` kalau tulis file ditolak 403), batalkan, "Upload sekarang", lihat yang gagal dan "Ulangi yang gagal"
    di `app.html` tab Upload (butuh token GitHub di HP). Tanpa `post_at` = langsung upload; `youtube.publish_at: "auto"` = cuma YouTube yang dijadwal —
    lalu jalankan **satu perintah**: `sh tools/post_all.sh output/<nama>.mp4 post.json`
-   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram sekaligus, lalu kirim **laporan**
+   → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram + Facebook (Page, sebagai Reels) sekaligus, lalu kirim **laporan**
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati). Kalau **notifikasi app Pantau GP** nyala (tombol 🔔 di app,
    `push-subscribe.yml` + `tools/push.py`), laporan masuk sebagai notifikasi HP dan **Telegram dilewati**; **caption TikTok tiap video baru**
    muncul di tab Upload app (📋 Caption TikTok) dengan tombol Salin (`pins.json` → `tiktok_caption` di `post-log`), apa pun hasil upload TikTok-nya. **Telegram tidak dipakai lagi** (owner 20 Des 2026: semua sudah ada di app):
@@ -71,6 +71,9 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    nyalakan lagi hanya kalau owner minta: variabel repo `TG_REPORT` (video+caption+laporan) / `COMMENT_TG` / `SUB_NOTIFY` = `on`.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
    Kalau ada yang gagal, video tetap di antrean: ulangi cuma yang gagal dengan argumen ke-3, mis. `instagram`.
+   Facebook: secret `FB_PAGE_TOKEN` (token user long-lived dari Access Token Debugger, dibuat lewat konfigurasi "Uploader"
+   di app Meta "Gabut Produktif Uploader"; opsional variabel `FB_PAGE_ID`). Cek sambungan: workflow `facebook-connect.yml`
+   (tidak memposting). Video > 90 detik diposting sebagai video Page biasa, bukan Reels.
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
    (caption ada di tab Upload app); owner buka notifikasi TikTok, tempel caption, lalu posting.
