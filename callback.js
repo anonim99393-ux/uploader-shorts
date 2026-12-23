@@ -11,7 +11,9 @@ const P = {
     scope: 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_comments,instagram_business_manage_insights'}},
   // Facebook Login for Business: the permissions come from the app's configuration "Uploader" (pages_show_list,
   // pages_read_engagement, pages_manage_posts, pages_manage_engagement, read_insights, business_management)
-  facebook: {store: 'fbAppId', url: 'https://www.facebook.com/v24.0/dialog/oauth', id: 'client_id', extra: {config_id: '2229244887631183'}},
+  facebook: {store: 'fbAppId', url: 'https://www.facebook.com/v24.0/dialog/oauth', id: 'client_id', extra: {config_id: '2229244887631183'},
+    // backup button: the same permissions asked the classic way, for when the configuration's dialog only says "something went wrong"
+    alt: {scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,read_insights,business_management', auth_type: 'rerequest'}},
 }[document.documentElement.dataset.platform];
 const STATE = 'oauth_' + P.store;   // {s, t}: made by this browser when the sign-in started, good once and for 15 minutes
 
@@ -19,12 +21,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const $ = id => document.getElementById(id), fail = why => { $('fail').hidden = false; $('why').textContent = why; };
   if (!q.get('error') && !q.get('code')) {
     $('start').hidden = false; $('key').value = localStorage.getItem(P.store) || '';
-    $('go').onclick = () => {
+    const start = extra => {
       const key = $('key').value.trim(); if (!key) return;
       const s = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
       localStorage.setItem(P.store, key); localStorage.setItem(STATE, JSON.stringify({s, t: Date.now()}));
-      location.href = P.url + '?' + new URLSearchParams({[P.id]: key, redirect_uri: REDIRECT, response_type: 'code', ...P.extra, state: s});
+      location.href = P.url + '?' + new URLSearchParams({[P.id]: key, redirect_uri: REDIRECT, response_type: 'code', ...extra, state: s});
     };
+    $('go').onclick = () => start(P.extra);
+    if (P.alt && $('go2')) { $('go2').hidden = false; $('go2').onclick = () => start(P.alt); }
     return;
   }
   const st = JSON.parse(localStorage.getItem(STATE) || 'null'); localStorage.removeItem(STATE);
