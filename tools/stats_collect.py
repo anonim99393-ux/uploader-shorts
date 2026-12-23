@@ -163,12 +163,14 @@ def yt_ypp(rep, today, out):
     for days in (90, 365):
         rows = rep(startDate=(today - timedelta(days=days)).isoformat(), dimensions='creatorContentType',
                    metrics='views,estimatedMinutesWatched')
-        by[days] = {r['creatorContentType']: r for r in rows}
+        # the docs and the API spell the types differently (SHORTS / shorts, VIDEO_ON_DEMAND / videoOnDemand): compare letters only
+        by[days] = {re.sub('[^a-z]', '', str(r['creatorContentType']).lower()): r for r in rows}
+    print('YPP content types:', {k: num(r.get('views')) for k, r in by[365].items()})
     cut = (datetime.now(timezone.utc).timestamp() - 90 * 86400)
     ups = sum(1 for r in out['recent'] if r.get('privacy') == 'public' and r.get('at')
               and datetime.fromisoformat(r['at'].replace('Z', '+00:00')).timestamp() >= cut)
-    out['ypp'] = {'shorts_views_90': num((by[90].get('SHORTS') or {}).get('views')) or 0,
-                  'long_hours_365': round(sum((r.get('estimatedMinutesWatched') or 0) for k, r in by[365].items() if k != 'SHORTS') / 60, 1),
+    out['ypp'] = {'shorts_views_90': num((by[90].get('shorts') or {}).get('views')) or 0,
+                  'long_hours_365': round(sum((r.get('estimatedMinutesWatched') or 0) for k, r in by[365].items() if k in ('videoondemand', 'livestream')) / 60, 1),
                   'uploads_90': ups, 'uploads_capped': len(out['recent']) >= YT_RECENT}
 
 
