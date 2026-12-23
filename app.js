@@ -19,10 +19,9 @@ const dispatch = (wf, inputs) => working(async () => {
     : r.status === 404 ? 'Workflow belum ada di main (perubahan app belum di-merge?)'
     : 'GitHub menolak (HTTP ' + r.status + '): cek izin token Actions: Read and write');
 });
-// While something is being sent (a button's workflow, a manual upload) leaving the app does not lock it: the lock comes
-// the moment it is done.
+// While something is being sent (a button's workflow, a manual upload) the app does not lock.
 let WORK = 0;
-async function working(fn) { WORK++; try { return await fn(); } finally { if (!--WORK && document.hidden && !LOCKED) lockNow(); } }
+async function working(fn) { WORK++; try { return await fn(); } finally { WORK--; TOUCHED = Date.now(); } }
 const gh = async (path, opt = {}) => { if (LOCKED) throw new Error('App terkunci'); return fetch(API + path, {cache: 'no-store', ...opt, headers: {Accept: 'application/vnd.github+json',
   ...(TOKEN ? {Authorization: 'Bearer ' + TOKEN} : {}), ...(opt.headers || {})}}); };
 const POLL = 60e3;
@@ -30,9 +29,23 @@ const POLL = 60e3;
 // ---- 🗄️ The database (Cloudflare D1 behind the gp-api Worker), 22 Dec 2026: one call instead of a dozen to GitHub.
 // Everything still also goes to Git, and whenever the database is off ("db_mode": "git" in cloud/config.json), cannot be
 // reached or has old numbers, the app reads and writes Git exactly as before (every db... function then gives null).
-let CFG = null, PASS = null, DBDOWN = 0, DBMEMO = null, TRAT = '';
+let CFG = null, PASS = null, SAVED = 0, DBDOWN = 0, DBMEMO = null, TRAT = '';
 const cfg = () => CFG ||= fetch('cloud/config.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => { CFG = null; return {}; });
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+// The last numbers stay on this phone (they are public anyway, in the repo), so the app shows them the moment the owner is
+// in, and only the changes come over the network after that.
+function saveLast(d) {
+  if (!DATA || Date.now() - SAVED < 3e3) return; SAVED = Date.now();
+  try { localStorage.setItem('gp_last', JSON.stringify({sha: SHA, stats: DATA, trends: TRENDS, trat: TRAT, posted: d.posted, replied: d.replied, pins: d.pins, ideas: d.ideas})); }
+  catch { localStorage.removeItem('gp_last'); }   // storage full: just slower
+}
+function showLast() {
+  try {
+    const l = JSON.parse(localStorage.getItem('gp_last') || 'null'); if (!l || !l.stats || DATA) return;
+    DATA = l.stats; SHA = l.sha; TRENDS = l.trends; TRAT = l.trat || ''; LOG = {posted: l.posted, replied: l.replied, pins: l.pins}; IDEAS = l.ideas; IDEASHA = JSON.stringify(l.ideas);
+    renderHome(DATA); renderVideo(); renderUploads(DATA); renderTrends(); renderIdeas(); renderComments(); renderToday(); renderPins(); stamp();
+  } catch { DATA = null; SHA = null; localStorage.removeItem('gp_last'); }
+}
 async function dbPass() {   // the Worker checks the GitHub token with GitHub once and gives a 12-hour pass (memory only)
   const c = await cfg();
   if (LOCKED || !TOKEN || (c.db_mode || 'git') === 'git' || !c.api_url || Date.now() < DBDOWN) return null;
@@ -1356,7 +1369,6 @@ async function r2Put(f, blob, name, onp) {
     x.onload = () => { try { ok(x.status === 200 ? {key: JSON.parse(x.responseText).key, blob, sha256, size: f.size, at: nowIso()} : null); } catch { ok(null); } };
     x.onerror = () => ok(null); x.send(f); });
 }
-$('mu-file').addEventListener('click', () => { HOLD = Date.now() + 5 * 6e4; });   // the file picker covers the app: not "left"
 $('mu-go').onclick = () => working(async () => {
   const msg = t => $('mu-msg').textContent = t, prog = $('mu-prog'), f = $('mu-file').files[0];
   if (!TOKEN) return msg('Simpan token GitHub dulu (di atas) buat upload manual.');
@@ -1487,6 +1499,7 @@ async function load() {
     if (all) {
       if (all.stats) { DATA = all.stats; SHA = 'db:' + all.at.stats; renderHome(DATA); renderVideo(); renderUploads(DATA); }
       if (all.trends) { TRENDS = all.trends; TRAT = all.at.trends; renderTrends(); }
+      setTimeout(() => saveLast(all), 500);
       stamp(); loadExtras(); return SHA;
     }
     const b = await gh('/branches/stats');
@@ -1551,8 +1564,8 @@ function renderSettings() {
 // the token must belong to the owner of this repo (checked with GitHub), and it is stored on this phone only
 // encrypted with the password (PBKDF2-SHA-256, 600 000 rounds, AES-GCM; an older vault with 310 000 is upgraded at the
 // next password login). The password itself is never stored.
-// Later logins: the password only. The app locks, and the token leaves memory, the moment the owner switches to another
-// app (owner's choice, 22 Dec 2026), after 5 minutes without a touch, and whenever the page is reloaded.
+// Later logins: the password only. The app locks, and the token leaves memory, after 5 minutes without a touch (in the
+// app or away from it) and whenever the page is reloaded.
 // 5 wrong passwords: wait 30 s, doubling each time (max 15 min). Forgot the password = log in again with the token.
 // What it guards: everything that changes something needs the token, and without the password the token cannot be
 // read from the phone. (The numbers themselves are also in the public repo on GitHub.)
@@ -1629,7 +1642,7 @@ function lkIn(tok) {   // logged in, until lockNow()
 }
 // What the owner was typing (no secrets in these) survives a lock, in this tab only.
 const DRAFTS = ['mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap', 'ideatx'];
-let HOLD = 0, TOUCHED = 0, RELOAD = false;
+let TOUCHED = 0, RELOAD = false;
 function lockNow() {   // the token, the database pass and typed passwords go at once; the reload then empties the rest
   if (LOCKED && RELOAD) return;
   if (!LOCKED) sessionStorage.setItem('gp_draft', JSON.stringify(Object.fromEntries(DRAFTS.map(id => [id, $(id).value]).filter(x => x[1]))));
@@ -1727,7 +1740,7 @@ async function bioLogin() {
 function renderAccount() {
   $('tokset').innerHTML = `<div class="setl">🔐 Akun & keamanan</div>
     <div class="seth">✅ Masuk sebagai <b>@${esc(lkUser())}</b>. Token GitHub disimpan terkunci pakai kata sandi, cuma di HP/browser ini.
-      App langsung terkunci begitu lu pindah ke app lain, atau 5 menit nggak disentuh.</div>
+      App terkunci sendiri kalau 5 menit nggak dipakai.</div>
     <div class="seth">👆 <b>Sidik jari:</b> ${bioOn() ? '✅ Nyala. Masuk cukup tempel jari; kata sandi tetap bisa dipakai.'
       : bioCan() ? 'Mati. Nyalain biar masuk cukup tempel jari, nggak usah ngetik kata sandi.' : 'Nggak bisa di browser/app ini (APK). Pakai app yang dipasang dari Chrome.'}</div>
     <div class="acts"><button class="act sec" id="aclock">🔒 Kunci sekarang</button><button class="act sec" id="acpass">✏️ Ganti kata sandi</button>
@@ -1736,7 +1749,6 @@ function renderAccount() {
   $('aclock').onclick = lockNow;
   if ($('acbio')) $('acbio').onclick = async () => {
     if (bioOn()) { localStorage.removeItem('gp_bio'); toast('Sidik jari dimatikan'); renderAccount(); return; }
-    HOLD = Date.now() + 9e4;   // the phone's fingerprint screen covers the app
     try { await bioEnable(); toast('👆 Sidik jari nyala. Lain kali masuk cukup tempel jari.', 5000); }
     catch (e) { toast(e.name === 'NotAllowedError' ? 'Dibatalin' : e.message, 6000); }
     renderAccount();
@@ -1745,26 +1757,23 @@ function renderAccount() {
   $('actok').onclick = () => lkShow('retoken');
   $('acout').onclick = () => {
     if (!confirm('Keluar dari HP ini? Token GitHub dihapus dari HP ini, lain kali masuk lagi pakai token. Upload dan akun aman.')) return;
-    ['gp_vault', 'gp_bio', 'ghTok', 'gp_lkf', 'gp_lku'].forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); location.reload();
+    ['gp_last', 'gp_vault', 'gp_bio', 'ghTok', 'gp_lkf', 'gp_lku'].forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); location.reload();
   };
 }
-lkShow(localStorage.getItem('gp_vault') ? 'login' : 'setup');
-// Left the app = locked, except while the file picker or the fingerprint screen is on top (HOLD) or something is being sent (WORK)
+lkShow(localStorage.getItem('gp_vault') ? 'login' : 'setup'); cfg();   // the switches are ready before the password is
+// Locked after 5 minutes without a touch, in the app or away from it (owner, 23 Dec 2026: a quick look at another app must
+// not lock it; the day before it locked at once). Never while something is being sent (WORK). The phone may freeze the
+// timer in the background, so the time is checked again the moment the app comes back.
+const AWAY = 5 * 6e4, lockIfOld = () => { if (!LOCKED && !WORK && Date.now() - TOUCHED >= AWAY) lockNow(); };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    if (LOCKED || WORK) return;
-    if (Date.now() < HOLD) setTimeout(() => { if (document.hidden && !WORK && !LOCKED) lockNow(); }, HOLD - Date.now());
-    else lockNow();
-    return;
-  }
+  if (document.hidden) return;
   if (RELOAD) location.reload();
   else if (LOCKED) { if (LK.mode === 'login' && bioOn() && bioCan()) bioLogin(); }
-  else if (HOLD && Date.now() >= HOLD) lockNow();
-  else HOLD = 0;
+  else lockIfOld();
 });
-addEventListener('pageshow', e => { if (e.persisted && !LOCKED) lockNow(); });   // brought back by the Back button
-['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(t => addEventListener(t, () => { TOUCHED = Date.now(); }, {passive: true, capture: true}));
-setInterval(() => { if (!LOCKED && !WORK && Date.now() - TOUCHED >= 5 * 6e4) lockNow(); }, 10e3);
+addEventListener('pageshow', lockIfOld);
+['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(t => addEventListener(t, () => { if (Date.now() - TOUCHED >= AWAY) lockIfOld(); TOUCHED = Date.now(); }, {passive: true, capture: true}));
+setInterval(lockIfOld, 10e3);
 $('gear').onclick = () => { location.hash = location.hash === '#set' ? 'home' : 'set'; };
 
 // ---- 🌐 English: the app is written in Indonesian; in English mode each piece of app text is swapped on screen.
@@ -1982,7 +1991,7 @@ const EN_PHRASES = [
   ['Ketik sekali lagi buat ngecek', 'Type it once more to confirm'], ['PIN nggak sama. Ulangi bikin PIN baru', 'PINs do not match. Create it again'],
   ['Kebanyakan salah.', 'Too many wrong tries.'], ['PIN salah', 'Wrong PIN'], ['Coba lagi', 'Try again'], ['(4 angka)', '(4 digits)'],
   ['Lupa PIN?', 'Forgot PIN?'], ['Nyalakan PIN', 'Turn on PIN'], ['Kunci sekarang', 'Lock now'], ['Ganti PIN', 'Change PIN'], ['Matikan PIN', 'Turn off PIN'],
-  ['App langsung terkunci begitu lu pindah ke app lain, atau 5 menit nggak disentuh.', 'The app locks the moment you switch to another app, or after 5 minutes without a touch.'],
+  ['App terkunci sendiri kalau 5 menit nggak dipakai.', 'The app locks itself after 5 minutes without use.'],
   ['Ngirim video lewat GitHub… jangan tutup app', 'Sending the video through GitHub… keep the app open'], ['Ngirim video… jangan tutup app', 'Sending the video… keep the app open'],
   ['File videonya udah terhapus otomatis (lewat 30 hari).', 'The video file was deleted automatically (over 30 days old).'], ['Jadwalnya lewat dari batas simpan 30 hari. Pilih jam yang lebih cepat.', 'The time is past the 30-day storage limit. Pick an earlier one.'],
   ['File video kehapus otomatis hari ini', 'The video file is deleted automatically today'], ['File video kehapus otomatis', 'The video file is deleted automatically in'], ['hari lagi. Upload sebelum itu.', 'days. Upload it before then.'], ['. Upload sebelum itu.', '. Upload it before then.'],
@@ -2074,7 +2083,7 @@ new ResizeObserver(fitTop).observe($('top')); fitTop();
 function appStart() {   // right after login
   const dr = JSON.parse(sessionStorage.getItem('gp_draft') || '{}'); sessionStorage.removeItem('gp_draft');
   for (const id of DRAFTS) if (dr[id] && !$(id).value) $(id).value = dr[id];
-  fitTop(); show(location.hash.slice(1)); renderVideo(); renderPush(); load(); aiRender(); aiLoad(true);
+  showLast(); fitTop(); show(location.hash.slice(1)); renderVideo(); renderPush(); load(); aiRender(); aiLoad(true);
   setInterval(() => { if (!busy && !document.hidden) load(); }, POLL);
   setInterval(() => { if (!document.hidden && location.hash === '#upload') loadQueue(); }, 60e3);
   setInterval(() => DATA && stamp(), 30e3);

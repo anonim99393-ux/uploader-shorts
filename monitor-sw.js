@@ -1,8 +1,13 @@
-// Service worker for the installed "Pantau GP" app: the page and its icons open even offline (network first,
-// the cached copy only when there is no connection). The numbers themselves are always fetched live by the page.
-const CACHE = 'pantau-25c68ec4ca';   // set by tools/app_version.py: a new version drops every older copy
-const SHELL = ['app.html', 'app-head.js', 'app.js', 'monitor.html', 'monitor.webmanifest', 'assets/monitor-192.png', 'assets/monitor-512.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
+// Service worker for the "Pantau GP" app (APK, installed app, web). The app's own files come from the phone at once, no
+// waiting for the network (22 Dec 2026: every open downloaded them again and felt slow). They still never get old: a new
+// version changes CACHE below, the browser checks this file at every open, fetches the whole new set in the background,
+// and the next open (the app reloads each time it locks) shows it. The numbers are always fetched live by the page.
+const CACHE = 'pantau-3fb7fe7403';   // set by tools/app_version.py: a new version drops every older copy
+const SHELL = ['app.html', 'app-head.js?v=b98efe5662', 'app.js?v=83d2f7f245', 'monitor.html', 'monitor.webmanifest', 'assets/monitor-192.png', 'assets/monitor-512.png'];
+// ?sw= : straight past every cache on the way, so the set is never a mix of two versions
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(async f => {
+  const r = await fetch(f + (f.includes('?') ? '&' : '?') + 'sw=' + CACHE, {cache: 'no-store'}); if (!r.ok) throw new Error(f + ' HTTP ' + r.status);
+  await c.put(f, r); })))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
@@ -12,10 +17,15 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;   // GitHub API / raw data: straight to the network
   if (u.pathname.includes('-callback')) return;   // OAuth answers carry a code in the address: never stored
   if (u.pathname.endsWith('/config.json')) return;   // the rollback switches must be read live
-  e.respondWith(fetch(e.request).then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
-    return r;
-  }).catch(() => caches.match(e.request, {ignoreSearch: true})));
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE), page = e.request.mode === 'navigate';
+    const hit = await c.match(e.request, {ignoreSearch: page}); if (hit) return hit;
+    try {
+      const r = await fetch(e.request);
+      if (r.ok && !page) c.put(e.request, r.clone());
+      return r;
+    } catch (err) { const old = await c.match(e.request, {ignoreSearch: true}); if (old) return old; throw err; }
+  })());
 });
 
 // App notifications (Web Push, sent by tools/push.py from the workflows): show them, and open the right tab on tap.
