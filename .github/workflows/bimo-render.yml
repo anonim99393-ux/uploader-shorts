@@ -11,6 +11,9 @@ permissions:
 concurrency: bimo-render
 jobs:
   plan:
+    # a branch that only takes over main brings render.json / collect.json along and must not render again (it did, twice,
+    # on 23 Dec 2026): the last commit of the push has to be about this series
+    if: contains(github.event.head_commit.message, 'Bimo')
     runs-on: ubuntu-latest
     outputs:
       jobs: ${{ steps.p.outputs.jobs }}

@@ -875,7 +875,7 @@ async function loadExtras(force) {
       const want = UPL.filter(k => post[k]);
       const done = new Set((LOG?.posted || DATA?.posted || []).filter(x => (blob && x.blob === blob) || x.video === video).map(x => x.platform));
       const waiting = (post.post_at && !post.started) || (post.started && Date.now() - new Date(post.started) < 30 * 6e4);   // scheduled, or upload just started
-      if (!waiting) list.push({video, missing: want.filter(k => !done.has(k)), done: [...done]});
+      if (!waiting) list.push({video, missing: want.filter(k => !done.has(k) && !(k === 'tiktok' && post.tiktok_wait)), done: [...done]});   // TikTok waiting for room in the drafts is no failure
     }
     QUEUE = list;
   } catch { QUEUE = QUEUE || null; }
@@ -1299,12 +1299,20 @@ async function loadQueue(force) {
       let jobs = {}, failed = [], badge = d.post_at ? '⏰ ' + when(d.post_at) : '🕓 Belum dijadwal', going = false;
       if (d.started && run && new Date(run.created_at) >= new Date(d.started) - 12e4) {
         jobs = await jobsOf(run); failed = failedOf(jobs);
+        if (run.status === 'completed' && d.failed?.length) failed = d.failed.filter(k => QPL[k]);   // with what an earlier run left open
         if (run.status !== 'completed') { badge = '⏳ Lagi diupload…'; going = true; }
         else if (!failed.length) { badge = '✅ Selesai'; going = true; }
       } else if (d.started) { badge = '⏳ Mulai diupload ' + hm(d.started); going = true; }
       else if (d.post_at && new Date(d.post_at) <= Date.now()) badge = '⏰ Waktunya tiba · nunggu giliran';
       const title = (d.youtube?.title || d.tiktok?.caption || nice(v)).replace(/\s*#shorts\b/i, '');
       const jst = k => !jobs[k] ? 'wait' : jobs[k].status !== 'completed' ? 'run' : ['success', 'skipped'].includes(jobs[k].conclusion) ? 'ok' : 'bad';
+      if (d.tiktok_wait && !(run && run.status !== 'completed')) {   // the drafts in TikTok are full: tried again by itself
+        const rest = (d.failed || []).filter(k => k !== 'tiktok' && QPL[k]); fv.add(v);
+        ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w">📥 TikTok nunggu: draf lu udah penuh (maks 5)</div>
+          <div class="small" style="margin:8px 0">Posting atau hapus draf di inbox TikTok. Dicoba lagi sendiri ±${esc(hm(d.tiktok_wait.next))}, lalu tiap 30 menit.${rest.length ? '' : ' Platform lain udah beres.'}</div>
+          ${TOKEN ? '<button class="bigb" data-a="retry" data-p="tiktok">🔁 Udah diposting, coba sekarang</button>' + rest.map(k => `<button class="bigb sec" data-a="retry" data-p="${k}">🔁 Ulangi ${QPL[k]} aja</button>`).join('') : ''}</div>`);
+        continue;
+      }
       if (run && failed.length && run.status === 'completed') {
         fv.add(v);
         ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w">${esc(tgl(run.created_at))} · gagal ke ${failed.map(k => QPL[k]).join(', ')}</div>
@@ -2102,6 +2110,7 @@ const EN_PHRASES = [
   ['Ngirim video lewat GitHub… jangan tutup app', 'Sending the video through GitHub… keep the app open'], ['Ngirim video… jangan tutup app', 'Sending the video… keep the app open'],
   ['Berkala · 15 mnt', 'Every 15 min'], ['Berkala · 3 jam', 'Every 3 hours'], ['Data terbaru dari database,', 'Latest data from the database,'], ['Angka platform terakhir diambil', 'Platform numbers last fetched'], ['(tiap 15 menit)', '(every 15 minutes)'],
   ['Database lagi nggak bisa dihubungi. Belum ada yang berubah, coba lagi sebentar.', 'The database cannot be reached. Nothing was changed, try again shortly.'], ['Database lagi nggak bisa dihubungi, ini data dari Git.', 'The database cannot be reached, this is from Git.'],
+  ['TikTok nunggu: draf lu udah penuh (maks 5)', 'TikTok is waiting: your drafts are full (max 5)'], ['Posting atau hapus draf di inbox TikTok. Dicoba lagi sendiri', 'Post or delete drafts in your TikTok inbox. Tried again by itself'], [', lalu tiap 30 menit.', ', then every 30 minutes.'], ['Platform lain udah beres.', 'The other platforms are done.'], ['Udah diposting, coba sekarang', 'Posted them, try now'],
   ['File videonya udah terhapus otomatis (lewat 30 hari).', 'The video file was deleted automatically (over 30 days old).'], ['Jadwalnya lewat dari batas simpan 30 hari. Pilih jam yang lebih cepat.', 'The time is past the 30-day storage limit. Pick an earlier one.'],
   ['File video kehapus otomatis hari ini', 'The video file is deleted automatically today'], ['File video kehapus otomatis', 'The video file is deleted automatically in'], ['hari lagi. Upload sebelum itu.', 'days. Upload it before then.'], ['. Upload sebelum itu.', '. Upload it before then.'],
   ['Waktunya tiba · nunggu giliran', 'Time reached · waiting its turn'],

@@ -143,6 +143,8 @@ def send_file(path, init_url, extra, auth):
     err = j.get('error') if isinstance(j.get('error'), dict) else {}
     if err.get('code') == 'unaudited_client_can_only_post_to_private_accounts':
         raise Unaudited(err.get('message', ''))
+    if err.get('code') == 'spam_risk_too_many_pending_share':   # post_report.py looks for these words and lets it wait
+        die('draf TikTok penuh: TikTok cuma nerima 5 draf yang belum diposting')
     api_error(j, 'init upload')
     pid, url = j['data']['publish_id'], j['data']['upload_url']
     print(f'publish_id {pid}: uploading {size / MB:.1f} MB in {n} chunk(s)')
