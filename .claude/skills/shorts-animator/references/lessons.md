@@ -711,3 +711,15 @@ under the right heading, and commit it.
 - Format & topik: kucing vs Bolt vs gajah (Tebak-tebakan), snooze (Mitos vs fakta), rumah Antartika (Gimana X dibangun?), kerupuk (Proses), sidang kucing jatuhin gelas (Kenapa), seukuran semut (Eksperimen), 3 benda jorok (Countdown), rapat kulkas mati listrik (Skit), jalan pulang berasa cepat (Dialog Raka), Santa ngebut (Eksperimen).
 - **Teks puncak yang nempel di kata terakhir** (cap "MITOS!", "KRIUK!", "AIR!") cuma kelihatan 0,3–0,5 detik karena adegan ganti begitu kalimatnya habis. Isi `GAP` 0,8–1,1 detik di baris itu SEBELUM render, dan cek lembar 1 fps: kalau teks puncaknya nggak nongol di lembar, berarti kecepetan.
 - `dengar.py` = tanya Gemini apa ucapan ketutup musik/efek (1 request per video). Ketemu musik Santa kekencangan.
+
+## Batch 10 video Natal (25 Des 2026, dibuat 24 Des sore) — `series/harian/2026-12-25/`
+- **Klaim populer bisa salah:** "madu 3.000 tahun di makam Mesir masih bisa dimakan" ternyata belum pernah terbukti (Wikipedia: Honey). Dibalik jadi twist "hoaks!" di videonya. Buka sumbernya dulu sebelum nulis naskah.
+- Kungkang (sloth) beda dengan kukang (slow loris). Cek nama Indonesia hewan.
+- `en.wikipedia.org/w/index.php?action=raw` kena 429 kalau 20 halaman sekaligus: kasih jeda 3 detik, file 3.352 byte = halaman error.
+- Jangan jalankan dua proses `tts.py` untuk video yang sama: kuota 10/hari kebakar dobel. KeyError 'content' dari 3.1-flash-tts = coba lagi sekali atau pindah model.
+- `at(baris, 'dua kata')` gagal kalau katanya kepotong antar potongan subtitle: jalankan `cekat.py` sebelum render.
+- Film harus aman untuk `u` negatif (adegan mulai 0,12 dtk sebelum kalimatnya): `Math.max(0, u)` sebelum dipakai jadi indeks array. Still nggak ketahuan, render berhenti di tengah.
+- Render sambil menggambar film berikutnya (`queue.sh`) memotong waktu total jauh.
+- Facebook membatasi seringnya posting (code 368): 3 dari 8 Reel ditolak pada 24 Des. TikTok penuh setelah 5 draf.
+- Gaya baru: kaca patri, manga hitam putih + satu warna, batik (kawung/parang), poster luar angkasa berbintik, papirus Mesir, boneka flanel, kuis TV VHS 90-an, gambar satu garis, low-poly 2D, 3D gurun.
+- Format & topik: siapa paling lama nahan napas (Tebak-tebakan), kucing takut timun (Kenapa), rumah di gurun (Gimana X dibangun?), kopi (Proses), lompat ke Jupiter (Eksperimen), 3 makanan awet (Countdown), Pluto minta balik (Skit), mandi malam rematik (Mitos), lupa masa bayi (Kenapa), gerhana 2 Agustus 2027 (Dialog Raka).

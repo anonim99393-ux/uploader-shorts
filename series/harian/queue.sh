@@ -1,0 +1,2 @@
+# renders every slug listed in q.txt, in order, waits for more until a line END
+i=1; while :; do k=$(sed -n ${i}p q.txt 2>/dev/null); [ "$k" = END ] && break; if [ -z "$k" ]; then sleep 3; continue; fi; F=30; [ $k = gurun ] && F=24; [ $k = gurun ] || cp common/lib.js $k/film/lib.js; P=$(pwd); (cd ~/lemo-opuscar && node core/render/video.mjs $P/$k/film --fps $F --workers 4 --size 1080x1920 --out $P/$k/silent.mp4 > $P/$k/render.log 2>&1); echo "$k $(tail -1 $k/render.log)" >> renders.log; i=$((i+1)); done; echo SELESAI >> renders.log

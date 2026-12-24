@@ -12,7 +12,7 @@ def gen(out,text,voices,nchar):
     if os.path.exists(out): return
     for m in MODELS:
         if m in dead: continue
-        for i in range(4):
+        for i in range(2):
             try:
                 p=call(text,voices,m); dur=len(p)/48000
                 if dur<nchar/16*.6: print(out,m,'terlalu pendek',dur); continue
