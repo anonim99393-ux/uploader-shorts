@@ -114,6 +114,7 @@ def cmd_send(a):
     quiet = alone and bool(wait.get('told')) and (night or now_ - when(wait['told']) < dtm.timedelta(hours=3))
     if full:
         wait = {'since': wait.get('since') or iso(now_), 'next': iso(now_ + dtm.timedelta(minutes=WAIT_MIN)), 'told': wait['told'] if quiet else iso(now_)}
+    elif jobs.get('tiktok') == 'cancelled' and wait: pass   # it never ran: keep trying by itself
     elif 'tiktok' not in old: wait = {}
     if a.queue_file and left:
         new = {**{k: v for k, v in post.items() if k not in ('failed', 'tiktok_wait')}, 'failed': left, **({'tiktok_wait': wait} if wait else {})}

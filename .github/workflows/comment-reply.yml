@@ -14,7 +14,9 @@ on:
         default: false
 permissions:
   contents: write
-concurrency: comment-reply
+concurrency:
+  group: comment-reply
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash

@@ -9,7 +9,9 @@ on:
         required: true
 permissions:
   contents: write
-concurrency: tiktok-token
+concurrency:
+  group: tiktok-token
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash   # -eo pipefail

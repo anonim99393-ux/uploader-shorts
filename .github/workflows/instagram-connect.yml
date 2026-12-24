@@ -10,7 +10,9 @@ on:
         required: true
 permissions:
   contents: write
-concurrency: instagram-token
+concurrency:
+  group: instagram-token
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash

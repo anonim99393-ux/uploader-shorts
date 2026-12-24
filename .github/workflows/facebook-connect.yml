@@ -16,7 +16,9 @@ on:
     paths: ['.github/workflows/facebook-connect.yml']
 permissions:
   contents: write
-concurrency: facebook-token
+concurrency:
+  group: facebook-token
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash

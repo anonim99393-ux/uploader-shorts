@@ -9,7 +9,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: ideas   # the same lock as the app's idea box: both rewrite ideas.json
+concurrency:
+  group: ideas   # the same lock as the app's idea box: both rewrite ideas.json
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash

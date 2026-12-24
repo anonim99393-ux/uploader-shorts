@@ -17,7 +17,9 @@ on:
         default: ''
 permissions:
   contents: write
-concurrency: telegram
+concurrency:
+  group: telegram
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash   # -eo pipefail
