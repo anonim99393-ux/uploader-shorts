@@ -112,7 +112,7 @@ const dec1 = x => x.toFixed(1).replace('.0', '').replace('.', document.documentE
 const fmt = n => n == null ? '—' : n >= 1e6 ? dec1(n/1e6) + ' jt' : n >= 1e4 ? dec1(n/1e3) + ' rb' : n.toLocaleString('id-ID');
 const ago = iso => { if (!iso) return ''; const m = (Date.now() - new Date(iso)) / 6e4;
   return m < 60 ? Math.max(1, Math.round(m)) + ' mnt lalu' : m < 1440 ? Math.round(m/60) + ' jam lalu' : Math.round(m/1440) + ' hari lalu'; };
-const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
+const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', timeZone: 'Asia/Jakarta'}) : '';
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
 const ext = u => `href="${esc(safeUrl(u))}" target="_blank" rel="noopener"`;
 // Real platform logos (inline SVG: no image host needed). LOGO(platform, px, state) — state ok/bad/run adds a corner badge, wait greys it out.
@@ -1184,7 +1184,9 @@ async function renderRuns() {
 // ---- Upload queue: videos waiting on post-queue, their time (post_at), post now, and the result of each upload ----
 const QPL = {youtube:'YouTube', tiktok:'TikTok', instagram:'Instagram', facebook:'Facebook'};
 const b64 = t => btoa(unescape(encodeURIComponent(t)));
-const toLocalInput = iso => { const d = new Date(iso || Date.now() + 36e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+// The time boxes show and read WIB like every other time in the app, whatever time zone the phone is set to.
+const toLocalInput = iso => new Date(+new Date(iso || Date.now() + 36e5) + 7 * 36e5).toISOString().slice(0, 16);
+const fromInput = v => new Date(v.slice(0, 16) + ':00+07:00');
 let QBUSY = false, QLOADED = 0, QEDIT = 0, QITEMS = [], QTAKEN = [];   // QEDIT: owner is picking a time, don't redraw
 // 🔥 Busy hours (WIB): the best upload hours from this channel's own YouTube views (at least 2 videos in that hour),
 // filled up with the usual busy hours of Indonesian viewers (morning commute, lunch, after school/work, evening).
@@ -1362,10 +1364,10 @@ $('sched').onclick = $('actq').onclick = async e => {
   let wait = false;
   try {
     if (a === 'save') { const val = card.querySelector('input').value; if (!val) throw new Error('isi tanggal & jam dulu');
-      const t = new Date(val); if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat');
+      const t = fromInput(val); if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat');
       const how = await queueEdit([{video: v, post_at: t.toISOString().replace(/\.\d+Z$/, 'Z')}]); wait = how === 'wf';
       QEDIT = 0; card.querySelector('.when').textContent = '⏰ ' + when(t.toISOString());
-      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ✅' + viaWf(how), 5000); }
+      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' WIB ✅' + viaWf(how), 5000); }
     if (a === 'hold') { const how = await queueEdit([{video: v, post_at: null}]); wait = how === 'wf';
       toast('Jadwal dibatalkan, video tetap di antrean' + viaWf(how), 5000); }
     if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
@@ -1458,7 +1460,7 @@ $('mu-go').onclick = () => working(async () => {
     if (on.facebook && !fbc) throw new Error('caption Facebook masih kosong');
     let at = null;
     if (MU_WHEN === 'peak') { at = muPeak(); if (!at) throw new Error('nggak nemu jam rame yang kosong, pilih jam sendiri'); }
-    if (MU_WHEN === 'pick') { const t = new Date($('mu-at').value); if (!$('mu-at').value || isNaN(t)) throw new Error('isi tanggal & jam dulu');
+    if (MU_WHEN === 'pick') { const t = fromInput($('mu-at').value); if (!$('mu-at').value || isNaN(t)) throw new Error('isi tanggal & jam dulu');
       if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat'); at = t.toISOString().replace(/\.\d+Z$/, 'Z'); }
     const slug = (title || f.name.replace(/\.[^.]+$/, '')).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'video';
     const name = `${slug}-${new Date(Date.now() + 7 * 36e5).toISOString().slice(5, 16).replace(/[-T:]/g, '')}.mp4`;
