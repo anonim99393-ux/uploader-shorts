@@ -59,6 +59,9 @@ def _webpush():
     except ImportError:
         subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'pywebpush'], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # pip puts it in the user's folder; when that folder is new, this running Python does not look there yet
+        import importlib, site
+        site.addsitedir(site.getusersitepackages()); importlib.invalidate_caches()
         import pywebpush
     return pywebpush
 
