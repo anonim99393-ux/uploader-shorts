@@ -29,7 +29,7 @@ permissions:
   contents: write
 concurrency:
   group: ai
-  cancel-in-progress: false
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash

@@ -11,8 +11,11 @@ on:
 permissions:
   contents: write
   actions: write
-concurrency: queue-edit   # not the scheduler's group: that one runs for hours, so edits waited behind it. A push that
-# meets another one is refused by GitHub and tried again on top of it.
+concurrency:
+  # not the scheduler's group: that one runs for hours, so edits waited behind it. A push that meets another one is
+  # refused by GitHub and tried again on top of it.
+  group: queue-edit
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash

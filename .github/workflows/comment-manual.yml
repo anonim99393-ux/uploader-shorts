@@ -15,7 +15,9 @@ on:
         required: true
 permissions:
   contents: write
-concurrency: comment-reply   # the same lock as the auto-reply run: both rewrite replied.json
+concurrency:
+  group: comment-reply   # the same lock as the auto-reply run: both rewrite replied.json
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash
