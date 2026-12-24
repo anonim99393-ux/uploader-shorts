@@ -723,3 +723,4 @@ under the right heading, and commit it.
 - Facebook membatasi seringnya posting (code 368): 3 dari 8 Reel ditolak pada 24 Des. TikTok penuh setelah 5 draf.
 - Gaya baru: kaca patri, manga hitam putih + satu warna, batik (kawung/parang), poster luar angkasa berbintik, papirus Mesir, boneka flanel, kuis TV VHS 90-an, gambar satu garis, low-poly 2D, 3D gurun.
 - Format & topik: siapa paling lama nahan napas (Tebak-tebakan), kucing takut timun (Kenapa), rumah di gurun (Gimana X dibangun?), kopi (Proses), lompat ke Jupiter (Eksperimen), 3 makanan awet (Countdown), Pluto minta balik (Skit), mandi malam rematik (Mitos), lupa masa bayi (Kenapa), gerhana 2 Agustus 2027 (Dialog Raka).
+- Gambar sederhana dari satu bentuk bisa kebaca benda lain (sendi putih + cincin = kloset). Cek still sambil nanya "ini kebaca apa tanpa teks?"; tulang = dua ujung membulat di dalam garis kulit + label.
