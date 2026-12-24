@@ -61,7 +61,7 @@ jobs:
           t = json.load(open('tok.json')); fb.mask(t['access_token'])
           for name, path, f in (('PAGE', t['page_id'], 'name,username,link,is_published,verification_status,category,country_page_likes'),
                                 ('PAGE2', t['page_id'], 'name,username,link,is_published'),
-                                ('POSTS', t['page_id'] + '/published_posts', 'permalink_url,privacy{value,description},is_published,is_hidden,application{name}'),
+                                ('POSTS', t['page_id'] + '/published_posts', 'created_time,status_type,message,permalink_url,privacy{value,description},is_published,is_hidden,application{name}'),
                                 ('APP', 'app', 'id,name,link')):   # can the public see the Page and its videos?
               try: r = fb.call('GET', f'{fb.GRAPH}/{fb.VER}/{path}', {'fields': f, 'limit': 10, 'access_token': t['access_token']}); r.pop('paging', None)
               except fb.Fail as e: r = str(e)
