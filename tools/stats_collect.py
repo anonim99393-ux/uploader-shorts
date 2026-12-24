@@ -26,7 +26,9 @@ YT = 'https://www.googleapis.com/youtube/v3/'
 YTA = 'https://youtubeanalytics.googleapis.com/v2/reports'
 YT_DAYS = 28     # daily views / watch hours / shares for the app's bar chart
 IG_VER = 'v21.0'
-RECENT = 12      # Instagram posts listed
+IG_PAGE, IG_PAGES = 100, 3   # Instagram posts per request, and how many requests: the newest 300 posts
+IG_FRESH = 12    # the newest posts whose views and shares are read every run
+IG_ROTATE = 13   # older posts read again per run, longest ago first (one request per post, on the same quota as uploads)
 YT_RECENT = 300  # YouTube videos listed (newest first): the app's Video tab searches all of them, best-of-week and per-format averages use them
 MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
 VIEW_MILESTONES = [1000, 5000, 10000, 50000, 100000, 500000, 1000000]   # per video: "video X tembus 1.000 views"
@@ -161,12 +163,14 @@ def yt_ypp(rep, today, out):
     for days in (90, 365):
         rows = rep(startDate=(today - timedelta(days=days)).isoformat(), dimensions='creatorContentType',
                    metrics='views,estimatedMinutesWatched')
-        by[days] = {r['creatorContentType']: r for r in rows}
+        # the docs and the API spell the types differently (SHORTS / shorts, VIDEO_ON_DEMAND / videoOnDemand): compare letters only
+        by[days] = {re.sub('[^a-z]', '', str(r['creatorContentType']).lower()): r for r in rows}
+    print('YPP content types:', {k: num(r.get('views')) for k, r in by[365].items()})
     cut = (datetime.now(timezone.utc).timestamp() - 90 * 86400)
     ups = sum(1 for r in out['recent'] if r.get('privacy') == 'public' and r.get('at')
               and datetime.fromisoformat(r['at'].replace('Z', '+00:00')).timestamp() >= cut)
-    out['ypp'] = {'shorts_views_90': num((by[90].get('SHORTS') or {}).get('views')) or 0,
-                  'long_hours_365': round(sum((r.get('estimatedMinutesWatched') or 0) for k, r in by[365].items() if k != 'SHORTS') / 60, 1),
+    out['ypp'] = {'shorts_views_90': num((by[90].get('shorts') or {}).get('views')) or 0,
+                  'long_hours_365': round(sum((r.get('estimatedMinutesWatched') or 0) for k, r in by[365].items() if k in ('videoondemand', 'livestream')) / 60, 1),
                   'uploads_90': ups, 'uploads_capped': len(out['recent']) >= YT_RECENT}
 
 
@@ -225,8 +229,14 @@ def instagram(token_file):
            'url': f'https://www.instagram.com/{me.get("username") or tok.get("username") or ""}/',
            'avatar': me.get('profile_picture_url'), 'followers': num(me.get('followers_count')),
            'posts': num(me.get('media_count')), 'views': None, 'recent': []}
-    media = get(f'{uid}/media', fields='caption,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url,media_type',
-                limit=RECENT).get('data', [])
+    media, after = [], None
+    for _ in range(IG_PAGES):
+        j = get(f'{uid}/media', fields='caption,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url,media_type',
+                limit=IG_PAGE, **({'after': after} if after else {}))
+        media += j.get('data') or []
+        pg = j.get('paging') or {}
+        after = (pg.get('cursors') or {}).get('after') if pg.get('next') else None   # "next" itself holds the token: never keep it
+        if not after: break
     for m in media:
         cap = ' '.join((m.get('caption') or '').split())
         out['recent'].append({'title': cap[:90] + ('…' if len(cap) > 90 else ''), 'url': m.get('permalink'),
@@ -234,14 +244,22 @@ def instagram(token_file):
                               'at': m.get('timestamp'), 'views': None, 'likes': num(m.get('like_count')),
                               'comments': num(m.get('comments_count')), 'id': m.get('id')})
     ig_insights(get, out)
+    if after and out['views'] is not None: out['views_scope'] = f'{len(out["recent"])} post terbaru'
     return out
 
 
 def ig_insights(get, out):
-    """Views and shares per post (scope instagram_business_manage_insights). Missing scope: a note, no error."""
-    views = shares = 0
-    got = False
-    for r in out['recent']:
+    """Views and shares per post (scope instagram_business_manage_insights). Missing scope: a note, no error.
+    The newest posts and posts never read are read now; the others keep their last numbers and take turns."""
+    rows = out['recent']
+    prev = {x.get('id'): x for x in ((OLD.get('platforms') or {}).get('instagram') or {}).get('recent') or []}
+    for r in rows:
+        o = prev.get(r['id']) or {}
+        r['views'], r['shares'], r['read_at'] = o.get('views'), o.get('shares'), o.get('read_at')
+    older = rows[IG_FRESH:]
+    turn = sorted((r for r in older if r['read_at']), key=lambda r: r['read_at'])[:IG_ROTATE]
+    now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    for r in rows[:IG_FRESH] + [r for r in older if not r['read_at']] + turn:
         vals = None
         for metric in ('views,shares', 'shares'):   # some post types have no "views"
             try:
@@ -252,13 +270,11 @@ def ig_insights(get, out):
                 if 'permission' in low or '(#10)' in low or 'scope' in low or '(#200)' in low:
                     out['note'] = 'Views & dibagikan Instagram: sambungkan ulang Instagram (izin baru "insights"). Instagram: ' + str(e)[:300]
                     return
+        r['read_at'] = now   # also after a failed read: a post without insights must not be asked for every run
         if vals is None: continue
-        got = True
         r['views'], r['shares'] = num(vals.get('views')), num(vals.get('shares'))
-        views += r['views'] or 0; shares += r['shares'] or 0
-    if got:
-        out['views'], out['shares'] = views, shares
-        out['views_scope'] = f'{len(out["recent"])} post terbaru'
+    if any(r['views'] is not None or r['shares'] is not None for r in rows):
+        out['views'], out['shares'] = sum(r['views'] or 0 for r in rows), sum(r['shares'] or 0 for r in rows)
 
 
 # ---------- Facebook Page ----------

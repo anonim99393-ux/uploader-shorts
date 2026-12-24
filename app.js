@@ -375,7 +375,7 @@ function renderSum(d) {
     <div class="mainl" style="margin-top:12px;font-weight:700;color:var(--ink)">⏱ Jam tonton</div>
     ${wh.map(k => `<div class="barrow"><div class="lb"><span>${PL[k].label}</span><b>${P[k]?.watch_hours != null ? fmtH(P[k].watch_hours) : 'belum terbaca'}</b></div></div>`).join('')}
     ${group('shares', '↗ Dibagikan')}
-    <div class="mute small">YouTube & Facebook = semua video; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.</div>`;
+    <div class="mute small">YouTube, Instagram & Facebook = semua video. TikTok menyusul setelah review TikTok selesai.</div>`;
 }
 
 // ---- Ringkasan > daily bar chart (YouTube Analytics; without it: daily views from the saved history) ----
@@ -1950,7 +1950,7 @@ const EN_PHRASES = [
   ['Dipakai kartu "Hari ini".', 'Used by the "Today" card.'],
   ['✅ Tersimpan di HP ini. Dipakai tombol ⚡, jadwal upload, kotak ide dan hapus balasan.', '✅ Saved on this phone. Used by ⚡, upload schedule, idea box and deleting replies.'],
   ['Belum ada. Tombol ⚡, jadwal upload, kotak ide dan hapus balasan bakal minta token pas dipakai.', 'Not set. ⚡, upload schedule, idea box and deleting replies will ask for it when used.'],
-  ['YouTube & Facebook = semua video; Instagram = post terbaru. TikTok menyusul setelah review TikTok selesai.', 'YouTube & Facebook = every video; Instagram = latest posts. TikTok follows once TikTok\'s review is done.'],
+  ['YouTube, Instagram & Facebook = semua video. TikTok menyusul setelah review TikTok selesai.', 'YouTube, Instagram & Facebook = every video. TikTok follows once TikTok\'s review is done.'],
   ['Sambungan Facebook putus', 'Facebook connection broken'], ['upload ke Facebook bisa gagal.', 'uploads to Facebook may fail.'],
   ['Bikin token baru di Pengguna sistem (business.facebook.com), lalu ganti secret FB_PAGE_TOKEN di GitHub.', 'Make a new token under System users (business.facebook.com), then replace the FB_PAGE_TOKEN secret on GitHub.'],
   ['Tersimpan di repo. Pas lu minta bikin video, Claude ambil dari sini.', 'Saved in the repo. When you ask for a video, Claude picks from here.'],
