@@ -1305,7 +1305,8 @@ async function loadQueue(force) {
         if (run.status === 'completed' && d.failed?.length) failed = d.failed.filter(k => QPL[k]);   // with what an earlier run left open
         if (run.status !== 'completed') { badge = '⏳ Lagi diupload…'; going = true; }
         else if (!failed.length) { badge = '✅ Selesai'; going = true; }
-      } else if (d.started) { badge = '⏳ Mulai diupload ' + hm(d.started); going = true; }
+      } else if (d.started && d.failed?.length && !d.tiktok_wait) continue;   // over, its run is no longer among the newest 12: renderQueue shows it under Perlu aksi
+      else if (d.started) { badge = '⏳ Mulai diupload ' + hm(d.started); going = true; }
       else if (d.post_at && new Date(d.post_at) <= Date.now()) badge = '⏰ Waktunya tiba · nunggu giliran';
       const title = (d.youtube?.title || d.tiktok?.caption || nice(v)).replace(/\s*#shorts\b/i, '');
       const jst = k => !jobs[k] ? 'wait' : jobs[k].status !== 'completed' ? 'run' : ['success', 'skipped'].includes(jobs[k].conclusion) ? 'ok' : 'bad';
