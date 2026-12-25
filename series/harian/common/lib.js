@@ -1,4 +1,6 @@
 // h24 shared Canvas2D helpers. Each film sets SUBSTYLE and defines draw(t).
+// a negative radius (overshooting ease) must not stop the render
+for(const n of['arc','ellipse']){const P=CanvasRenderingContext2D.prototype,f=P[n];P[n]=function(x,y,a,...r){if(n==='ellipse')r[0]=Math.max(0,r[0]);return f.call(this,x,y,Math.max(0,a),...r)}}
 const W=1080,H=1920,PI=Math.PI,TAU=PI*2;
 const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh';document.body.appendChild(cv);
 let g=cv.getContext('2d');const main=g;

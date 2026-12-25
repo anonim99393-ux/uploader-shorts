@@ -114,6 +114,20 @@ def music(kind,bpm,prog,N,dur,end):
             A('bass',r-12,bt*.9,s(0),.3);A('bass',r-5,bt*.9,s(4),.24);Dm('kick',s(0),.3);Dm('kick',s(4),.24);Dm('clap',s(2),.18);Dm('clap',s(6),.18)
             for k,q in enumerate(M):
                 if q is not None and ph%2: A('bell',c[q]+24,.6,s(k),.06)
+        elif kind=='gamelan':
+            P=[62,63,65,69,70]; B=lambda n,T,g,d=1.6: add(m,note('bell',n,d),T,g)
+            for k,q in enumerate([0,2,1,3,0,4,3,2]): B(P[q]+(12 if b%4==3 and k>4 else 0),s(k),.085,.9)
+            for k in range(16): B(P[[0,1,2,3,2,1,3,4][k%8]]+12,t0+k*bt/4,.028,.3)
+            B(38 if b%2==0 else 43,s(0),.30,2.4); B(50,s(4),.12,1.8)
+            for k in (0,3,6): Dm('tom',s(k),.20)
+            for k in (2,5,7): Dm('wood',s(k),.07)
+        elif kind=='noir':
+            for k,n in enumerate([r-12,c[1]-12 if c[1]>=52 else c[1],c[2]-12 if c[2]>=52 else c[2],r-11]): A('bass',n,bt*.95,s(2*k),.34)
+            for k in range(8): Dm('shk',s(k)+(bt*.1 if k%2 else 0),.13 if k%2==0 else .07)
+            for k in (3,7): Dm('hat',s(k)+bt*.1,.12)
+            for n in c+[c[0]+10]: A('piano',n,.9,s(3)+bt*.1,.05)
+            for k,q in enumerate(M):
+                if q is not None and ph%2==0 and k%2==0: A('whis',c[q]+12,bt*.9,s(k),.045)
     for j,n in enumerate(CH[end]): add(m,note('bell' if kind!='west' else 'twang',n+12,1.6),dur-1.15+j*.03,.13)
     if kind=='rag': m=bp(m,180,4200)*1.25+hp(nz(N),2500)*.004+(rng.random(N)>.99985)*nz(N)*.10
     return m

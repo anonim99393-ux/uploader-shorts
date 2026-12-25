@@ -724,3 +724,18 @@ under the right heading, and commit it.
 - Gaya baru: kaca patri, manga hitam putih + satu warna, batik (kawung/parang), poster luar angkasa berbintik, papirus Mesir, boneka flanel, kuis TV VHS 90-an, gambar satu garis, low-poly 2D, 3D gurun.
 - Format & topik: siapa paling lama nahan napas (Tebak-tebakan), kucing takut timun (Kenapa), rumah di gurun (Gimana X dibangun?), kopi (Proses), lompat ke Jupiter (Eksperimen), 3 makanan awet (Countdown), Pluto minta balik (Skit), mandi malam rematik (Mitos), lupa masa bayi (Kenapa), gerhana 2 Agustus 2027 (Dialog Raka).
 - Gambar sederhana dari satu bentuk bisa kebaca benda lain (sendi putih + cincin = kloset). Cek still sambil nanya "ini kebaca apa tanpa teks?"; tulang = dua ujung membulat di dalam garis kulit + label.
+
+## Batch 10 video 26 Des 2026 (dibuat 25 Des sore) — `series/harian/2026-12-26/` + `series/bangun-3d/venus/`
+- **Cerita terkenal bisa nggak ada sumbernya:** kisah bandara Houston yang ngejauhin jalan ke bagasi biar komplain hilang nggak bisa diverifikasi (nggak ada pernyataan bandara, angkanya beda-beda). Nggak dipakai. Peluang "1 dari 3" cukup dari hitungan sederhana.
+- Situs selain Wikipedia (NYT, NASA, Monash) keblokir di sesi ini; WebSearch cuma buat ngecek silang, dan itu harus dibilang ke owner.
+- Satu dialog (otak vs Raka) salah potong total karena tokoh Otak ngomong lambat dan banyak jeda. Cetak daftar hening ≥ 0,28 dtk dari `cut.py` (`sil()`), cocokkan sama frasa naskah, isi `ov.json`. Rekam ulang nggak perlu.
+- `arc()` radius negatif bikin render mutiara berhenti di tengah. Sekarang `common/lib.js` otomatis nge-nol-in radius negatif di `arc`/`ellipse`.
+- Warna bocor: `RR(...)` ngubah `fillStyle`, jadi `fillRect` sesudahnya ikut warna jendela (gedung jadi kuning). Set `fillStyle` tepat sebelum `fillRect`.
+- Subtitle bisa ngebocorin jawaban ("... kan? Salah!" muncul bareng). Potongan pendek digabung `build.py`; pecah manual di `timeline.json` + `data.js`, dan jangan jalankan `build.py` lagi untuk video itu.
+- `gap.json` harus ada SEBELUM film masuk antrean render. Skrip gabungan yang error di tengah bikin render jalan pakai timeline lama: cek jumlah frame / 30 = durasi.
+- Bagi garis-garis balon 3D per segitiga (warna dari titik tengahnya), bukan per titik; kalau per titik, tepinya bergerigi.
+- `ed.py` (baru) = ganti teks persis satu kali per potongan lewat JSON, bilang mana yang nggak ketemu.
+- Musik baru di `mix.py`: `gamelan` (pelog, buat wayang) dan `noir` (bas jalan + piano).
+- Gaya baru: Bauhaus geometris, ukiyo-e (kucing + kipas), wayang kulit, jendela bidik kamera HP, art nouveau, peta langit tinta emas, game arcade 90-an, balon mengilap, film noir (cuma oranye/pink/merah yang berwarna), 3D Venus.
+- Format & topik: hamil paling lama (Tebak-tebakan), foto Bulan pakai HP (Tips & trik), antrean sebelah lebih cepat (Kenapa), rumah di Venus (Gimana X dibangun?), mutiara (Proses), 3 hewan susah mati (Countdown), Bumi punya cincin (Eksperimen), otak muter aib jam 2 (Skit Raka), kipas angin nggak bikin dingin (Kenapa), hantu vs sains (Mitos vs fakta).
+- 4 ide owner yang belum dicentang (bandara, angin dingin, hantu film horor, foto supermoon) dipakai semua di batch ini.
