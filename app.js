@@ -616,14 +616,14 @@ async function aiLoad(force) {
 // What is still there later (GitHub dropped the run) is asked again. Never while a question waits: the runs share a queue.
 let AIDELT = 0, AIDELAT = 0;
 function aiSweep() {
-  const there = new Set((AIDB?.items || []).map(x => x.id)), left = (store('aiHidden') || []).filter(id => there.has(id)); store('aiHidden', left);
-  if (left.length && Date.now() - AIDELAT > 3 * 6e4) { clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500); }
+  const there = new Set([...(AIDB?.items || []), AIDB?.weekly || {}].map(x => x.id)), left = (store('aiHidden') || []).filter(id => there.has(id)); store('aiHidden', left);
+  if ((left.length || aiWeekNew()) && Date.now() - AIDELAT > 3 * 6e4) { clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500); }
 }
 async function aiDelFlush() {
-  const ids = (store('aiHidden') || []).slice(0, 40); if (!ids.length || LOCKED) return;
+  const ids = (store('aiHidden') || []).slice(0, 40), ref = aiWeekNew(); if (!(ids.length || ref) || LOCKED) return;
   if (Object.keys(AIWAIT).length) { AIDELT = setTimeout(aiDelFlush, 15e3); return; }
   AIDELAT = Date.now();
-  try { await dispatch('ai.yml', {kind: 'delete', text: ids.join(' ')}); } catch (e) { toast('Belum kehapus di HP/web lain: ' + e.message, 5000); }
+  try { await dispatch('ai.yml', {kind: 'delete', text: ids.join(' '), ...(ref ? {ref} : {})}); } catch (e) { toast('Belum kesimpen di HP/web lain: ' + e.message, 5000); }
 }
 $('ailist').addEventListener('click', e => {
   const b = e.target.closest('[data-aidel]'); if (!b) return;
@@ -631,6 +631,24 @@ $('ailist').addEventListener('click', e => {
   if (all && !confirm(`Hapus ${asks.length - 1} jawaban di arsip? Jawaban terbaru tetap ada.`)) return;
   store('aiHidden', [...hid, ...(all ? asks.slice(1).map(x => x.id) : [b.dataset.aidel])]);
   aiRender(); toast('Jawaban dihapus 🗑️'); clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500);
+});
+// 🩺 Reports already read (owner, 25 Dec 2026): "week_done" in ai.json = the time of the newest one put away, so it and all
+// older ones sit in the archive on every device. Kept here first, sent with the 🗑️ run; a newer report shows up by itself.
+const aiWeekDone = () => [store('aiWeekDone') || '', AIDB?.week_done || ''].sort()[1];
+const aiWeekNew = () => { const d = store('aiWeekDone') || ''; return AIDB && d > (AIDB.week_done || '') ? d : ''; };
+function aiWeeks() {   // every report still there, newest first
+  const hid = store('aiHidden') || [], its = (AIDB?.items || []).filter(x => x.kind === 'weekly' && x.out), w = AIDB?.weekly;
+  return [...(w?.out && !its.some(x => x.at === w.at) ? [w] : []), ...its].filter(x => !hid.includes(x.id)).sort((a, b) => a.at < b.at ? 1 : -1);
+}
+$('aiweek').addEventListener('click', e => {
+  const b = e.target.closest('[data-wkdone],[data-wkdel]'); if (!b) return;
+  const all = aiWeeks(), done = aiWeekDone(), arch = all.filter((x, i) => i || x.at <= done), del = b.dataset.wkdel;
+  if (del === '*' && !confirm(`Hapus ${arch.length} rapor di arsip?`)) return;
+  const go = del === '*' ? arch : del ? all.filter(x => x.id === del) : [];
+  // deleting the newest one also puts the older ones away: they must not come back as "the" report
+  const at = b.dataset.wkdone || (go.includes(all[0]) ? all[0].at : ''); if (at > done) store('aiWeekDone', at);
+  if (go.length) store('aiHidden', [...(store('aiHidden') || []), ...go.map(x => x.id).filter(Boolean)]);
+  aiRender(); toast(del ? 'Rapor dihapus 🗑️' : 'Rapor masuk arsip 📁'); clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500);
 });
 const aiItem = id => (AIDB?.items || []).find(x => x.id === id);
 async function aiRun(kind, inputs = {}) {
@@ -664,17 +682,22 @@ function aiRender() {
         <div class="acts"><button class="act bad" type="button" data-aidel="*">🗑️ Hapus semua arsip</button></div></details>` : '')
     + '<div class="mute small" style="margin-top:10px">ℹ️ Pertanyaan &amp; jawaban kesimpen di repo (publik). Jangan nulis hal rahasia.</div>';
   // 🩺 Rapor mingguan
-  const w = AIDB?.weekly, o = w?.out, busyW = aiWaitOf('weekly').length;
+  const weeks = aiWeeks(), done = aiWeekDone(), w = weeks[0]?.at > done ? weeks[0] : null, old = weeks.slice(w ? 1 : 0), busyW = aiWaitOf('weekly').length;
   const wErr = (AIDB?.items || []).find(x => x.kind === 'weekly');
   const li = (arr, ic) => arr?.length ? `<ul class="ailist">${arr.map(x => `<li>${ic} ${esc(x)}</li>`).join('')}</ul>` : '';
-  $('aiweek').innerHTML = `<h2 style="margin:0">🩺 Rapor mingguan AI</h2>
-    ${o ? `<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="aiscore">${o.score ?? '?'}<span class="mute" style="font-size:1rem">/10</span></div>
-        <div style="flex:1"><b>${esc(o.headline)}</b><div class="mute small">${esc(tgl(w.at))}</div></div></div>
+  const bin = x => x.id ? `<button class="act bad" type="button" data-wkdel="${esc(x.id)}">🗑️ Hapus</button>` : '';
+  const rep = ({out: o, at}) => `<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="aiscore">${o.score ?? '?'}<span class="mute" style="font-size:1rem">/10</span></div>
+        <div style="flex:1"><b>${esc(o.headline)}</b><div class="mute small">${esc(tgl(at))}</div></div></div>
         ${o.good?.length ? '<div class="mul">👍 Yang jalan</div>' + li(o.good, '') : ''}${o.bad?.length ? '<div class="mul">👎 Yang kurang</div>' + li(o.bad, '') : ''}
-        <div class="mul">💡 Saran minggu depan</div>${li(o.tips, '')}`
-      : '<div class="mute small" style="margin-top:6px">Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.</div>'}
-    ${wErr?.err && (!w || wErr.at > w.at) ? `<div class="e small" style="color:var(--bad);margin-top:6px">⚠️ Rapor terakhir gagal: ${esc(wErr.err)}</div>` : ''}
-    <div class="acts"><button class="act sec" id="aiwgo" ${busyW ? 'disabled' : ''}>${busyW ? '<span class="aidot">✨</span> Lagi dibikin… ±1 menit' : '🔄 Bikin rapor sekarang'}</button></div>`;
+        <div class="mul">💡 Saran minggu depan</div>${li(o.tips, '')}`;
+  const warch = $('aiweek').querySelector('.aiarch')?.open;
+  $('aiweek').innerHTML = `<h2 style="margin:0">🩺 Rapor mingguan AI</h2>
+    ${w ? rep(w) + `<div class="acts"><button class="act" type="button" data-wkdone="${esc(w.at)}">✅ Selesai, arsipkan</button>${bin(w)}</div>`
+      : `<div class="mute small" style="margin-top:6px">${old.length || done ? 'Nggak ada rapor baru. Yang berikutnya dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi).' : 'Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.'}</div>`}
+    ${wErr?.err && wErr.at > (w?.at || done) ? `<div class="e small" style="color:var(--bad);margin-top:6px">⚠️ Rapor terakhir gagal: ${esc(wErr.err)}</div>` : ''}
+    <div class="acts"><button class="act sec" id="aiwgo" ${busyW ? 'disabled' : ''}>${busyW ? '<span class="aidot">✨</span> Lagi dibikin… ±1 menit' : '🔄 Bikin rapor sekarang'}</button></div>
+    ${old.length ? `<details class="aiarch" style="margin-top:12px" ${warch ? 'open' : ''}><summary class="mute small">📁 Arsip rapor (${old.length})</summary>${old.map(x => `<details class="aiqa"><summary class="q">🩺 ${x.out.score ?? '?'}/10 <span class="mute small">· ${esc(tgl(x.at))}</span></summary>${rep(x)}<div class="acts">${bin(x)}</div></details>`).join('')}
+      ${old.length > 1 ? '<div class="acts"><button class="act bad" type="button" data-wkdel="*">🗑️ Hapus semua arsip</button></div>' : ''}</details>` : ''}`;
   $('aiwgo').onclick = () => aiRun('weekly').catch(e => toast(e.message, 6000));
   if ($('ideas') && IDEAS) renderIdeas();
   trTree($('aicard')); trTree($('aiweek'));
@@ -2156,6 +2179,8 @@ const EN_PHRASES = [
   ['Jam upload paling bagus kapan?', 'What is the best upload time?'], ['Video mana yang paling layak dicontoh?', 'Which video is worth copying?'],
   ['Kapan kira-kira tembus 500 subscriber?', 'When will I reach 500 subscribers?'], ['AI lagi mikir… ±1 menit', 'AI is thinking… ±1 minute'],
   ['Pertanyaan sebelumnya', 'Earlier questions'], ['Pertanyaan & jawaban kesimpen di repo (publik). Jangan nulis hal rahasia.', 'Questions & answers are saved in the (public) repo. Do not write anything secret.'],
+  ['Selesai, arsipkan', 'Done, archive it'], ['Arsip rapor', 'Report archive'], ['Rapor dihapus', 'Report deleted'], ['Rapor masuk arsip', 'Report archived'], ['rapor di arsip?', 'reports in the archive?'],
+  ['Nggak ada rapor baru. Yang berikutnya dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi).', 'No new report. The next one is made every Monday 07:47 WIB (with a notification).'],
   ['Rapor mingguan AI', 'AI weekly report'], ['Yang jalan', 'What worked'], ['Yang kurang', 'What did not'], ['Saran minggu depan', 'Tips for next week'],
   ['Bikin rapor sekarang', 'Make a report now'], ['Lagi dibikin… ±1 menit', 'Being made… ±1 minute'], ['Rapor terakhir gagal:', 'The last report failed:'],
   ['Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.', 'No report yet. Made every Monday 07:47 WIB (with a notification), or press the button below.'],

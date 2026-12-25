@@ -9,7 +9,8 @@ KIND:
   idea     💡 a hook, a short outline and a format for one idea from the idea box (Ide tab); --ref = the idea's id
   weekly   🩺 last week's report card with 3-5 concrete tips (every Monday, or from the app); also an app notification
 
-  delete   takes answers out of ai.json: --text = their ids (the app's 🗑️)
+  delete   takes answers and reports out of ai.json: --text = their ids (the app's 🗑️); --ref = the time of the newest report
+           the owner is done with ("week_done": it and older ones sit in the app's archive)
 
 The answers go to ai.json (the "ai" branch, written by .github/workflows/ai.yml): the last 40 in "items", the latest
 report card in "weekly". The app waits for its id there. The repository is public, so questions and answers are too.
@@ -220,12 +221,15 @@ def main():
     a = ap.parse_args()
     rid = a.id if re.fullmatch(r'[\w-]{4,40}', a.id or '') else 'w' + datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')
     q = ' '.join((a.text or '').split())[:600]
-    if a.kind != 'weekly' and len(q) < 2:
+    if a.kind != 'weekly' and len(q) < 2 and not (a.kind == 'delete' and a.ref):
         raise SystemExit('teks kosong')
     st, db = load(a.stats, {}), load(a.ai, {})
     if a.kind == 'delete':
         ids = {x for x in (a.text or '').split() if re.fullmatch(r'[\w-]{4,40}', x)}; items = db.get('items') or []
         db['items'] = [x for x in items if x.get('id') not in ids]
+        gone = {x.get('at') for x in items if x.get('id') in ids and x.get('kind') == 'weekly'}; w = db.get('weekly') or {}
+        if w and (w.get('id') in ids or w.get('at') in gone): del db['weekly']
+        if re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', a.ref) and a.ref > (db.get('week_done') or ''): db['week_done'] = a.ref
         db['updated_at'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         with open(a.out, 'w', encoding='utf-8') as f: json.dump(db, f, ensure_ascii=False, indent=1)
         print(json.dumps({'kind': 'delete', 'deleted': len(items) - len(db['items'])})); return
@@ -242,7 +246,7 @@ def main():
     items = [x for x in db.get('items') or [] if x.get('id') != rid]
     db['items'] = ([item] + items)[:KEEP]
     if a.kind == 'weekly' and not item.get('err'):
-        db['weekly'] = {'at': item['at'], 'out': item['out']}
+        db['weekly'] = {'id': rid, 'at': item['at'], 'out': item['out']}
     db['updated_at'] = item['at']
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(db, f, ensure_ascii=False, indent=1)
