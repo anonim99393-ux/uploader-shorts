@@ -452,10 +452,20 @@ function vidCard(r, i, withPl) {
           ${r.views == null && r.likes == null ? '<span class="mute small">Buka ↗</span>' : ''}</div></div></a>
       ${r.pl === 'youtube' && r.views != null ? `<button class="vana" data-i="${i}">🔍 ${DATA.platforms.youtube.curves?.[ytId(r)] ? 'Titik kabur & analisa' : 'Analisa video'}</button><div class="vpanel" id="vp-${i}"></div>` : ''}</div>`;
 }
+// Pages of 30 (owner, 25 Dec 2026: the list was too long). Another platform or search starts at page 1; new numbers coming
+// in keep the page.
+const VPER = 30;
+let VPAGE = 0;
+function pager(n) {   // ‹ 1 … 4 5 6 … 10 ›
+  if (n < 2) return '';
+  const near = [...new Set([0, VPAGE - 1, VPAGE, VPAGE + 1, n - 1])].filter(i => i >= 0 && i < n), b = (i, t, lab, off) =>
+    `<button type="button" data-pg="${i}" aria-label="${lab}" ${i === VPAGE && !off ? 'class="on" aria-current="page"' : ''} ${off ? 'disabled' : ''}>${t}</button>`;
+  return `<div class="pager" role="navigation" aria-label="Halaman video">${b(VPAGE - 1, '‹', 'Halaman sebelumnya', !VPAGE)}${near.map((i, k) => (k && i - near[k - 1] > 1 ? '<span class="mute">…</span>' : '') + b(i, i + 1, 'Halaman ' + (i + 1))).join('')}${b(VPAGE + 1, '›', 'Halaman berikutnya', VPAGE >= n - 1)}</div>`;
+}
 function renderVideo() {
   $('seg').innerHTML = [['best', 'Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
     .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}"><span class="ic">${k === 'best' ? '🏆' : LOGO(k, 20)}</span>${t}</button>`).join('');
-  $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; renderVideo(); });
+  $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; VPAGE = 0; renderVideo(); });
   $('vqx').style.display = VQ ? '' : 'none';
   if (!DATA) return;
   const q = vqWords().length > 0;
@@ -466,14 +476,18 @@ function renderVideo() {
   const rows = q ? all.filter(vqMatch) : all, withPl = VTAB === 'best';
   const hit = q ? `<div class="vhit">${rows.length ? `${fmt(rows.length)} / ${fmt(all.length)} video cocok` : ''}${withPl ? ' · semua platform' : ' · ' + esc(PL[VTAB].label)}</div>` : '';
   if (!rows.length) { $('vids').innerHTML = `<div class="empty">Nggak ada video yang cocok sama "${esc(VQ.trim())}".<br><span class="small">Coba kata lain${withPl ? '' : ', atau cari di 🏆 Terbaik buat semua platform'}.</span></div>`; return; }
-  $('vids').innerHTML = hit + rows.map((r, i) => vidCard(r, i, withPl)).join('');
+  const pages = Math.ceil(rows.length / VPER); VPAGE = Math.max(0, Math.min(VPAGE, pages - 1));
+  const from = VPAGE * VPER, page = rows.slice(from, from + VPER);
+  $('vids').innerHTML = hit + (pages > 1 ? `<div class="vhit">Halaman ${VPAGE + 1} dari ${pages} · video ${from + 1}–${from + page.length} dari ${fmt(rows.length)}</div>` : '')
+    + page.map((r, i) => vidCard(r, i, withPl)).join('') + pager(pages);
+  $('vids').querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { VPAGE = +b.dataset.pg; renderVideo(); window.scrollTo(0, 0); });
   $('vids').querySelectorAll('.vana').forEach(b => b.onclick = () => { const el = $('vp-' + b.dataset.i), on = !el.innerHTML;
-    el.innerHTML = on ? videoPanel(rows[+b.dataset.i]) : ''; b.classList.toggle('on', on); if (on) trTree(el); });
+    el.innerHTML = on ? videoPanel(page[+b.dataset.i]) : ''; b.classList.toggle('on', on); if (on) trTree(el); });
 }
 { let t; const go = () => { clearTimeout(t); t = setTimeout(renderVideo, 150); };
-  $('vq').addEventListener('input', e => { VQ = e.target.value; go(); });
-  $('vq').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = VQ = ''; renderVideo(); } });
-  $('vqx').onclick = () => { $('vq').value = VQ = ''; renderVideo(); $('vq').focus(); }; }
+  $('vq').addEventListener('input', e => { VQ = e.target.value; VPAGE = 0; go(); });
+  $('vq').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = VQ = ''; VPAGE = 0; renderVideo(); } });
+  $('vqx').onclick = () => { $('vq').value = VQ = ''; VPAGE = 0; renderVideo(); $('vq').focus(); }; }
 
 // ---- 🏁 Target YPP (owner asked 21 Dec 2026): progress to YouTube's Partner Program, from stats.json ypp + history.
 // Step 1 (fan funding, Shopping): 500 subs + 3 public uploads in 90 days + 3 M Shorts views in 90 days (or 3,000 hours).
@@ -2191,13 +2205,14 @@ const EN_PHRASES = [
   ['Rencana dari AI', 'AI plan'], ['AI lagi ngembangin ide ini… ±1 menit', 'AI is developing this idea… ±1 minute'], ['Kembangin pakai AI', 'Develop with AI'],
   ['Judul:', 'Title:'], ['Cek dulu:', 'Check first:'],
   ['Cari judul, caption, format…', 'Search title, caption, format…'], ['Hapus pencarian', 'Clear search'], ['Cari video', 'Search videos'],
+  ['Halaman sebelumnya', 'Previous page'], ['Halaman berikutnya', 'Next page'], ['Halaman video', 'Video pages'],
   ['video cocok', 'videos match'], ['semua platform', 'all platforms'], ['Nggak ada video yang cocok sama', 'No video matches'],
   ['Coba kata lain', 'Try other words'], ['atau cari di 🏆 Terbaik buat semua platform', 'or search in 🏆 Best for every platform'],
   ['Mantap.', 'Nice.'],
 ];
 const EN_EXACT = {'Batal': 'Cancel', 'Ide': 'Ideas', 'Udah': 'Done', 'Balikin': 'Restore', 'Tahan': 'Hold', 'Udah dibikin': 'Made', 'batal': 'cancelled',
                   'Subscriber': 'Subscribers', 'Normal': 'Normal', 'Video': 'Videos', 'Upload': 'Upload', 'Lainnya': 'Other', 'Post': 'Posts', 'Profil': 'Profile', 'Semua': 'All'};
-const EN_RX = [[/Try again (\d+) detik/g, 'Try again in $1 s'], [/🔁 Ulangi (YouTube|TikTok|Instagram|Facebook)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram|Facebook) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
+const EN_RX = [[/Halaman (\d+) dari (\d+) · video (\d+)–(\d+) dari ([\d.,]+)/g, 'Page $1 of $2 · videos $3–$4 of $5'], [/^Halaman (\d+)$/g, 'Page $1'], [/Try again (\d+) detik/g, 'Try again in $1 s'], [/🔁 Ulangi (YouTube|TikTok|Instagram|Facebook)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram|Facebook) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
   [/(\d[\d.,]*) rb\b/g, '$1K'], [/(\d[\d.,]*) jt\b/g, '$1M'], [/(\d[\d.,]*) jam\b/g, '$1 h'], [/(\d+) hari\b/g, '$1 days'],
   [/(\d+) video\b/g, '$1 videos'], [/\bbelum$/g, 'not yet'], [/\bdalam (\d+) hari\b/g, 'in $1 days'], [/\brata-rata\b/g, 'avg'], [/\/hari\b/g, '/day'], [/\bGrafik\b/g, 'Chart']];
 const EN_SORTED = EN_PHRASES.slice().sort((a, b) => b[0].length - a[0].length);
