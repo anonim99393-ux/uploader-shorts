@@ -1,45 +1,41 @@
 name: TikTok - send video to drafts
-# TEMPORARY on this branch only (never merged): asks TikTok what became of the drafts it already has. Sends no video.
+# Sends one video from the temporary "tt-queue" branch to the owner's TikTok inbox (draft); the owner adds the caption and posts it in the app.
 on:
   workflow_dispatch:
     inputs:
       video:
-        description: 'publish ids, separated by spaces'
+        description: 'Nama file video di branch "tt-queue" (folder queue/) (contoh: sepatu-basah-shorts.mp4)'
         required: true
 permissions:
   contents: write
 concurrency:
   group: tiktok-token
-  queue: max
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
-    shell: bash
+    shell: bash   # -eo pipefail
 jobs:
-  status:
+  draft:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     env:
       TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
       TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
       GH_TOKEN: ${{ github.token }}
-      IDS: ${{ inputs.video }}
+      VIDEO: ${{ inputs.video }}
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch the token
+      - name: Fetch the token and the video
         run: |
+          VIDEO=$(printf '%s' "$VIDEO" | LC_ALL=C tr -cd 'A-Za-z0-9._-')   # drop spaces and invisible characters pasted along
+          echo "VIDEO=$VIDEO" >> "$GITHUB_ENV"
+          case "$VIDEO" in ""|*[!A-Za-z0-9._-]*) echo "bad file name: $VIDEO"; exit 1;; esac
           cd "$RUNNER_TEMP"
           gh release download tiktok -R "$GITHUB_REPOSITORY" -p token.enc
+          git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin tt-queue
+          git -C "$GITHUB_WORKSPACE" show "FETCH_HEAD:queue/$VIDEO" > "$VIDEO"
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:TIKTOK_CLIENT_SECRET -in token.enc -out tok.json
-      - name: Ask TikTok
-        run: |
-          cd tools && python3 - <<'PY'
-          import json, os
-          import tiktok_upload as t
-          auth = {'Authorization': 'Bearer ' + t.fresh_access(os.environ['RUNNER_TEMP'] + '/tok.json')}
-          for pid in os.environ['IDS'].split():
-              j = t.call('POST', t.API + '/v2/post/publish/status/fetch/', {'publish_id': pid}, auth)
-              print('STATUS', pid, json.dumps(j.get('data')), json.dumps({k: v for k, v in (j.get('error') or {}).items() if k != 'log_id'}))
-          PY
+      - name: Send to TikTok drafts
+        run: python3 tools/tiktok_upload.py draft "$RUNNER_TEMP/$VIDEO" --token-file "$RUNNER_TEMP/tok.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Save the refreshed token
         if: always()
         run: |
@@ -48,3 +44,16 @@ jobs:
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:TIKTOK_CLIENT_SECRET -in tok.json -out token.enc
           rm -f tok.json
           gh release upload tiktok token.enc --clobber -R "$GITHUB_REPOSITORY"
+      - name: Take the sent video off the queue
+        if: success()
+        run: |
+          git fetch -q --depth 1 origin tt-queue
+          if [ -z "$(git ls-tree --name-only FETCH_HEAD queue/ | grep -vxF -e "queue/$VIDEO" -e "queue/$VIDEO.caption.txt")" ]; then
+            git push -q origin --delete tt-queue
+          else
+            export GIT_INDEX_FILE="$RUNNER_TEMP/idx"
+            git read-tree FETCH_HEAD && git update-index --force-remove "queue/$VIDEO" "queue/$VIDEO.caption.txt"
+            T=$(git write-tree)
+            C=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$T" -p FETCH_HEAD -m "Sent $VIDEO")
+            git push -q origin "$C:refs/heads/tt-queue"
+          fi
