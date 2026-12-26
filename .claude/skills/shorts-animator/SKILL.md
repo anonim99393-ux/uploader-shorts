@@ -38,8 +38,8 @@ Drive all the way to a playable file; the user wants the MP4, not a tutorial.
   Produktif, biar nggak ketinggalan!". Vary the wording per video; never a
   long generic outro or a begging tone. **Owner rule (overrides the above):**
   right after the come-back line, end with "Jangan lupa like, komen, share,
-  dan subscribe!" (voice + on screen with like/comment/share/bell icons, ~2–3 s),
-  so the ending is: CTA to Gabut Produktif → like/komen/share/subscribe. For explainers, a concrete
+  follow, dan subscribe!" (voice + on screen with like/comment/share/follow/bell icons, ~2–3 s),
+  so the ending is: CTA to Gabut Produktif → like/komen/share/follow/subscribe. For explainers, a concrete
   number or a date in the hook works ("Catat 23–24 Desember!").
 - **Style — you choose it.** The user wants you to pick the Lemo-Opuscar style
   that makes *this* video most eye-catching, not to ask them. Choose by topic

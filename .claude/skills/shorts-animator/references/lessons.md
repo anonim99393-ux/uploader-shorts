@@ -79,7 +79,7 @@ under the right heading, and commit it.
   `LOOKS`). Arms must start at the shirt's shoulders, not the spine.
 - **Deliver the upload text in code blocks** (one block each: YouTube title, description, tags, TikTok caption; no pin comments since 20 Dec 2026), so the user can copy each with one tap on the phone. Plain markdown text is hard to copy.
 - **No `<` or `>` in YouTube titles/descriptions (owner rule, Dec 2026):** YouTube rejects them. Write "lebih dari 1.500°C", not ">1.500°C" (the Proses Kaca description had it and the owner had to point it out). Avoid `[` `]` too. `tools/telegram_queue.sh` now refuses text with `<` or `>`.
-- **Ending (owner rule, Dec 2026):** after the come-back CTA, always add "Jangan lupa like, komen, share, dan subscribe!" (voice + icons on screen). All four words are required.
+- **Ending (owner rule, Dec 2026):** after the come-back CTA, always add "Jangan lupa like, komen, share, follow, dan subscribe!" (voice + icons on screen). All five words are required ("follow" since 26 Dec 2026: the same video goes to IG/TikTok/Facebook).
 - **Every video ends with a come-back call to action**: one short line (voice
   + on screen) giving viewers a reason to return to the channel, tied to the
   topic, with the channel name "Gabut Produktif". Vary the wording.
