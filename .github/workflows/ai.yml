@@ -23,13 +23,13 @@ on:
         description: 'Format video (caption)'
         required: false
       ref:
-        description: 'Id ide (idea)'
+        description: 'Id ide (idea); delete: waktu rapor terbaru yang sudah selesai dibaca'
         required: false
 permissions:
   contents: write
 concurrency:
   group: ai
-  cancel-in-progress: false
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 defaults:
   run:
     shell: bash

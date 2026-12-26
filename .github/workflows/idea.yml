@@ -16,7 +16,9 @@ on:
         required: false
 permissions:
   contents: write
-concurrency: ideas
+concurrency:
+  group: ideas
+  queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
 jobs:
   save:
     runs-on: ubuntu-latest

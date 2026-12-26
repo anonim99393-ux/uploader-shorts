@@ -108,10 +108,11 @@ const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml'
 let TARGET = +localStorage.getItem('gp_target') || 7;   // owner's daily target (7 since 21 Dec 2026, was 10); changeable in Pengaturan
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => n == null ? '—' : n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + ' jt' : n >= 1e4 ? (n/1e3).toFixed(1).replace('.0','') + ' rb' : n.toLocaleString('id-ID');
+const dec1 = x => x.toFixed(1).replace('.0', '').replace('.', document.documentElement.lang === 'en' ? '.' : ',');   // 33,3 rb (Indonesian comma)
+const fmt = n => n == null ? '—' : n >= 1e6 ? dec1(n/1e6) + ' jt' : n >= 1e4 ? dec1(n/1e3) + ' rb' : n.toLocaleString('id-ID');
 const ago = iso => { if (!iso) return ''; const m = (Date.now() - new Date(iso)) / 6e4;
   return m < 60 ? Math.max(1, Math.round(m)) + ' mnt lalu' : m < 1440 ? Math.round(m/60) + ' jam lalu' : Math.round(m/1440) + ' hari lalu'; };
-const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
+const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', timeZone: 'Asia/Jakarta'}) : '';
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
 const ext = u => `href="${esc(safeUrl(u))}" target="_blank" rel="noopener"`;
 // Real platform logos (inline SVG: no image host needed). LOGO(platform, px, state) — state ok/bad/run adds a corner badge, wait greys it out.
@@ -211,8 +212,10 @@ function spark(el, hist, key, color, label, days) {
 }
 
 // ---- Ringkasan ----
+// The whole upload log, newest first. stats.json only holds its last 60 rows, so many uploads to one platform pushed the others out.
+const uploadLog = () => [...(LOG?.posted || DATA?.posted || [])].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
 function renderHome(d) {
-  const P = d.platforms || {}, posted = d.posted || [];
+  const P = d.platforms || {}, posted = uploadLog();
   $('hfol').innerHTML = Object.keys(PL).map(k => { const f = P[k]?.followers, g = gainDays(d.history?.[k], 'f', 7);
     return `<div><b>${fmt(f)}</b><span>${PL[k].label}</span><i>${f == null ? 'belum terbaca' : g == null ? '&nbsp;' : (g >= 0 ? '▲ +' : '▼ −') + fmt(Math.abs(g)) + ' / 7 hari'}</i></div>`; }).join('');
   renderTokWarn(d); renderYpp(d); renderWeek(d);
@@ -437,7 +440,7 @@ const vqMark = t => { t = String(t); const w = vqWords(), low = fold(t);
 function vidRows(k) {
   const p = DATA?.platforms?.[k] || {};
   let rows = p.recent || [];
-  if (k === 'tiktok' && !rows.length) rows = (DATA?.posted || []).filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
+  if (k === 'tiktok' && !rows.length) rows = uploadLog().filter(x => x.platform === 'tiktok').map(x => ({title: x.video.replace(/\.mp4$/, ''), url: x.link, at: x.at}));
   return rows.map(r => ({...r, pl: k}));
 }
 function vidCard(r, i, withPl) {
@@ -449,10 +452,20 @@ function vidCard(r, i, withPl) {
           ${r.views == null && r.likes == null ? '<span class="mute small">Buka ↗</span>' : ''}</div></div></a>
       ${r.pl === 'youtube' && r.views != null ? `<button class="vana" data-i="${i}">🔍 ${DATA.platforms.youtube.curves?.[ytId(r)] ? 'Titik kabur & analisa' : 'Analisa video'}</button><div class="vpanel" id="vp-${i}"></div>` : ''}</div>`;
 }
+// Pages of 30 (owner, 25 Dec 2026: the list was too long). Another platform or search starts at page 1; new numbers coming
+// in keep the page.
+const VPER = 30;
+let VPAGE = 0;
+function pager(n) {   // ‹ 1 … 4 5 6 … 10 ›
+  if (n < 2) return '';
+  const near = [...new Set([0, VPAGE - 1, VPAGE, VPAGE + 1, n - 1])].filter(i => i >= 0 && i < n), b = (i, t, lab, off) =>
+    `<button type="button" data-pg="${i}" aria-label="${lab}" ${i === VPAGE && !off ? 'class="on" aria-current="page"' : ''} ${off ? 'disabled' : ''}>${t}</button>`;
+  return `<div class="pager" role="navigation" aria-label="Halaman video">${b(VPAGE - 1, '‹', 'Halaman sebelumnya', !VPAGE)}${near.map((i, k) => (k && i - near[k - 1] > 1 ? '<span class="mute">…</span>' : '') + b(i, i + 1, 'Halaman ' + (i + 1))).join('')}${b(VPAGE + 1, '›', 'Halaman berikutnya', VPAGE >= n - 1)}</div>`;
+}
 function renderVideo() {
   $('seg').innerHTML = [['best', 'Terbaik'], ...Object.keys(PL).map(k => [k, PL[k].label])]
     .map(([k, t]) => `<button data-k="${k}" class="${k === VTAB ? 'on' : ''}"><span class="ic">${k === 'best' ? '🏆' : LOGO(k, 20)}</span>${t}</button>`).join('');
-  $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; renderVideo(); });
+  $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { VTAB = b.dataset.k; VPAGE = 0; renderVideo(); });
   $('vqx').style.display = VQ ? '' : 'none';
   if (!DATA) return;
   const q = vqWords().length > 0;
@@ -463,14 +476,18 @@ function renderVideo() {
   const rows = q ? all.filter(vqMatch) : all, withPl = VTAB === 'best';
   const hit = q ? `<div class="vhit">${rows.length ? `${fmt(rows.length)} / ${fmt(all.length)} video cocok` : ''}${withPl ? ' · semua platform' : ' · ' + esc(PL[VTAB].label)}</div>` : '';
   if (!rows.length) { $('vids').innerHTML = `<div class="empty">Nggak ada video yang cocok sama "${esc(VQ.trim())}".<br><span class="small">Coba kata lain${withPl ? '' : ', atau cari di 🏆 Terbaik buat semua platform'}.</span></div>`; return; }
-  $('vids').innerHTML = hit + rows.map((r, i) => vidCard(r, i, withPl)).join('');
+  const pages = Math.ceil(rows.length / VPER); VPAGE = Math.max(0, Math.min(VPAGE, pages - 1));
+  const from = VPAGE * VPER, page = rows.slice(from, from + VPER);
+  $('vids').innerHTML = hit + (pages > 1 ? `<div class="vhit">Halaman ${VPAGE + 1} dari ${pages} · video ${from + 1}–${from + page.length} dari ${fmt(rows.length)}</div>` : '')
+    + page.map((r, i) => vidCard(r, i, withPl)).join('') + pager(pages);
+  $('vids').querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { VPAGE = +b.dataset.pg; renderVideo(); window.scrollTo(0, 0); });
   $('vids').querySelectorAll('.vana').forEach(b => b.onclick = () => { const el = $('vp-' + b.dataset.i), on = !el.innerHTML;
-    el.innerHTML = on ? videoPanel(rows[+b.dataset.i]) : ''; b.classList.toggle('on', on); if (on) trTree(el); });
+    el.innerHTML = on ? videoPanel(page[+b.dataset.i]) : ''; b.classList.toggle('on', on); if (on) trTree(el); });
 }
 { let t; const go = () => { clearTimeout(t); t = setTimeout(renderVideo, 150); };
-  $('vq').addEventListener('input', e => { VQ = e.target.value; go(); });
-  $('vq').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = VQ = ''; renderVideo(); } });
-  $('vqx').onclick = () => { $('vq').value = VQ = ''; renderVideo(); $('vq').focus(); }; }
+  $('vq').addEventListener('input', e => { VQ = e.target.value; VPAGE = 0; go(); });
+  $('vq').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = VQ = ''; VPAGE = 0; renderVideo(); } });
+  $('vqx').onclick = () => { $('vq').value = VQ = ''; VPAGE = 0; renderVideo(); $('vq').focus(); }; }
 
 // ---- 🏁 Target YPP (owner asked 21 Dec 2026): progress to YouTube's Partner Program, from stats.json ypp + history.
 // Step 1 (fan funding, Shopping): 500 subs + 3 public uploads in 90 days + 3 M Shorts views in 90 days (or 3,000 hours).
@@ -613,14 +630,14 @@ async function aiLoad(force) {
 // What is still there later (GitHub dropped the run) is asked again. Never while a question waits: the runs share a queue.
 let AIDELT = 0, AIDELAT = 0;
 function aiSweep() {
-  const there = new Set((AIDB?.items || []).map(x => x.id)), left = (store('aiHidden') || []).filter(id => there.has(id)); store('aiHidden', left);
-  if (left.length && Date.now() - AIDELAT > 3 * 6e4) { clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500); }
+  const there = new Set([...(AIDB?.items || []), AIDB?.weekly || {}].map(x => x.id)), left = (store('aiHidden') || []).filter(id => there.has(id)); store('aiHidden', left);
+  if ((left.length || aiWeekNew()) && Date.now() - AIDELAT > 3 * 6e4) { clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500); }
 }
 async function aiDelFlush() {
-  const ids = (store('aiHidden') || []).slice(0, 40); if (!ids.length || LOCKED) return;
+  const ids = (store('aiHidden') || []).slice(0, 40), ref = aiWeekNew(); if (!(ids.length || ref) || LOCKED) return;
   if (Object.keys(AIWAIT).length) { AIDELT = setTimeout(aiDelFlush, 15e3); return; }
   AIDELAT = Date.now();
-  try { await dispatch('ai.yml', {kind: 'delete', text: ids.join(' ')}); } catch (e) { toast('Belum kehapus di HP/web lain: ' + e.message, 5000); }
+  try { await dispatch('ai.yml', {kind: 'delete', text: ids.join(' '), ...(ref ? {ref} : {})}); } catch (e) { toast('Belum kesimpen di HP/web lain: ' + e.message, 5000); }
 }
 $('ailist').addEventListener('click', e => {
   const b = e.target.closest('[data-aidel]'); if (!b) return;
@@ -628,6 +645,24 @@ $('ailist').addEventListener('click', e => {
   if (all && !confirm(`Hapus ${asks.length - 1} jawaban di arsip? Jawaban terbaru tetap ada.`)) return;
   store('aiHidden', [...hid, ...(all ? asks.slice(1).map(x => x.id) : [b.dataset.aidel])]);
   aiRender(); toast('Jawaban dihapus 🗑️'); clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500);
+});
+// 🩺 Reports already read (owner, 25 Dec 2026): "week_done" in ai.json = the time of the newest one put away, so it and all
+// older ones sit in the archive on every device. Kept here first, sent with the 🗑️ run; a newer report shows up by itself.
+const aiWeekDone = () => [store('aiWeekDone') || '', AIDB?.week_done || ''].sort()[1];
+const aiWeekNew = () => { const d = store('aiWeekDone') || ''; return AIDB && d > (AIDB.week_done || '') ? d : ''; };
+function aiWeeks() {   // every report still there, newest first
+  const hid = store('aiHidden') || [], its = (AIDB?.items || []).filter(x => x.kind === 'weekly' && x.out), w = AIDB?.weekly;
+  return [...(w?.out && !its.some(x => x.at === w.at) ? [w] : []), ...its].filter(x => !hid.includes(x.id)).sort((a, b) => a.at < b.at ? 1 : -1);
+}
+$('aiweek').addEventListener('click', e => {
+  const b = e.target.closest('[data-wkdone],[data-wkdel]'); if (!b) return;
+  const all = aiWeeks(), done = aiWeekDone(), arch = all.filter((x, i) => i || x.at <= done), del = b.dataset.wkdel;
+  if (del === '*' && !confirm(`Hapus ${arch.length} rapor di arsip?`)) return;
+  const go = del === '*' ? arch : del ? all.filter(x => x.id === del) : [];
+  // deleting the newest one also puts the older ones away: they must not come back as "the" report
+  const at = b.dataset.wkdone || (go.includes(all[0]) ? all[0].at : ''); if (at > done) store('aiWeekDone', at);
+  if (go.length) store('aiHidden', [...(store('aiHidden') || []), ...go.map(x => x.id).filter(Boolean)]);
+  aiRender(); toast(del ? 'Rapor dihapus 🗑️' : 'Rapor masuk arsip 📁'); clearTimeout(AIDELT); AIDELT = setTimeout(aiDelFlush, 2500);
 });
 const aiItem = id => (AIDB?.items || []).find(x => x.id === id);
 async function aiRun(kind, inputs = {}) {
@@ -661,17 +696,22 @@ function aiRender() {
         <div class="acts"><button class="act bad" type="button" data-aidel="*">🗑️ Hapus semua arsip</button></div></details>` : '')
     + '<div class="mute small" style="margin-top:10px">ℹ️ Pertanyaan &amp; jawaban kesimpen di repo (publik). Jangan nulis hal rahasia.</div>';
   // 🩺 Rapor mingguan
-  const w = AIDB?.weekly, o = w?.out, busyW = aiWaitOf('weekly').length;
+  const weeks = aiWeeks(), done = aiWeekDone(), w = weeks[0]?.at > done ? weeks[0] : null, old = weeks.slice(w ? 1 : 0), busyW = aiWaitOf('weekly').length;
   const wErr = (AIDB?.items || []).find(x => x.kind === 'weekly');
   const li = (arr, ic) => arr?.length ? `<ul class="ailist">${arr.map(x => `<li>${ic} ${esc(x)}</li>`).join('')}</ul>` : '';
-  $('aiweek').innerHTML = `<h2 style="margin:0">🩺 Rapor mingguan AI</h2>
-    ${o ? `<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="aiscore">${o.score ?? '?'}<span class="mute" style="font-size:1rem">/10</span></div>
-        <div style="flex:1"><b>${esc(o.headline)}</b><div class="mute small">${esc(tgl(w.at))}</div></div></div>
+  const bin = x => x.id ? `<button class="act bad" type="button" data-wkdel="${esc(x.id)}">🗑️ Hapus</button>` : '';
+  const rep = ({out: o, at}) => `<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="aiscore">${o.score ?? '?'}<span class="mute" style="font-size:1rem">/10</span></div>
+        <div style="flex:1"><b>${esc(o.headline)}</b><div class="mute small">${esc(tgl(at))}</div></div></div>
         ${o.good?.length ? '<div class="mul">👍 Yang jalan</div>' + li(o.good, '') : ''}${o.bad?.length ? '<div class="mul">👎 Yang kurang</div>' + li(o.bad, '') : ''}
-        <div class="mul">💡 Saran minggu depan</div>${li(o.tips, '')}`
-      : '<div class="mute small" style="margin-top:6px">Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.</div>'}
-    ${wErr?.err && (!w || wErr.at > w.at) ? `<div class="e small" style="color:var(--bad);margin-top:6px">⚠️ Rapor terakhir gagal: ${esc(wErr.err)}</div>` : ''}
-    <div class="acts"><button class="act sec" id="aiwgo" ${busyW ? 'disabled' : ''}>${busyW ? '<span class="aidot">✨</span> Lagi dibikin… ±1 menit' : '🔄 Bikin rapor sekarang'}</button></div>`;
+        <div class="mul">💡 Saran minggu depan</div>${li(o.tips, '')}`;
+  const warch = $('aiweek').querySelector('.aiarch')?.open;
+  $('aiweek').innerHTML = `<h2 style="margin:0">🩺 Rapor mingguan AI</h2>
+    ${w ? rep(w) + `<div class="acts"><button class="act" type="button" data-wkdone="${esc(w.at)}">✅ Selesai, arsipkan</button>${bin(w)}</div>`
+      : `<div class="mute small" style="margin-top:6px">${old.length || done ? 'Nggak ada rapor baru. Yang berikutnya dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi).' : 'Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.'}</div>`}
+    ${wErr?.err && wErr.at > (w?.at || done) ? `<div class="e small" style="color:var(--bad);margin-top:6px">⚠️ Rapor terakhir gagal: ${esc(wErr.err)}</div>` : ''}
+    <div class="acts"><button class="act sec" id="aiwgo" ${busyW ? 'disabled' : ''}>${busyW ? '<span class="aidot">✨</span> Lagi dibikin… ±1 menit' : '🔄 Bikin rapor sekarang'}</button></div>
+    ${old.length ? `<details class="aiarch" style="margin-top:12px" ${warch ? 'open' : ''}><summary class="mute small">📁 Arsip rapor (${old.length})</summary>${old.map(x => `<details class="aiqa"><summary class="q">🩺 ${x.out.score ?? '?'}/10 <span class="mute small">· ${esc(tgl(x.at))}</span></summary>${rep(x)}<div class="acts">${bin(x)}</div></details>`).join('')}
+      ${old.length > 1 ? '<div class="acts"><button class="act bad" type="button" data-wkdel="*">🗑️ Hapus semua arsip</button></div>' : ''}</details>` : ''}`;
   $('aiwgo').onclick = () => aiRun('weekly').catch(e => toast(e.message, 6000));
   if ($('ideas') && IDEAS) renderIdeas();
   trTree($('aicard')); trTree($('aiweek'));
@@ -1181,7 +1221,9 @@ async function renderRuns() {
 // ---- Upload queue: videos waiting on post-queue, their time (post_at), post now, and the result of each upload ----
 const QPL = {youtube:'YouTube', tiktok:'TikTok', instagram:'Instagram', facebook:'Facebook'};
 const b64 = t => btoa(unescape(encodeURIComponent(t)));
-const toLocalInput = iso => { const d = new Date(iso || Date.now() + 36e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+// The time boxes show and read WIB like every other time in the app, whatever time zone the phone is set to.
+const toLocalInput = iso => new Date(+new Date(iso || Date.now() + 36e5) + 7 * 36e5).toISOString().slice(0, 16);
+const fromInput = v => new Date(v.slice(0, 16) + ':00+07:00');
 let QBUSY = false, QLOADED = 0, QEDIT = 0, QITEMS = [], QTAKEN = [];   // QEDIT: owner is picking a time, don't redraw
 // 🔥 Busy hours (WIB): the best upload hours from this channel's own YouTube views (at least 2 videos in that hour),
 // filled up with the usual busy hours of Indonesian viewers (morning commute, lunch, after school/work, evening).
@@ -1233,10 +1275,10 @@ async function putPost(video, edit, msg) {
 let QVIA_WF = localStorage.getItem('gp_qwf') === '1';
 const queueEdit = list => working(async () => {
   const edited = nowIso(), edits = list.map(e => ({...e, edited})), start = edits.some(e => e.start);
-  const saved = !start && (await db('/app/queue', {edits}))?.changed.length === edits.length;
+  const res = start ? null : await db('/app/queue', {edits}), saved = res?.changed.length === edits.length;
   DBMEMO = null;
   if (!GITON) {   // the database only: it says itself when an upload has begun already
-    const ok = start ? (await db('/app/queue', {edits}))?.changed : saved && edits;
+    const ok = (start ? await db('/app/queue', {edits}) : res)?.changed;
     if (!ok) throw new Error(DBERR);
     if (ok.length < edits.length) throw new Error('video ini sudah mulai diupload');
     if (start) for (const e of edits) await runPost(e.video);
@@ -1302,7 +1344,8 @@ async function loadQueue(force) {
         if (run.status === 'completed' && d.failed?.length) failed = d.failed.filter(k => QPL[k]);   // with what an earlier run left open
         if (run.status !== 'completed') { badge = '⏳ Lagi diupload…'; going = true; }
         else if (!failed.length) { badge = '✅ Selesai'; going = true; }
-      } else if (d.started) { badge = '⏳ Mulai diupload ' + hm(d.started); going = true; }
+      } else if (d.started && d.failed?.length && !d.tiktok_wait) continue;   // over, its run is no longer among the newest 12: renderQueue shows it under Perlu aksi
+      else if (d.started) { badge = '⏳ Mulai diupload ' + hm(d.started); going = true; }
       else if (d.post_at && new Date(d.post_at) <= Date.now()) badge = '⏰ Waktunya tiba · nunggu giliran';
       const title = (d.youtube?.title || d.tiktok?.caption || nice(v)).replace(/\s*#shorts\b/i, '');
       const jst = k => !jobs[k] ? 'wait' : jobs[k].status !== 'completed' ? 'run' : ['success', 'skipped'].includes(jobs[k].conclusion) ? 'ok' : 'bad';
@@ -1358,10 +1401,10 @@ $('sched').onclick = $('actq').onclick = async e => {
   let wait = false;
   try {
     if (a === 'save') { const val = card.querySelector('input').value; if (!val) throw new Error('isi tanggal & jam dulu');
-      const t = new Date(val); if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat');
+      const t = fromInput(val); if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat');
       const how = await queueEdit([{video: v, post_at: t.toISOString().replace(/\.\d+Z$/, 'Z')}]); wait = how === 'wf';
       QEDIT = 0; card.querySelector('.when').textContent = '⏰ ' + when(t.toISOString());
-      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ✅' + viaWf(how), 5000); }
+      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' WIB ✅' + viaWf(how), 5000); }
     if (a === 'hold') { const how = await queueEdit([{video: v, post_at: null}]); wait = how === 'wf';
       toast('Jadwal dibatalkan, video tetap di antrean' + viaWf(how), 5000); }
     if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
@@ -1454,7 +1497,7 @@ $('mu-go').onclick = () => working(async () => {
     if (on.facebook && !fbc) throw new Error('caption Facebook masih kosong');
     let at = null;
     if (MU_WHEN === 'peak') { at = muPeak(); if (!at) throw new Error('nggak nemu jam rame yang kosong, pilih jam sendiri'); }
-    if (MU_WHEN === 'pick') { const t = new Date($('mu-at').value); if (!$('mu-at').value || isNaN(t)) throw new Error('isi tanggal & jam dulu');
+    if (MU_WHEN === 'pick') { const t = fromInput($('mu-at').value); if (!$('mu-at').value || isNaN(t)) throw new Error('isi tanggal & jam dulu');
       if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat'); at = t.toISOString().replace(/\.\d+Z$/, 'Z'); }
     const slug = (title || f.name.replace(/\.[^.]+$/, '')).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'video';
     const name = `${slug}-${new Date(Date.now() + 7 * 36e5).toISOString().slice(5, 16).replace(/[-T:]/g, '')}.mp4`;
@@ -1584,6 +1627,7 @@ async function load() {
   try {
     const all = await dbAll();
     if (all) {
+      LOG = {posted: all.posted, replied: all.replied, pins: all.pins}; LOGSHA = null;   // before the drawing: the TikTok list comes from it
       if (all.stats) { DATA = all.stats; SHA = 'db:' + all.at.stats; renderHome(DATA); renderVideo(); renderUploads(DATA); }
       if (all.trends) { TRENDS = all.trends; TRAT = all.at.trends; renderTrends(); }
       setTimeout(() => saveLast(all), 500);
@@ -2149,6 +2193,8 @@ const EN_PHRASES = [
   ['Jam upload paling bagus kapan?', 'What is the best upload time?'], ['Video mana yang paling layak dicontoh?', 'Which video is worth copying?'],
   ['Kapan kira-kira tembus 500 subscriber?', 'When will I reach 500 subscribers?'], ['AI lagi mikir… ±1 menit', 'AI is thinking… ±1 minute'],
   ['Pertanyaan sebelumnya', 'Earlier questions'], ['Pertanyaan & jawaban kesimpen di repo (publik). Jangan nulis hal rahasia.', 'Questions & answers are saved in the (public) repo. Do not write anything secret.'],
+  ['Selesai, arsipkan', 'Done, archive it'], ['Arsip rapor', 'Report archive'], ['Rapor dihapus', 'Report deleted'], ['Rapor masuk arsip', 'Report archived'], ['rapor di arsip?', 'reports in the archive?'],
+  ['Nggak ada rapor baru. Yang berikutnya dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi).', 'No new report. The next one is made every Monday 07:47 WIB (with a notification).'],
   ['Rapor mingguan AI', 'AI weekly report'], ['Yang jalan', 'What worked'], ['Yang kurang', 'What did not'], ['Saran minggu depan', 'Tips for next week'],
   ['Bikin rapor sekarang', 'Make a report now'], ['Lagi dibikin… ±1 menit', 'Being made… ±1 minute'], ['Rapor terakhir gagal:', 'The last report failed:'],
   ['Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.', 'No report yet. Made every Monday 07:47 WIB (with a notification), or press the button below.'],
@@ -2159,13 +2205,14 @@ const EN_PHRASES = [
   ['Rencana dari AI', 'AI plan'], ['AI lagi ngembangin ide ini… ±1 menit', 'AI is developing this idea… ±1 minute'], ['Kembangin pakai AI', 'Develop with AI'],
   ['Judul:', 'Title:'], ['Cek dulu:', 'Check first:'],
   ['Cari judul, caption, format…', 'Search title, caption, format…'], ['Hapus pencarian', 'Clear search'], ['Cari video', 'Search videos'],
+  ['Halaman sebelumnya', 'Previous page'], ['Halaman berikutnya', 'Next page'], ['Halaman video', 'Video pages'],
   ['video cocok', 'videos match'], ['semua platform', 'all platforms'], ['Nggak ada video yang cocok sama', 'No video matches'],
   ['Coba kata lain', 'Try other words'], ['atau cari di 🏆 Terbaik buat semua platform', 'or search in 🏆 Best for every platform'],
   ['Mantap.', 'Nice.'],
 ];
 const EN_EXACT = {'Batal': 'Cancel', 'Ide': 'Ideas', 'Udah': 'Done', 'Balikin': 'Restore', 'Tahan': 'Hold', 'Udah dibikin': 'Made', 'batal': 'cancelled',
                   'Subscriber': 'Subscribers', 'Normal': 'Normal', 'Video': 'Videos', 'Upload': 'Upload', 'Lainnya': 'Other', 'Post': 'Posts', 'Profil': 'Profile', 'Semua': 'All'};
-const EN_RX = [[/Try again (\d+) detik/g, 'Try again in $1 s'], [/🔁 Ulangi (YouTube|TikTok|Instagram|Facebook)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram|Facebook) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
+const EN_RX = [[/Halaman (\d+) dari (\d+) · video (\d+)–(\d+) dari ([\d.,]+)/g, 'Page $1 of $2 · videos $3–$4 of $5'], [/^Halaman (\d+)$/g, 'Page $1'], [/Try again (\d+) detik/g, 'Try again in $1 s'], [/🔁 Ulangi (YouTube|TikTok|Instagram|Facebook)( aja)?/g, '🔁 Retry $1$2'], [/(YouTube|TikTok|Instagram|Facebook) aja\b/g, '$1 only'], [/(\d+) mnt lalu/g, '$1 min ago'], [/(\d+) jam lalu/g, '$1 h ago'], [/(\d+) hari lalu/g, '$1 d ago'],
   [/(\d[\d.,]*) rb\b/g, '$1K'], [/(\d[\d.,]*) jt\b/g, '$1M'], [/(\d[\d.,]*) jam\b/g, '$1 h'], [/(\d+) hari\b/g, '$1 days'],
   [/(\d+) video\b/g, '$1 videos'], [/\bbelum$/g, 'not yet'], [/\bdalam (\d+) hari\b/g, 'in $1 days'], [/\brata-rata\b/g, 'avg'], [/\/hari\b/g, '/day'], [/\bGrafik\b/g, 'Chart']];
 const EN_SORTED = EN_PHRASES.slice().sort((a, b) => b[0].length - a[0].length);

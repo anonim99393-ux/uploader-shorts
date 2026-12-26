@@ -223,6 +223,8 @@ def post(a):
         if d > REEL_MAX: print(f'video is {d:.0f} s (Reels officially allow {REEL_MAX}): trying it as a Reel anyway')
         link = reel(tok, a.video, caption)
     except Fail as e:
+        if '(code 368' in str(e):   # Facebook's spam limit on the Page: a second try at once can only make it last longer
+            raise Fail(f'Facebook lagi membatasi posting (batas anti-spam). Tunggu beberapa jam, baru ulangi. {e}')
         print(f'Reel refused ({e}); posting it as a normal Page video')
         try:
             link = long_video(tok, a.video, caption)

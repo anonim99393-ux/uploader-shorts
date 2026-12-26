@@ -137,7 +137,9 @@ jobs:
     if: needs.prep.outputs.youtube == 'yes'
     runs-on: ubuntu-latest
     outputs: { dbdown: "${{ steps.up.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}" }
-    concurrency: youtube-token
+    concurrency:
+      group: youtube-token
+      queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
     env:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -187,7 +189,9 @@ jobs:
     if: needs.prep.outputs.tiktok == 'yes'
     runs-on: ubuntu-latest
     outputs: { dbdown: "${{ steps.up.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}" }
-    concurrency: tiktok-token
+    concurrency:
+      group: tiktok-token
+      queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
     env:
       TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
       TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
@@ -247,7 +251,9 @@ jobs:
     if: needs.prep.outputs.instagram == 'yes'
     runs-on: ubuntu-latest
     outputs: { dbdown: "${{ steps.up.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}" }
-    concurrency: instagram-token
+    concurrency:
+      group: instagram-token
+      queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
     env:
       IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -321,7 +327,9 @@ jobs:
     if: needs.prep.outputs.facebook == 'yes'
     runs-on: ubuntu-latest
     outputs: { dbdown: "${{ steps.up.outputs.dbdown || (steps.st.outcome == 'failure' && '1') || '' }}" }
-    concurrency: facebook-token
+    concurrency:
+      group: facebook-token
+      queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
     env:
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -386,7 +394,9 @@ jobs:
     needs: [prep, youtube, tiktok, instagram, facebook]
     if: always() && needs.prep.result == 'success' && needs.prep.outputs.sha && !inputs.dry_run
     runs-on: ubuntu-latest
-    concurrency: telegram
+    concurrency:
+      group: telegram
+      queue: max   # keep every waiting one: by default GitHub cancels the waiting one when another comes
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
