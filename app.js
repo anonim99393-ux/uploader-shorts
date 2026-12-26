@@ -969,10 +969,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) state
 
 // ---- Upload > Pin comment & TikTok caption to paste by hand (no platform has an API for pinning) ----
 function renderPins() {
-  const copied = store('pinCopied') || {};
+  // A tap counts only when it came after TikTok got the video ("at"): one copied or removed while the drafts were still
+  // full comes back once its draft is there (26 Dec 2026).
+  const since = Object.fromEntries((LOG?.pins || []).map(x => [x.video, +new Date(x.at) || 0]));
+  const fresh = (m, suf) => Object.fromEntries(Object.entries(m || {}).filter(([k, t]) => +t > (since[suf ? k.slice(0, -suf.length) : k] || 0)));
+  const copied = fresh(store('pinCopied'), 'tiktok-cap');
   // 🗑️ owner (21 Dec 2026): a caption can be thrown away by hand, and a copied one goes by itself 30 minutes after
   // copying (time to paste it). Only hidden on this phone/browser; nothing in the repo is deleted.
-  const hidden = store('pinHidden') || {};
+  const hidden = fresh(store('pinHidden'), '');
   const gone = x => hidden[x.video] || (copied[x.video + 'tiktok-cap'] && Date.now() - (+copied[x.video + 'tiktok-cap'] || 0) > 30 * 6e4);
   const list = (LOG?.pins || []).filter(x => x.tiktok_caption && Date.now() - new Date(x.at) < 3 * 864e5 && !gone(x)).reverse().slice(0, 8);
   // owner (20 Dec 2026): pin comments are not used any more, only the TikTok caption of each new video
