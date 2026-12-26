@@ -785,8 +785,7 @@ function bindTrends() {
     const x = TRENDS.items[+b.dataset.tr], text = `[${x.format}] ${x.angle} (lagi rame: ${x.q})`.slice(0, 480);
     if (!TOKEN && !askToken('Kotak ide')) return;
     b.disabled = true;
-    try { await dispatch('idea.yml', {action: 'add', text}); store('ideaPending', [...(store('ideaPending') || []), {text, t: Date.now()}]);
-      renderIdeas(); pollIdeas(); b.textContent = '✅ Masuk kotak ide'; }
+    try { await ideaAdd(text); b.textContent = '✅ Masuk kotak ide'; }
     catch (e) { toast(e.message, 6000); b.disabled = false; }
   });
 }
@@ -1094,27 +1093,49 @@ function renderQueue() {
     if (!confirm(`Ulangi upload "${b.dataset.v}" ke ${plats}?`)) return;
     if (!TOKEN && !askToken('Tombol ulangi')) return;
     try {
-      await dispatch('post-all.yml', {video: b.dataset.v, platforms: b.dataset.p});
-      RUNNING = [{status: 'queued'}]; renderQueue();
-      toast('Upload diulang ✅ Hasilnya muncul di tab Upload (sekitar 2–5 menit).', 6000);
-      setTimeout(() => loadExtras(true), 20e3);
+      await retryPost(b.dataset.v, b.dataset.p); RUNNING = [{status: 'queued'}]; renderQueue(); loadQueue(true);
+      toast('Upload diulang ✅ Hasilnya muncul di sini, biasanya ±1 menit.', 6000);
     } catch (e) { toast(e.message, 6000); }
   });
 }
 
 // ---- Ide ----
+// ✅ ↩️ 🗑 show at once and are written straight to the database (owner, 26 Dec 2026: the hourglass took too long). Only when
+// the database does not answer does a workflow do it (15-40 s a tap, one after another). Until the list from the server
+// agrees, the taps on this phone are laid over it; not there after 10 minutes = not saved, with a message.
+async function ideaSend(body) {   // true: it is in the database now; false: handed to the workflow
+  const r = await working(() => db('/app/ideas', body));
+  if (!r?.ideas) { await dispatch('idea.yml', body); return false; }
+  IDEAS = r.ideas; IDEASHA = JSON.stringify(r.ideas); DBMEMO = null; return true;
+}
+async function ideaAdd(text) {
+  const now = await ideaSend({action: 'add', text});
+  if (!now) { store('ideaPending', [...(store('ideaPending') || []), {text, t: Date.now()}]); pollIdeas(); }
+  renderIdeas(); return now;
+}
+const ideaIs = (i, a) => a === 'delete' ? !i : !!i && !!i.done === (a === 'done');
+function ideasView() {
+  if (!IDEAS) return [];
+  const all = store('ideaDo') || {}, keep = {}; let lost = 0;
+  for (const [id, d] of Object.entries(all)) {
+    const age = Date.now() - d.t, ok = ideaIs(IDEAS.find(i => i.id === id), d.a);
+    if (age < 3 * 6e4 || (!ok && age < 10 * 6e4)) keep[id] = d; else if (!ok) lost++;
+  }
+  if (Object.keys(keep).length !== Object.keys(all).length) store('ideaDo', keep);
+  if (lost) toast('Perubahan ide belum kesimpan, coba lagi', 6000);
+  return IDEAS.filter(i => keep[i.id]?.a !== 'delete').map(i => keep[i.id] ? {...i, done: keep[i.id].a === 'done'} : i);
+}
 function renderIdeas() {
   const pend = (store('ideaPending') || []).filter(p => Date.now() - p.t < 10 * 6e4 && !(IDEAS || []).some(i => i.text === p.text));
   store('ideaPending', pend);
-  const busyIds = store('ideaBusy') || {};
-  const open = (IDEAS || []).filter(i => !i.done).reverse(), done = (IDEAS || []).filter(i => i.done).reverse();
+  const all = ideasView(), open = all.filter(i => !i.done).reverse(), done = all.filter(i => i.done).reverse();
   const row = i => `<div class="card idea ${i.done ? 'done' : ''}"><div class="tx">${esc(i.text)}<div class="mute small">${i.src === 'komentar' ? '💬 dari komentar · ' : ''}${esc(tgl(i.at))}</div>
       ${(i.from || []).map(f => `<a class="mute small" style="display:block;margin-top:4px" ${ext(f.url)}>“${esc(f.text)}” — ${esc(f.author || '')}</a>`).join('')}
       ${i.done ? '' : aiPlan(i.id)}</div>
-      ${busyIds[i.id] && Date.now() - busyIds[i.id] < 3 * 6e4 ? '<span class="mute small">⏳</span>' : `<div style="display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;flex-direction:column;gap:6px">
         ${i.done ? '' : `<button class="act sec" data-ai="${esc(i.id)}" aria-label="Kembangin pakai AI" title="Kembangin pakai AI" ${aiWaitOf('idea').some(([, w]) => w.ref === i.id) ? 'disabled' : ''}>✨</button>`}
         <button class="act sec" data-a="${i.done ? 'undo' : 'done'}" data-id="${esc(i.id)}" aria-label="${i.done ? 'Balikin' : 'Udah dibikin'}">${i.done ? '↩️' : '✅'}</button>
-        <button class="act bad" data-a="delete" data-id="${esc(i.id)}" aria-label="Hapus">🗑</button></div>`}</div>`;
+        <button class="act bad" data-a="delete" data-id="${esc(i.id)}" aria-label="Hapus">🗑</button></div></div>`;
   $('ideas').innerHTML = (IDEAS === null && !pend.length ? '<div class="empty">Memuat…</div>' : '')
     + pend.map(p => `<div class="card idea"><div class="tx">${esc(p.text)}<div class="mute small">⏳ lagi disimpan…</div></div></div>`).join('')
     + open.map(row).join('')
@@ -1127,17 +1148,16 @@ function renderIdeas() {
   $('ideas').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
     if (b.dataset.a === 'delete' && !confirm('Hapus ide ini?')) return;
     if (!TOKEN && !askToken('Kotak ide')) return;
-    try {
-      await dispatch('idea.yml', {action: b.dataset.a, id: b.dataset.id});
-      store('ideaBusy', {...(store('ideaBusy') || {}), [b.dataset.id]: Date.now()}); renderIdeas(); pollIdeas();
-    } catch (e) { toast(e.message, 6000); }
+    const {a, id} = b.dataset, t = Date.now();
+    store('ideaDo', {...(store('ideaDo') || {}), [id]: {a, t}}); renderIdeas();
+    try { if (await ideaSend({action: a, id})) renderIdeas(); }
+    catch (e) { const d = store('ideaDo') || {}; if (d[id]?.t === t) { delete d[id]; store('ideaDo', d); } renderIdeas(); toast(e.message, 6000); }
   });
 }
-function pollIdeas() {   // the workflow takes ~15-25 s; look again a few times
-  const before = IDEASHA;
+function pollIdeas() {   // a new idea: the workflow takes ~15-25 s; look again a few times, until every new one is in the list
   [20, 35, 55, 90].forEach(s => setTimeout(async () => {
-    if (IDEASHA !== before) return;
-    try { const [sha, list] = await ideasNow(); if (sha !== IDEASHA) { IDEASHA = sha; IDEAS = list; store('ideaBusy', {}); renderIdeas(); } } catch {}
+    if (!(store('ideaPending') || []).length) return;
+    try { const [sha, list] = await ideasNow(); if (sha !== IDEASHA) { IDEASHA = sha; IDEAS = list; renderIdeas(); } } catch {}
   }, s * 1000));
 }
 $('ideasave').onclick = async () => {
@@ -1146,9 +1166,8 @@ $('ideasave').onclick = async () => {
   if (!TOKEN && !askToken('Kotak ide')) return;
   $('ideasave').disabled = true;
   try {
-    await dispatch('idea.yml', {action: 'add', text});
-    store('ideaPending', [...(store('ideaPending') || []), {text, t: Date.now()}]);
-    $('ideatx').value = ''; renderIdeas(); pollIdeas(); toast('Ide disimpan 👍 (muncul permanen dalam ±30 detik)');
+    const now = await ideaAdd(text);
+    $('ideatx').value = ''; toast('Ide disimpan 👍' + (now ? '' : ' (muncul permanen dalam ±30 detik)'));
   } catch (e) { toast(e.message, 6000); }
   $('ideasave').disabled = false;
 };
@@ -1228,7 +1247,7 @@ const b64 = t => btoa(unescape(encodeURIComponent(t)));
 // The time boxes show and read WIB like every other time in the app, whatever time zone the phone is set to.
 const toLocalInput = iso => new Date(+new Date(iso || Date.now() + 36e5) + 7 * 36e5).toISOString().slice(0, 16);
 const fromInput = v => new Date(v.slice(0, 16) + ':00+07:00');
-let QBUSY = false, QLOADED = 0, QEDIT = 0, QITEMS = [], QTAKEN = [];   // QEDIT: owner is picking a time, don't redraw
+let QBUSY = false, QAGAIN = false, QLOADED = 0, QEDIT = 0, QITEMS = [], QTAKEN = [];   // QEDIT: owner is picking a time, don't redraw
 // 🔥 Busy hours (WIB): the best upload hours from this channel's own YouTube views (at least 2 videos in that hour),
 // filled up with the usual busy hours of Indonesian viewers (morning commute, lunch, after school/work, evening).
 const PEAK_DEF = [6, 7, 12, 16, 17, 19, 20, 21];
@@ -1326,9 +1345,41 @@ async function jobsOf(run) {
 }
 const jobChip = (k, x) => !x ? '' : `<span>${x.status !== 'completed' ? '⏳' : x.conclusion === 'success' ? '✅' : x.conclusion === 'skipped' ? '⏭️' : '❌'} ${QPL[k]}</span>`;
 const failedOf = jobs => Object.keys(QPL).filter(k => jobs[k] && jobs[k].status === 'completed' && !['success', 'skipped'].includes(jobs[k].conclusion));
+// 🔁 A retry the owner pressed (26 Dec 2026: "loading-nya kelamaan"): the run takes about a minute on GitHub, but its result was
+// only looked up once a minute and never said out loud. Its card now stays where it is, shows the step it is at (looked up
+// every 4 seconds) and says how it ended the moment that is known. RETRY: video -> step; TRIED: video -> when it last failed.
+const RETRY = {}, TRIED = {};
+const retryStep = (v, t) => { RETRY[v] = t; const el = [...$('actq').querySelectorAll('[data-rt]')].find(x => x.dataset.rt === v); if (el) el.textContent = t; };
+async function retryPost(v, plats) {
+  const from = Date.now(), ks = plats.split(','), names = ks.map(k => QPL[k] || k).join(' + ');
+  RETRY[v] = '⏳ Ngirim perintah…';
+  try { await runPost(v, plats); } catch (e) { delete RETRY[v]; throw e; }
+  retryStep(v, '⏳ Nyiapin mesin upload… biasanya ±1 menit');
+  watchRetry(v, ks, names, from);
+}
+async function watchRetry(v, ks, names, from) {
+  let ok = null, told = false; const tell = () => { if (!told) { told = true; toast(ok ? `✅ ${nice(v)}: berhasil ke ${names}` + (ks.includes('tiktok') ? '. Cek inbox TikTok' : '')
+    : `${nice(v)}: ${names} belum berhasil, cek kartunya`, 8000); } };
+  while (!LOCKED && Date.now() - from < 12 * 6e4) {
+    await new Promise(f => setTimeout(f, 4000));
+    try {
+      const runs = (await (await gh('/actions/workflows/post-all.yml/runs?per_page=12')).json()).workflow_runs || [];
+      const run = runs.find(x => x.display_title === 'Upload ' + v && +new Date(x.created_at) > from - 15e3); if (!run) continue;   // the phone's clock may be a little ahead
+      const jobs = await jobsOf(run), mine = ks.map(k => jobs[k]).filter(Boolean), ended = mine.length === ks.length && mine.every(x => x.status === 'completed');
+      if (ended) { ok = mine.every(x => ['success', 'skipped'].includes(x.conclusion)); if (ok) tell(); }
+      if (run.status === 'completed') { if (ok === null) ok = run.conclusion === 'success'; break; }
+      retryStep(v, ended ? (ok ? '✅ Berhasil, lagi dicatat…' : '⚠️ Belum berhasil, lagi nyatet alasannya…') : mine.some(x => x.status === 'in_progress') ? `📤 Lagi ngirim ke ${names}…` : '⏳ Nyiapin mesin upload…');
+    } catch {}
+  }
+  if (LOCKED) { delete RETRY[v]; return; }
+  retryStep(v, ok ? '✅ Berhasil' : '⚠️ Belum berhasil'); delete RETRY[v];
+  if (ok === false) TRIED[v] = Date.now(); else delete TRIED[v];
+  if (ok !== null) tell(); DBMEMO = null; if (Date.now() - QEDIT > 5 * 6e4) await loadQueue(true); loadExtras(true);
+}
 async function loadQueue(force) {
   if (LOCKED) return;
-  if (QBUSY || (!force && Date.now() - QLOADED < 50e3)) return;
+  if (QBUSY) { QAGAIN ||= !!force; return; }   // asked again while it was looking: once more right after
+  if (!force && Date.now() - QLOADED < 50e3) return;
   if (!force && Date.now() - QEDIT < 5 * 6e4) return;   // the owner is picking a time: a redraw would wipe it
   QBUSY = true; QLOADED = Date.now(); renderTokBox();
   try {
@@ -1353,11 +1404,14 @@ async function loadQueue(force) {
       else if (d.post_at && new Date(d.post_at) <= Date.now()) badge = '⏰ Waktunya tiba · nunggu giliran';
       const title = (d.youtube?.title || d.tiktok?.caption || nice(v)).replace(/\s*#shorts\b/i, '');
       const jst = k => !jobs[k] ? 'wait' : jobs[k].status !== 'completed' ? 'run' : ['success', 'skipped'].includes(jobs[k].conclusion) ? 'ok' : 'bad';
+      if (RETRY[v]) { fv.add(v);
+        ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w" data-rt="${esc(v)}">${esc(RETRY[v])}</div></div>`); continue; }
       if (d.tiktok_wait && !(run && run.status !== 'completed')) {   // the drafts in TikTok are full: tried again by itself
         const rest = (d.failed || []).filter(k => k !== 'tiktok' && QPL[k]); fv.add(v);
         ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w">📥 TikTok nunggu: draf lu udah penuh (maks 5)</div>
+          ${TRIED[v] ? `<div class="small" style="margin-top:6px">❌ Barusan dicoba ${esc(hm(new Date(TRIED[v]).toISOString()))}: kata TikTok drafnya masih penuh</div>` : ''}
           <div class="small" style="margin:8px 0">Posting atau hapus draf di inbox TikTok. Dicoba lagi sendiri ±${esc(hm(d.tiktok_wait.next))}, lalu tiap 30 menit.${rest.length ? '' : ' Platform lain udah beres.'}</div>
-          ${TOKEN ? '<button class="bigb" data-a="retry" data-p="tiktok">🔁 Udah diposting, coba sekarang</button>' + rest.map(k => `<button class="bigb sec" data-a="retry" data-p="${k}">🔁 Ulangi ${QPL[k]} aja</button>`).join('') : ''}</div>`);
+          ${TOKEN ? '<button class="bigb" data-a="retry" data-now="1" data-p="tiktok">🔁 Udah diposting, coba sekarang</button>' + rest.map(k => `<button class="bigb sec" data-a="retry" data-p="${k}">🔁 Ulangi ${QPL[k]} aja</button>`).join('') : ''}</div>`);
         continue;
       }
       if (run && failed.length && run.status === 'completed') {
@@ -1393,7 +1447,7 @@ async function loadQueue(force) {
         <div class="mute small">${esc(tgl(r.created_at))}</div><div class="q-st ${st[0]}">${st[1]}</div><div class="lgs" style="margin-top:8px">${UPL.filter(k => jobs[k]).map(k => LOGO(k, 28, jobs[k].status !== 'completed' ? 'run' : ['success', 'skipped'].includes(jobs[k].conclusion) ? 'ok' : 'bad')).join('')}</div></a>`; }).join('')
       : '<div class="empty">Belum ada upload.</div>';
   } catch (e) { $('sched').innerHTML = `<div class="card msg err">Gagal memuat antrean: ${esc(e.message)}</div>`; }
-  QBUSY = false;
+  QBUSY = false; if (QAGAIN) { QAGAIN = false; return loadQueue(true); }
 }
 $('sched').onclick = $('actq').onclick = async e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -1412,13 +1466,13 @@ $('sched').onclick = $('actq').onclick = async e => {
     if (a === 'hold') { const how = await queueEdit([{video: v, post_at: null}]); wait = how === 'wf';
       toast('Jadwal dibatalkan, video tetap di antrean' + viaWf(how), 5000); }
     if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
-      if (!confirm(`Upload ulang ke ${plats} aja? Platform lain nggak diulang.`)) throw new Error('batal');
-      await runPost(v, b.dataset.p); toast(`Upload ulang ke ${plats} dimulai 🔁 hasilnya muncul di sini`, 5000); }
+      if (!b.dataset.now && !confirm(`Upload ulang ke ${plats} aja? Platform lain nggak diulang.`)) throw new Error('batal');
+      b.textContent = '⏳ Bentar…'; await retryPost(v, b.dataset.p); loadQueue(true); return; }
     if (a === 'now') { if (!confirm('Upload video ini sekarang ke YouTube, TikTok, Instagram, dan Facebook?')) throw new Error('batal');
       const how = await queueEdit([{video: v, start: true}]); wait = how === 'wf';
       toast('Upload dimulai 🚀 hasilnya muncul di sini' + viaWf(how), 5000); }
     setTimeout(() => loadQueue(true), wait ? 45e3 : 2500);
-  } catch (err) { if (err.message !== 'batal') toast(err.message, 6000); card.querySelectorAll('button').forEach(x => x.disabled = false); }
+  } catch (err) { if (err.message !== 'batal') toast(err.message, 6000); card.querySelectorAll('button').forEach(x => x.disabled = false); if (a === 'retry') b.textContent = '🔁 Coba lagi'; }
 };
 
 // ---- ➕ Upload manual (owner asked 21 Dec 2026): a video from the phone / laptop goes to the same queue as Claude's
@@ -2102,6 +2156,12 @@ const EN_PHRASES = [
   ['Lagi diupload…', 'Uploading…'],
   ['Mulai diupload', 'Upload started'],
   ['lagi disimpan…', 'saving…'],
+  ['Nyiapin mesin upload… biasanya ±1 menit', 'Getting the uploader ready… usually about 1 minute'], ['Nyiapin mesin upload…', 'Getting the uploader ready…'],
+  ['Ngirim perintah…', 'Sending the request…'], ['Lagi ngirim ke', 'Sending to'], ['Berhasil, lagi dicatat…', 'It worked, saving the result…'],
+  ['Belum berhasil, lagi nyatet alasannya…', 'Not yet, saving the reason…'], ['belum berhasil, cek kartunya', 'did not work yet, see its card'],
+  ['Barusan dicoba', 'Just tried at'], ['kata TikTok drafnya masih penuh', 'TikTok says the drafts are still full'], ['berhasil ke', 'worked on'], ['Cek inbox TikTok', 'Check your TikTok inbox'],
+  ['Hasilnya muncul di sini, biasanya ±1 menit', 'The result shows here, usually in about 1 minute'],
+  ['Perubahan ide belum kesimpan, coba lagi', 'The idea change was not saved, try again'],
   ['Dilewati bot', 'Skipped by the bot'],
   ['udah disalin', 'copied'],
   ['Gagal memuat antrean', 'Could not load the queue'],

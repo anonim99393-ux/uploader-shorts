@@ -15,6 +15,7 @@
 //   GET  /app?stats=<updated_at>&trends=<updated_at>   all the app shows, in the shapes of the Git files
 //   GET  /app/ai  the AI's answers
 //   POST /app/queue {edits: [{video, post_at | start, edited}]} or {add: {...}}      POST /app/state {captions, target}
+//   POST /app/ideas {action: add, text} or {action: done | undo | delete, id}   the idea box; answers with the whole box
 // Videos cannot be read, listed or deleted here.
 const REPO = 'anonim99393-ux/uploader-shorts', APP = 'https://anonim99393-ux.github.io';
 const CORS = {'Access-Control-Allow-Origin': APP, 'Access-Control-Allow-Methods': 'GET, POST, PUT', 'Vary': 'Origin',
@@ -129,12 +130,28 @@ const VIDEO = /^[A-Za-z0-9._-]{1,120}\.mp4$/, ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:
 const waiting = db => db.prepare("SELECT video, content_id, post_json, post_at, started_at FROM post_queue WHERE status != 'done' ORDER BY post_at");
 const queueOut = rows => rows.map(r => ({video: r.video, blob: r.content_id, post: {...JSON.parse(r.post_json), post_at: r.post_at || undefined, started: r.started_at || undefined}}));
 const list = t => { try { const v = JSON.parse(t); return Array.isArray(v) ? v : undefined; } catch { return undefined; } };   // the comments an idea came from
+const ideasAll = db => db.prepare('SELECT id, text, src, from_text, done, at FROM ideas ORDER BY at, id');
+const clean = r => Object.fromEntries(Object.entries(r).filter(([, v]) => v != null));
+const ideasOut = rows => rows.map(({from_text, done, ...i}) => clean({...i, from: list(from_text), done: !!done}));
+async function appIdeas(db, b) {   // straight into the database: the workflow (idea.yml) took 15-40 s a tap (26 Dec 2026)
+  let st;
+  if (b.action === 'add') {
+    const text = typeof b.text === 'string' ? b.text.replace(/\s+/g, ' ').trim().slice(0, 500) : '';
+    if (!text) return json(400, {error: 'empty idea'});
+    // the same idea still open is not added twice (a tap sent again)
+    st = db.prepare('INSERT INTO ideas (id, text, done, at) SELECT ?1, ?2, 0, ?3 WHERE NOT EXISTS (SELECT 1 FROM ideas WHERE text = ?2 AND done = 0)').bind(String(Date.now()), text, now());
+  } else {
+    if (!/^\d{1,20}$/.test(b.id || '') || !['done', 'undo', 'delete'].includes(b.action)) return json(400, {error: 'bad idea'});
+    st = b.action === 'delete' ? db.prepare('DELETE FROM ideas WHERE id = ?1').bind(b.id) : db.prepare('UPDATE ideas SET done = ?2 WHERE id = ?1').bind(b.id, b.action === 'done' ? 1 : 0);
+  }
+  return json(200, {ok: true, ideas: ideasOut((await db.batch([st, ideasAll(db)]))[1].results)});
+}
 async function appData(db, q) {
   const [queue, log, caps, com, ideas, state, docs] = (await db.batch([waiting(db),
     db.prepare("SELECT video, content_id AS blob, platform, link, at, format, publish_at FROM post_log WHERE status = 'posted' ORDER BY at, id"),
     db.prepare('SELECT video, at, tiktok_caption FROM captions ORDER BY at'),
     db.prepare("SELECT platform, comment_id, json FROM comments_seen WHERE purpose = 'reply'"),
-    db.prepare('SELECT id, text, src, from_text, done, at FROM ideas ORDER BY at, id'),
+    ideasAll(db),
     db.prepare('SELECT key, value, at FROM app_state'),
     db.prepare("SELECT name, updated_at, CASE WHEN updated_at = CASE name WHEN 'stats' THEN ?1 ELSE ?2 END THEN NULL ELSE json END AS json FROM stats WHERE name IN ('stats', 'trends')")
       .bind(q.get('stats') || '', q.get('trends') || '')])).map(r => r.results);
@@ -146,9 +163,9 @@ async function appData(db, q) {
     if (s.key === 'target') { st.target = {v: s.value, at: s.at}; continue; }
     const i = s.key.lastIndexOf(':'), v = s.key.slice(8, i); (st.captions[v] ||= {})[s.key.slice(i + 1)] = s.at;
   }
-  const doc = n => docs.find(d => d.name === n), clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
+  const doc = n => docs.find(d => d.name === n);
   const rest = JSON.stringify({queue: queueOut(queue), posted: log.map(clean), pins: caps, replied, state: st,
-    ideas: ideas.map(({from_text, done, ...i}) => clean({...i, from: list(from_text), done: !!done})), at: {stats: doc('stats')?.updated_at, trends: doc('trends')?.updated_at}});
+    ideas: ideasOut(ideas), at: {stats: doc('stats')?.updated_at, trends: doc('trends')?.updated_at}});
   // stats and trends go out as the text they are stored as (null = the app already has this one)
   return new Response(rest.slice(0, -1) + `,"stats":${doc('stats')?.json || 'null'},"trends":${doc('trends')?.json || 'null'}}`,
     {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
@@ -216,7 +233,7 @@ async function answer(req, env) {
   if (key && op === 'POST /sync' && env.GIT_WRITE === 'off') return json(409, {error: 'Git sudah dilepas: ambil main terbaru dulu (git fetch origin main), lalu ulangi'});
   if (key && op === 'GET /dump') return dump(env.DB);
   if (key && op === 'GET /queue') return json(200, queueOut((await waiting(env.DB).all()).results));
-  const post = {'POST /app/queue': appQueue, 'POST /app/state': appState, ...(key ? {'POST /claim': claim, 'POST /result': result, 'POST /sync': sync, 'POST /delta': delta} : {})}[op];
+  const post = {'POST /app/queue': appQueue, 'POST /app/state': appState, 'POST /app/ideas': appIdeas, ...(key ? {'POST /claim': claim, 'POST /result': result, 'POST /sync': sync, 'POST /delta': delta} : {})}[op];
   if (!post) return json(404, {error: 'not found'});
   let b; try { b = await req.json(); } catch { return json(400, {error: 'not JSON'}); }
   return b && typeof b === 'object' ? post(env.DB, b) : json(400, {error: 'not an object'});
