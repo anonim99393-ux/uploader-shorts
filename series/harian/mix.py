@@ -183,7 +183,7 @@ def at(i,w):
 fx=np.zeros(N)
 for q in cfg['fx']:
     i,w,o,k,gn=q; T=(at(i,w) if w else L[i]['s'])+o; add(fx,sfx(k),max(0,T),gn)
-last=len(L)-1
+last=cfg.get('cta',len(L)-1)
 for w,o in (('like',0),('komen',0),('share',0),('subscribe',0)): add(fx,sfx('ding' if w=='subscribe' else 'pop'),at(last,w)-.06,.22 if w=='subscribe' else .35)
 mu=music(cfg['kind'],cfg['bpm'],cfg['prog'],N,dur,cfg['end'])
 for a,b,gn in cfg.get('sec',[]):

@@ -739,3 +739,15 @@ under the right heading, and commit it.
 - Gaya baru: Bauhaus geometris, ukiyo-e (kucing + kipas), wayang kulit, jendela bidik kamera HP, art nouveau, peta langit tinta emas, game arcade 90-an, balon mengilap, film noir (cuma oranye/pink/merah yang berwarna), 3D Venus.
 - Format & topik: hamil paling lama (Tebak-tebakan), foto Bulan pakai HP (Tips & trik), antrean sebelah lebih cepat (Kenapa), rumah di Venus (Gimana X dibangun?), mutiara (Proses), 3 hewan susah mati (Countdown), Bumi punya cincin (Eksperimen), otak muter aib jam 2 (Skit Raka), kipas angin nggak bikin dingin (Kenapa), hantu vs sains (Mitos vs fakta).
 - 4 ide owner yang belum dicentang (bandara, angin dingin, hantu film horor, foto supermoon) dipakai semua di batch ini.
+
+## Batch 10 video 27 Des 2026 (dibuat 26 Des sore) — `series/harian/2026-12-27/` + `series/bangun-3d/toilet/`
+- **10 video = 10 request TTS** (`gemini-3.1-flash-tts-preview`), semuanya kepotong benar sekali jalan, tanpa rekam ulang.
+- Font hiasan dites pakai HURUF BESAR + huruf kecil dulu: LilyScript nggak kebaca kalau kapital semua (diganti Lobster + Title Case). Font tulis tangan tipis (Gaegu) butuh teks dua lapis: opsi `two` di `subs()` (`common/lib.js`).
+- Penutup yang ajakan like-nya bukan di baris terakhir (skit Senin): `CTA({line: 12})` di film DAN `cta=12` di `cues.py`, kalau nggak ikon dan bunyinya nyala di baris yang salah.
+- Bentuk yang kebaca salah di still: kerang jadi burger, lipatan otak jadi bunga mawar. Betulkan sebelum render.
+- 3D: tokoh yang ditaruh di x ±2 ke atas kepotong tepi layar vertikal. Taruh di ±1,3 dan mundurin kamera kalau wajahnya ketutup judul/chip.
+- `wait` polos di bash ikut nunggu proses latar lain (TTS, render) sampai timeout: pakai subshell `( a & b & wait )`.
+- `mix.py` butuh 3 argumen (`slug - -` = cuma audio). Encode x264 berbarengan sama render 3D bikin dua-duanya lambat: 3D dirender dulu.
+- Musik `noir` lebih padat dari yang lain: kasih `g=.72`.
+- Gaya baru: mosaik Romawi, Y2K/Frutiger Aero (pinguin), psychedelic 60-an, keramik biru putih, Memphis 80-an, ekspresionis Jerman, kertas tempel di papan gabus, gravir medis kuno, tinta kuas, 3D stasiun luar angkasa.
+- Format & topik: umur paling panjang (Tebak-tebakan), es garam (Tips & trik), lagu nyangkut (Kenapa), toilet luar angkasa (Gimana X dibangun?), nata de coco (Proses), 3 buah paling awet (Countdown, dari pertanyaan penonton), nggak tidur 11 hari (Eksperimen), Senin protes (Skit), 10% otak (Mitos vs fakta), setahun berasa cepat (Dialog Raka vs Raka 2027).
