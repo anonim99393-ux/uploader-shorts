@@ -785,8 +785,7 @@ function bindTrends() {
     const x = TRENDS.items[+b.dataset.tr], text = `[${x.format}] ${x.angle} (lagi rame: ${x.q})`.slice(0, 480);
     if (!TOKEN && !askToken('Kotak ide')) return;
     b.disabled = true;
-    try { await dispatch('idea.yml', {action: 'add', text}); store('ideaPending', [...(store('ideaPending') || []), {text, t: Date.now()}]);
-      renderIdeas(); pollIdeas(); b.textContent = '✅ Masuk kotak ide'; }
+    try { await ideaAdd(text); b.textContent = '✅ Masuk kotak ide'; }
     catch (e) { toast(e.message, 6000); b.disabled = false; }
   });
 }
@@ -1103,18 +1102,42 @@ function renderQueue() {
 }
 
 // ---- Ide ----
+// ✅ ↩️ 🗑 show at once and are written straight to the database (owner, 26 Dec 2026: the hourglass took too long). Only when
+// the database does not answer does a workflow do it (15-40 s a tap, one after another). Until the list from the server
+// agrees, the taps on this phone are laid over it; not there after 10 minutes = not saved, with a message.
+async function ideaSend(body) {   // true: it is in the database now; false: handed to the workflow
+  const r = await working(() => db('/app/ideas', body));
+  if (!r?.ideas) { await dispatch('idea.yml', body); return false; }
+  IDEAS = r.ideas; IDEASHA = JSON.stringify(r.ideas); DBMEMO = null; return true;
+}
+async function ideaAdd(text) {
+  const now = await ideaSend({action: 'add', text});
+  if (!now) { store('ideaPending', [...(store('ideaPending') || []), {text, t: Date.now()}]); pollIdeas(); }
+  renderIdeas(); return now;
+}
+const ideaIs = (i, a) => a === 'delete' ? !i : !!i && !!i.done === (a === 'done');
+function ideasView() {
+  if (!IDEAS) return [];
+  const all = store('ideaDo') || {}, keep = {}; let lost = 0;
+  for (const [id, d] of Object.entries(all)) {
+    const age = Date.now() - d.t, ok = ideaIs(IDEAS.find(i => i.id === id), d.a);
+    if (age < 3 * 6e4 || (!ok && age < 10 * 6e4)) keep[id] = d; else if (!ok) lost++;
+  }
+  if (Object.keys(keep).length !== Object.keys(all).length) store('ideaDo', keep);
+  if (lost) toast('Perubahan ide belum kesimpan, coba lagi', 6000);
+  return IDEAS.filter(i => keep[i.id]?.a !== 'delete').map(i => keep[i.id] ? {...i, done: keep[i.id].a === 'done'} : i);
+}
 function renderIdeas() {
   const pend = (store('ideaPending') || []).filter(p => Date.now() - p.t < 10 * 6e4 && !(IDEAS || []).some(i => i.text === p.text));
   store('ideaPending', pend);
-  const busyIds = store('ideaBusy') || {};
-  const open = (IDEAS || []).filter(i => !i.done).reverse(), done = (IDEAS || []).filter(i => i.done).reverse();
+  const all = ideasView(), open = all.filter(i => !i.done).reverse(), done = all.filter(i => i.done).reverse();
   const row = i => `<div class="card idea ${i.done ? 'done' : ''}"><div class="tx">${esc(i.text)}<div class="mute small">${i.src === 'komentar' ? '💬 dari komentar · ' : ''}${esc(tgl(i.at))}</div>
       ${(i.from || []).map(f => `<a class="mute small" style="display:block;margin-top:4px" ${ext(f.url)}>“${esc(f.text)}” — ${esc(f.author || '')}</a>`).join('')}
       ${i.done ? '' : aiPlan(i.id)}</div>
-      ${busyIds[i.id] && Date.now() - busyIds[i.id] < 3 * 6e4 ? '<span class="mute small">⏳</span>' : `<div style="display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;flex-direction:column;gap:6px">
         ${i.done ? '' : `<button class="act sec" data-ai="${esc(i.id)}" aria-label="Kembangin pakai AI" title="Kembangin pakai AI" ${aiWaitOf('idea').some(([, w]) => w.ref === i.id) ? 'disabled' : ''}>✨</button>`}
         <button class="act sec" data-a="${i.done ? 'undo' : 'done'}" data-id="${esc(i.id)}" aria-label="${i.done ? 'Balikin' : 'Udah dibikin'}">${i.done ? '↩️' : '✅'}</button>
-        <button class="act bad" data-a="delete" data-id="${esc(i.id)}" aria-label="Hapus">🗑</button></div>`}</div>`;
+        <button class="act bad" data-a="delete" data-id="${esc(i.id)}" aria-label="Hapus">🗑</button></div></div>`;
   $('ideas').innerHTML = (IDEAS === null && !pend.length ? '<div class="empty">Memuat…</div>' : '')
     + pend.map(p => `<div class="card idea"><div class="tx">${esc(p.text)}<div class="mute small">⏳ lagi disimpan…</div></div></div>`).join('')
     + open.map(row).join('')
@@ -1127,17 +1150,16 @@ function renderIdeas() {
   $('ideas').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
     if (b.dataset.a === 'delete' && !confirm('Hapus ide ini?')) return;
     if (!TOKEN && !askToken('Kotak ide')) return;
-    try {
-      await dispatch('idea.yml', {action: b.dataset.a, id: b.dataset.id});
-      store('ideaBusy', {...(store('ideaBusy') || {}), [b.dataset.id]: Date.now()}); renderIdeas(); pollIdeas();
-    } catch (e) { toast(e.message, 6000); }
+    const {a, id} = b.dataset, t = Date.now();
+    store('ideaDo', {...(store('ideaDo') || {}), [id]: {a, t}}); renderIdeas();
+    try { if (await ideaSend({action: a, id})) renderIdeas(); }
+    catch (e) { const d = store('ideaDo') || {}; if (d[id]?.t === t) { delete d[id]; store('ideaDo', d); } renderIdeas(); toast(e.message, 6000); }
   });
 }
-function pollIdeas() {   // the workflow takes ~15-25 s; look again a few times
-  const before = IDEASHA;
+function pollIdeas() {   // a new idea: the workflow takes ~15-25 s; look again a few times, until every new one is in the list
   [20, 35, 55, 90].forEach(s => setTimeout(async () => {
-    if (IDEASHA !== before) return;
-    try { const [sha, list] = await ideasNow(); if (sha !== IDEASHA) { IDEASHA = sha; IDEAS = list; store('ideaBusy', {}); renderIdeas(); } } catch {}
+    if (!(store('ideaPending') || []).length) return;
+    try { const [sha, list] = await ideasNow(); if (sha !== IDEASHA) { IDEASHA = sha; IDEAS = list; renderIdeas(); } } catch {}
   }, s * 1000));
 }
 $('ideasave').onclick = async () => {
@@ -1146,9 +1168,8 @@ $('ideasave').onclick = async () => {
   if (!TOKEN && !askToken('Kotak ide')) return;
   $('ideasave').disabled = true;
   try {
-    await dispatch('idea.yml', {action: 'add', text});
-    store('ideaPending', [...(store('ideaPending') || []), {text, t: Date.now()}]);
-    $('ideatx').value = ''; renderIdeas(); pollIdeas(); toast('Ide disimpan 👍 (muncul permanen dalam ±30 detik)');
+    const now = await ideaAdd(text);
+    $('ideatx').value = ''; toast('Ide disimpan 👍' + (now ? '' : ' (muncul permanen dalam ±30 detik)'));
   } catch (e) { toast(e.message, 6000); }
   $('ideasave').disabled = false;
 };
@@ -2102,6 +2123,7 @@ const EN_PHRASES = [
   ['Lagi diupload…', 'Uploading…'],
   ['Mulai diupload', 'Upload started'],
   ['lagi disimpan…', 'saving…'],
+  ['Perubahan ide belum kesimpan, coba lagi', 'The idea change was not saved, try again'],
   ['Dilewati bot', 'Skipped by the bot'],
   ['udah disalin', 'copied'],
   ['Gagal memuat antrean', 'Could not load the queue'],
