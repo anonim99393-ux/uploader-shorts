@@ -24,6 +24,17 @@ def load_log(path):
     except Exception: return []
 
 
+def waiting_told(own):
+    """(newest time the owner was told that TikTok's drafts are full, for whichever video; how many videos wait for room)."""
+    told, n = own or '', 1
+    try:
+        import gp_db
+        waits = [w for w in ((q.get('post') or {}).get('tiktok_wait') for q in gp_db.api('GET', '/queue', tries=1)) if w]
+        told, n = max([told] + [w.get('told') or '' for w in waits]), max(1, len(waits))
+    except Exception as e: print(f'other waiting videos not read ({e}): only this one counts')
+    return told, n
+
+
 def already(log, blob, video, platform):
     """The earlier post of the same video file (same content, whatever its name) on this platform, if any."""
     for e in log:
@@ -109,11 +120,13 @@ def cmd_send(a):
     import datetime as dtm
     now_ = dtm.datetime.now(dtm.timezone.utc); iso = lambda t: t.strftime('%Y-%m-%dT%H:%M:%SZ'); wait = dict(post.get('tiktok_wait') or {})
     when = lambda s: dtm.datetime.fromisoformat(s.replace('Z', '+00:00'))
-    # one try after another with full drafts: a reminder every 3 hours at most, and none at night (22.00-07.00 WIB)
+    # one try after another with full drafts: a reminder every 3 hours at most, and none at night (22.00-07.00 WIB).
+    # For all waiting videos together: each one counting for itself meant one reminder per video (26 Dec 2026).
     alone = failed == ['tiktok'] and full and not done; night = not 7 <= (now_ + dtm.timedelta(hours=7)).hour < 22
-    quiet = alone and bool(wait.get('told')) and (night or now_ - when(wait['told']) < dtm.timedelta(hours=3))
+    told, waits = waiting_told(wait.get('told')) if alone else (wait.get('told'), 1)
+    quiet = alone and bool(told) and (night or now_ - when(told) < dtm.timedelta(hours=3))
     if full:
-        wait = {'since': wait.get('since') or iso(now_), 'next': iso(now_ + dtm.timedelta(minutes=WAIT_MIN)), 'told': wait['told'] if quiet else iso(now_)}
+        wait = {'since': wait.get('since') or iso(now_), 'next': iso(now_ + dtm.timedelta(minutes=WAIT_MIN)), 'told': told if quiet else iso(now_)}
     elif jobs.get('tiktok') == 'cancelled' and wait: pass   # it never ran: keep trying by itself
     elif 'tiktok' not in old: wait = {}
     if a.queue_file and left:
@@ -137,11 +150,16 @@ def cmd_send(a):
     if a.pins_log:   # the app's Upload tab shows it with a copy button
         try: plog = json.load(open(a.pins_log))
         except Exception: plog = []
-        plog = [x for x in plog if x.get('video') != a.video] if isinstance(plog, list) else []
+        plog = plog if isinstance(plog, list) else []
+        was = next((x for x in plog if x.get('video') == a.video), {}); plog = [x for x in plog if x.get('video') != a.video]
         if cap:
             import datetime
-            plog.append({'video': a.video, 'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
-                         'tiktok_caption': cap})
+            # "at" = when TikTok got the video (a refused try does not count): a caption copied or removed before that
+            # comes back in the app, because only now there is a draft to paste it in (app.js renderPins, 26 Dec 2026)
+            landed = state['tiktok'] == 'yes' and (res.get('tiktok') or {}).get('ok')
+            plog.append({'video': a.video, 'at': was['at'] if was.get('at') and not landed
+                         else datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'tiktok_caption': cap})
+            plog.sort(key=lambda x: str(x.get('at') or '')[:19])
         with open(a.pins_log, 'w') as f: json.dump(plog[-30:], f, ensure_ascii=False, indent=1)
 
     # The owner's phone gets it as an app notification when the app's notifications are on; Telegram only otherwise.
@@ -151,7 +169,8 @@ def cmd_send(a):
     if cap: body += '\n📋 Caption TikTok siap disalin di app'
     title = ('📥 Draf TikTok penuh: ' if alone else '❌ Upload ada yang gagal: ' if stuck else '✅ Upload beres, TikTok nunggu: ' if left else '✅ Upload beres: ') + a.video.replace('.mp4', '')
     if quiet: print('drafts still full: already told, no notification'); return
-    if push.notify(title, body, 'app.html#upload', 'upload-' + a.video):
+    if alone and waits > 1: title = f'📥 Draf TikTok penuh: {waits} video nunggu'
+    if push.notify(title, body, 'app.html#upload', 'tiktok-draf' if alone else 'upload-' + a.video):
         print('report sent as an app notification: Telegram skipped'); return
 
     # Everything (video, pin comments, TikTok caption, report) is in the app: owner asked (20 Dec 2026) for no Telegram at all.
