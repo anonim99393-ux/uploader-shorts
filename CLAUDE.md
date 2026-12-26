@@ -38,8 +38,10 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
 - Tokoh pakai baju dan **berwarna**: Raka = hoodie oranye; Raka 2027 = hoodie teal + ikat kepala merah.
   Jangan meniru tokoh/judul karya orang lain; tidak ada kredit LemoLab di film.
 - Hook muncul di detik pertama; tiap video **ditutup CTA ke "Gabut Produktif"** yang nyambung ke topik,
-  **lalu ajakan "Jangan lupa like, komen, share, dan subscribe!"** (suara + teks di layar, ikon 👍💬↗🔔).
-  Kalimat penutup boleh divariasikan sedikit, tapi keempatnya (like, komen, share, subscribe) wajib ada.
+  **lalu ajakan "Jangan lupa like, komen, share, follow, dan subscribe!"** (suara + teks di layar, ikon 👍💬↗➕🔔; "follow" ditambah owner
+  26 Des 2026: video yang sama juga naik ke IG/TikTok/Facebook, di sana nggak ada subscribe).
+  Kalimat penutup boleh divariasikan sedikit, tapi kelimanya (like, komen, share, follow, subscribe) wajib ada.
+  Caption Instagram dan Facebook juga ditutup satu baris ajakan follow sebelum hashtag, kalimatnya divariasikan sesuai isi video.
 - **Anti "konten massal" (biar aman review YPP):**
   - Target owner **7 video/hari** (21 Des 2026, turun dari 10 biar kualitas & variasi kejaga): video jadi langsung masuk antrean; jarak upload diatur `post_at: auto` (bisa diubah owner di app GP).
     Jangan 2 video berturut-turut dengan format yang sama.
@@ -47,7 +49,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
     eksperimen "kalau X terjadi…", countdown "3 hal…", **"Gimana X dibangun?"**
     (evolusi bertahap: versi sederhana → gagal → solusi lebih canggih → hasil raksasa; penonton
     disapa "lu", Raka yang membangun; tutup dengan "bangunan/benda apa lagi yang mau kita bedah?"). Catat format tiap video di lessons.md.
-  - CTA & ajakan like/komen/share/subscribe tetap wajib, tapi kalimat disesuaikan isi video
+  - CTA & ajakan like/komen/share/follow/subscribe tetap wajib, tapi kalimat disesuaikan isi video
     (mis. pertanyaan spesifik buat komen), posisi/gaya visual divariasikan — bukan template.
   - Variasikan suara (sering pakai dialog 2 tokoh), tempo/emosi, dan durasi (15–60 detik).
 - Vertikal 1080x1920, subtitle besar di atas zona UI bawah (y < ~1440), −14 LUFS.
