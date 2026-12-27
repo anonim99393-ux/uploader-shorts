@@ -763,3 +763,5 @@ under the right heading, and commit it.
 - Situs berita, Samsung, dan Climate-ADAPT keblokir: datanya cuma dari hasil pencarian, dan itu dibilang ke owner.
 - Gaya baru: poster sirkus, lukisan gua, papan permainan, poster konstruktivis, kartu koleksi hologram, peta kontur, koran, sinetron, prangko, 3D kampung banjir.
 - Format & topik: jantung paling ngebut (Tebak-tebakan), petir nyambar dua kali (Mitos vs fakta), harga BBM (Kenapa, ide owner), rumah ngambang (Gimana X dibangun?), ban aslinya putih (Proses), 3 kekuatan super kucing (Countdown), semua es mencair (Eksperimen), motor listrik bangkrut (Kenapa, ide owner), sinetron kaus kaki (Skit), kalender 2021 = 2027 (Dialog Raka vs Raka 2027).
+- Kirim ke antrean satu-satu: dua `kirim.sh` barengan bikin R2 gagal di 2 video (nggak masuk antrean, tinggal diulang).
+- Habis render ulang, cek jam file dan frame hasilnya sebelum antre: `fin.log` lama masih bilang True.
