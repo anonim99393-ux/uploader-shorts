@@ -245,7 +245,7 @@ def instagram(a, done, budget, since):
             raise Fail(f'Instagram HTTP {st}: {msg}')
         return j
 
-    media = get(f'{g}/{v}/{uid}/media', fields='id,caption,timestamp,comments_count,permalink', limit=25).get('data', [])
+    media = get(f'{g}/{v}/{uid}/media', fields='id,caption,timestamp,comments_count,permalink', limit=100).get('data', [])
     oldest_post = (datetime.now(timezone.utc) - timedelta(days=60)).strftime('%Y-%m-%dT%H:%M:%S')
     todo, checked = [], 0
     for i, m in enumerate(media):
