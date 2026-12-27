@@ -33,15 +33,16 @@ function wrapT(s,size,max,f=FONT,w=''){g.save();g.font=`${w} ${size}px ${f}`;con
 // subtitles: SUB={size,f,c,st,lw,y,max,lh,box,colors:{spk:color},up}
 function subs(t,o){for(const l of D.lines)for(const c of l.chunks)if(t>=c.s-(l.i===0&&c===l.chunks[0]?1:0)&&t<c.e){const s=o.up?c.t.toUpperCase():c.t,L=wrapT(s,o.size,o.max||900,o.f||FONT,o.w),k=t<.3?1:lerp(.9,1,back((t-c.s)/.14)),lh=o.lh||o.size*1.14,y=(o.y||1330)-(L.length-1)*lh/2;
   g.save();g.translate(540,y+(L.length-1)*lh/2);g.scale(k,k);g.translate(-540,-(y+(L.length-1)*lh/2));if(o.box)o.box(L,y,lh,l.spk);L.forEach((q,i)=>TX(q,540,y+i*lh,o.size,(o.colors||{})[l.spk]||o.c,{st:o.two?((o.colors||{})[l.spk]||o.c):o.st,lw:o.two?o.size*.07:o.lw,sh:o.sh,f:o.f,w:o.w,dx:o.dx,dy:o.dy}));g.restore();return}}
-// CTA icons, white glyph on given colours. o:{x,y,gap,r,bg:[4],fg,lab,st}
+// CTA icons, white glyph on given colours. o:{x,y,gap,r,bg:[5],fg,lab,st}
 function ICON(i,fg,bg){g.fillStyle=g.strokeStyle=fg;g.beginPath();
   if(i===0){g.roundRect(-46,-8,22,52,6);g.fill();SV('M-16-6L4-48Q22-48 18-26L13-10H38Q52-8 48 8L38 38Q34 44 26 44H-16Z',fg)}
   if(i===1){g.roundRect(-48,-42,96,68,22);g.fill();PG([[-22,20],[-28,50],[6,22]],fg);for(const q of[-24,0,24])CC(q,-8,7,bg)}
   if(i===2)SV('M8-46L52-6 8 34V12Q-30 10-48 40-44-20 8-24Z',fg);
-  if(i===3){SV('M-40 26Q-28 12-28-10-26-40 0-42 26-40 28-10 28 12 40 26Z',fg);CC(0,36,12,fg);CC(0,-46,8,fg)}}
-const LAB=['Like','Komen','Share','Subscribe'];
-function CTA(t,t0,o){for(let i=0;i<4;i++){const word=['like','komen','share','subscribe'][i],a=at(o.line??D.lines.length-1,word)-.08,k=back((t-t0-i*.08)/.35),p=hit(t,a,7);if(k<=0)continue;const x=(o.x??540)+(i-1.5)*(o.gap||225),y=o.y||900;
-  G(x,y,k*(1+.28*p),i===3?Math.sin(t*22)*.22*p:0,()=>{(o.tile||((b)=>CC(0,0,o.r||88,b,o.st||'#fff',9)))(o.bg[i],i);ICON(i,o.fg||'#fff',o.bg[i]);TX(o.up?LAB[i].toUpperCase():LAB[i],0,(o.r||88)+50,o.ts||46,o.tc||'#fff',{st:o.ts2,lw:12,f:o.f,w:o.w})})}}
+  if(i===3){CC(-12,-22,22,fg);SV('M-52 42Q-52 4-12 4 28 4 28 42Z',fg);g.fillRect(22,-20,34,11);g.fillRect(33.5,-31.5,11,34)}
+  if(i===4){SV('M-40 26Q-28 12-28-10-26-40 0-42 26-40 28-10 28 12 40 26Z',fg);CC(0,36,12,fg);CC(0,-46,8,fg)}}
+const LAB=['Like','Komen','Share','Follow','Subscribe'];
+function CTA(t,t0,o){for(let i=0;i<5;i++){const word=['like','komen','share','follow','subscribe'][i],a=at(o.line??D.lines.length-1,word)-.08,k=back((t-t0-i*.08)/.35),p=hit(t,a,7);if(k<=0)continue;const x=(o.x??540)+(i-2)*(o.gap||198),y=o.y||900;
+  G(x,y,k*(1+.28*p),i===4?Math.sin(t*22)*.22*p:0,()=>{(o.tile||((b)=>CC(0,0,o.r||78,b,o.st||'#fff',8)))(o.bg[i],i);G(0,0,(o.r||78)/88,0,()=>ICON(i,o.fg||'#fff',o.bg[i]));TX(o.up?LAB[i].toUpperCase():LAB[i],0,(o.r||78)+46,o.ts||40,o.tc||'#fff',{st:o.ts2,lw:12,f:o.f,w:o.w})})}}
 function grain(a,n=6){const s=Math.floor(TT*12);if(!grain.c){grain.c=[];for(let k=0;k<n;k++){const q=mk(270,480),im=q.createImageData(270,480);for(let i=0;i<im.data.length;i+=4){const v=hash(i*.37+k*91.7)*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}q.putImageData(im,0,0);grain.c.push(q.canvas)}}g.save();g.globalAlpha=a;g.globalCompositeOperation='overlay';g.drawImage(grain.c[s%n],0,0,W,H);g.restore()}
 const shake=(a,t)=>g.translate((noise(t*24)-.5)*a,(noise(t*27+40)-.5)*a);
 let TT=0;window.render=t=>{TT=t;g=main;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.filter='none';g.lineJoin=g.lineCap='round';draw(t)};

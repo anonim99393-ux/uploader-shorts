@@ -184,7 +184,7 @@ fx=np.zeros(N)
 for q in cfg['fx']:
     i,w,o,k,gn=q; T=(at(i,w) if w else L[i]['s'])+o; add(fx,sfx(k),max(0,T),gn)
 last=cfg.get('cta',len(L)-1)
-for w,o in (('like',0),('komen',0),('share',0),('subscribe',0)): add(fx,sfx('ding' if w=='subscribe' else 'pop'),at(last,w)-.06,.22 if w=='subscribe' else .35)
+for w,o in (('like',0),('komen',0),('share',0),('follow',0),('subscribe',0)): add(fx,sfx('ding' if w=='subscribe' else 'pop'),at(last,w)-.06,.22 if w=='subscribe' else .35)
 mu=music(cfg['kind'],cfg['bpm'],cfg['prog'],N,dur,cfg['end'])
 for a,b,gn in cfg.get('sec',[]):
     T=lambda q:(at(*q[:2]) if q[1] else L[q[0]]['s'])+q[2]; e=np.zeros(N); e[int(T(a)*SR):int(T(b)*SR)]=1; mu*=1-(1-gn)*uniform_filter1d(e,int(.25*SR))

@@ -751,3 +751,15 @@ under the right heading, and commit it.
 - Musik `noir` lebih padat dari yang lain: kasih `g=.72`.
 - Gaya baru: mosaik Romawi, Y2K/Frutiger Aero (pinguin), psychedelic 60-an, keramik biru putih, Memphis 80-an, ekspresionis Jerman, kertas tempel di papan gabus, gravir medis kuno, tinta kuas, 3D stasiun luar angkasa.
 - Format & topik: umur paling panjang (Tebak-tebakan), es garam (Tips & trik), lagu nyangkut (Kenapa), toilet luar angkasa (Gimana X dibangun?), nata de coco (Proses), 3 buah paling awet (Countdown, dari pertanyaan penonton), nggak tidur 11 hari (Eksperimen), Senin protes (Skit), 10% otak (Mitos vs fakta), setahun berasa cepat (Dialog Raka vs Raka 2027).
+
+## Batch 10 video 28 Des 2026 (dibuat 27 Des sore) — `series/harian/2026-12-28/` + `series/bangun-3d/banjir/`
+- **Merge `main` dulu di awal tiap hari:** aturan bisa berubah semalam. Kali ini penutup wajib ditambah "follow", caption IG/FB ditutup ajakan follow, dan ide owner yang dipakai dicentang sama Claude.
+- `CTA()` di `common/lib.js` dan `icon()` di `hud.js` sekarang 5 ikon (like, komen, share, follow, subscribe): `bg` butuh 5 warna, jarak 198 px. `mix.py` ikut bunyi di kata "follow".
+- 10 video = 10 request TTS `gemini-3.1-flash-tts-preview`. Satu yang salah potong: kalimat pendek "Jangan! Ini mitos." (jeda di tengah lebih panjang dari jeda antar baris). Betulkan di `ov.json`.
+- STT untuk dialog kadang balikin lebih banyak potongan dari jumlah barisnya (16 dari 14): isinya benar, cuma geser. Baca urutannya sebelum panik.
+- Musik rag/bossa/uke/toy/stadium kepenuhan buat narasi padat: mulai dari `g=.7`, bukan 1.
+- 3D: tokoh di atap ketutup judul. Kamera mundur 20% dan titik lihat naik ikut tinggi rumah. Air banjir warna coklat; hijau/teal gelap nyaru sama rumput.
+- Topik uang/perusahaan (BBM, motor listrik bangkrut): netral, tanpa nyalahin siapa pun, "ajukan pailit" bukan "tutup", tulis bukan saran beli.
+- Situs berita, Samsung, dan Climate-ADAPT keblokir: datanya cuma dari hasil pencarian, dan itu dibilang ke owner.
+- Gaya baru: poster sirkus, lukisan gua, papan permainan, poster konstruktivis, kartu koleksi hologram, peta kontur, koran, sinetron, prangko, 3D kampung banjir.
+- Format & topik: jantung paling ngebut (Tebak-tebakan), petir nyambar dua kali (Mitos vs fakta), harga BBM (Kenapa, ide owner), rumah ngambang (Gimana X dibangun?), ban aslinya putih (Proses), 3 kekuatan super kucing (Countdown), semua es mencair (Eksperimen), motor listrik bangkrut (Kenapa, ide owner), sinetron kaus kaki (Skit), kalender 2021 = 2027 (Dialog Raka vs Raka 2027).
