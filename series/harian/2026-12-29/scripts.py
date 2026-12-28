@@ -96,7 +96,7 @@ v('kursi',{'Kursi':'Gacrux','Lemari':'Pulcherrima'},'Kursi: tired, grumpy, sarca
 ['Lemari',JL+'. Aduh, pintunya kebuka!']])
 v('tindih',{'N':'Sulafat'},'soft, calm, reassuring late-night voice, slightly mysterious',[
 ['N','Lu kebangun, tapi badan lu nggak bisa gerak. Dada berat. Kayak ada yang nindih. Itu apa?'],
-['N','Banyak yang nanya di komen: ketindihan itu, mitos atau fakta?'],
+['N','Ketindihan itu, mitos atau fakta?'],
 ['N','Rasanya fakta. Lu nggak ngarang, dan lu nggak sendirian. Nama medisnya sleep paralysis.'],
 ['N','Pas mimpi, otak lu ngunci otot, biar lu nggak ikut lari beneran. Itu normal.'],
 ['N','Masalahnya, kadang lu bangun duluan, tapi kuncinya belum dibuka.'],

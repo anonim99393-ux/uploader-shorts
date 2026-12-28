@@ -775,5 +775,8 @@ under the right heading, and commit it.
 - Judul yang makan huruf besar dan gradasi emas butuh isi terang + garis gelap tebal kalau di belakangnya ada lampu sorot.
 - Tokoh yang miring jauh (motor 65 derajat) keluar layar: titik putar taruh di x ±200, bukan di tengah.
 - `enc.sh` sekarang nunggu tiap render di `renders.log`, jadi encode bisa mulai sambil render jalan.
+- Jangan nulis "banyak yang nanya" kalau komentarnya cuma satu: cek `from` di idenya. Ketindihan harus dipotong dan dirender ulang.
+- Still penutup wajib diambil pas subtitle DUA baris ("Jangan lupa like, / komen, share,"): podium & kasur baru ketahuan nabrak di lembar 1 fps. Benda paling bawah berhenti di y 1210.
+- Jangan `import cut` buat ambil satu fungsi: seluruh pemotongan + STT ikut jalan.
 - Gaya baru: enamel pin di kain denim, scratch art pelangi, sulaman di pemidangan, art deco malam penghargaan, op art hitam putih + oranye, futurisme balap, buku manual perabot, kapur pastel di kertas hitam, mainan balok kayu, 3D bandara di laut.
 - Format & topik: gigi paling banyak (Tebak-tebakan), foto kembang api (Tips & trik), bandara Kansai (Gimana X dibangun?), sutra (Proses), 3 hewan pura-pura mati (Countdown), lubang hitam (Eksperimen), motor miring nggak jatuh (Kenapa, dari tren Moto3), kursi penuh baju (Skit), ketindihan (Mitos vs fakta, dari komentar), 2027 bilangan prima (Dialog Raka vs Raka 2027).
