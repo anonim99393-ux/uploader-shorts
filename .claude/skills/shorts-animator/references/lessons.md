@@ -765,3 +765,15 @@ under the right heading, and commit it.
 - Format & topik: jantung paling ngebut (Tebak-tebakan), petir nyambar dua kali (Mitos vs fakta), harga BBM (Kenapa, ide owner), rumah ngambang (Gimana X dibangun?), ban aslinya putih (Proses), 3 kekuatan super kucing (Countdown), semua es mencair (Eksperimen), motor listrik bangkrut (Kenapa, ide owner), sinetron kaus kaki (Skit), kalender 2021 = 2027 (Dialog Raka vs Raka 2027).
 - Kirim ke antrean satu-satu: dua `kirim.sh` barengan bikin R2 gagal di 2 video (nggak masuk antrean, tinggal diulang).
 - Habis render ulang, cek jam file dan frame hasilnya sebelum antre: `fin.log` lama masih bilang True.
+
+## Batch 10 video 29 Des 2026 (dibuat 28 Des sore) — `series/harian/2026-12-29/` + `series/bangun-3d/bandara/`
+- TTS: `gemini-3.1-flash-tts-preview`, 10 naskah + 2 KeyError yang berhasil waktu diulang. Semua narasi kepotong benar tanpa `ov.json`.
+- STT bisa salah dengar angka ("enam bulan" jadi "sebulan"): tanya lagi ke Gemini dengan pertanyaan khusus ("berapa bulan katanya?") sebelum rekam ulang.
+- `g` musik .6–.72 dari awal = semua lolos `dengar.py` sekali jalan (suara lirih kayak ketindihan butuh .45).
+- `cut.py`/`fin.sh` pakai font lebar (Gluten, Michroma, Sniglet): label ikon CTA `ts` 29–36 biar "Follow" dan "Subscribe" nggak dempet.
+- Alis takut/sedih = ujung dalam NAIK; kebalik jadi marah. Salah dua kali (kaus kaki, ketindihan): cek tanda di still.
+- Judul yang makan huruf besar dan gradasi emas butuh isi terang + garis gelap tebal kalau di belakangnya ada lampu sorot.
+- Tokoh yang miring jauh (motor 65 derajat) keluar layar: titik putar taruh di x ±200, bukan di tengah.
+- `enc.sh` sekarang nunggu tiap render di `renders.log`, jadi encode bisa mulai sambil render jalan.
+- Gaya baru: enamel pin di kain denim, scratch art pelangi, sulaman di pemidangan, art deco malam penghargaan, op art hitam putih + oranye, futurisme balap, buku manual perabot, kapur pastel di kertas hitam, mainan balok kayu, 3D bandara di laut.
+- Format & topik: gigi paling banyak (Tebak-tebakan), foto kembang api (Tips & trik), bandara Kansai (Gimana X dibangun?), sutra (Proses), 3 hewan pura-pura mati (Countdown), lubang hitam (Eksperimen), motor miring nggak jatuh (Kenapa, dari tren Moto3), kursi penuh baju (Skit), ketindihan (Mitos vs fakta, dari komentar), 2027 bilangan prima (Dialog Raka vs Raka 2027).

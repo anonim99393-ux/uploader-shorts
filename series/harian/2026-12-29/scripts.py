@@ -1,0 +1,121 @@
+S={}
+def v(slug,voices,style,lines,**k): S[slug]=dict(voices=voices,style=style,lines=lines,**k)
+JL='Jangan lupa like, komen, share, follow, dan subscribe'
+v('gigi',{'N':'Autonoe'},'bright, cheeky quiz host, playful',[
+['N','Manusia, kucing, hiu, atau siput. Siapa yang giginya paling banyak? Tebak!'],
+['N','Lu dulu. Kalau lengkap sama gigi bungsu, tiga puluh dua.','Lu dulu. Kalau lengkap sama gigi bungsu, 32.'],
+['N','Kucing? Tiga puluh. Kalah tipis sama lu.','Kucing? 30. Kalah tipis sama lu.'],
+['N','Hiu nih, serem! Giginya copot terus, tumbuh terus. Ada yang ganti sampai tiga puluh lima ribu gigi seumur hidup!','Hiu nih, serem! Giginya copot terus, tumbuh terus. Ada yang ganti sampai 35 ribu gigi seumur hidup!'],
+['N','Tapi yang nempel di mulutnya sekaligus, nggak sebanyak itu.'],
+['N','Juaranya, siput! Yang lemot itu!'],
+['N','Giginya ribuan, super kecil, nempel di lidahnya. Ada yang lebih dari sepuluh ribu!','Giginya ribuan, super kecil, nempel di lidahnya. Ada yang lebih dari 10 ribu!'],
+['N','Lidahnya kayak parutan keju. Daun diparut pelan-pelan, sampai habis.'],
+['N','Tebakan lu bener nggak? Ngaku di komen! Kuis berikutnya ada di Gabut Produktif.'],
+['N',JL+'. Terus sikat gigi!']])
+v('kembang',{'N':'Aoede'},'warm, excited, breezy friend sharing a trick',[
+['N','Tahun baru lu foto kembang api, hasilnya malah kayak lampu bocor. Pakai lima trik ini!','Tahun baru lu foto kembang api, hasilnya malah kayak lampu bocor. Pakai 5 trik ini!'],
+['N','Satu: matiin flash. Kembang apinya jauh di langit, flash lu nggak bakal nyampe.'],
+['N','Dua: jangan di-zoom. Fotonya jadi pecah. Mending di-crop belakangan.'],
+['N','Tiga: sandarin HP lu. Di pagar, di tembok, di bahu temen juga boleh. Goyang dikit, fotonya burem.'],
+['N','Empat: tahan jari di langit buat ngunci fokus, terus turunin cahayanya. Warnanya jadi keluar!'],
+['N','Lima: foto beruntun. Tahan tombolnya pas kembang apinya naik, terus pilih yang paling bagus.'],
+['N','Bonus: masukin orang atau gedung di bawahnya. Biar kelihatan segede apa.'],
+['N','Tapi jangan lupa, lihat pakai mata juga. Cuma setahun sekali!'],
+['N','Lu tahun baruan di mana? Tulis di komen! Trik lainnya ada di Gabut Produktif.'],
+['N',JL+'!']])
+v('bandara',{'N':'Fenrir'},'cheerful, curious, energetic storyteller',[
+['N','Kotanya penuh, gunung di mana-mana. Gimana kalau bandaranya dibangun di tengah laut?'],
+['N','Cara polos: tuang tanah ke laut. Ombaknya dateng, tanahnya ilang. Gagal!'],
+['N','Jadi bikin tembok dulu. Dari batu, sama puluhan ribu beton kaki empat, buat mecahin ombak.'],
+['N','Terus diisi tanah. Saking butuh banyaknya, tiga gunung dikeruk!','Terus diisi tanah. Saking butuh banyaknya, 3 gunung dikeruk!'],
+['N','Pulaunya jadi! Eh, kok turun? Dasar lautnya lembek kayak spons.'],
+['N','Pulaunya amblas lebih dari delapan meter. Setinggi rumah dua lantai!','Pulaunya amblas lebih dari 8 meter. Setinggi rumah 2 lantai!'],
+['N','Solusinya, tiang gedungnya bisa disetel. Turun dikit? Dongkrak, terus ganjel pakai pelat besi.'],
+['N','Ini beneran ada. Namanya bandara Kansai, di Jepang. Dibukanya tahun seribu sembilan ratus sembilan puluh empat.','Ini beneran ada. Namanya bandara Kansai, di Jepang. Dibukanya tahun 1994.'],
+['N','Sampai sekarang pulaunya masih turun, tapi makin pelan. Dan pesawatnya tetap jalan.'],
+['N','Lu berani mendarat di sana? Jawab di komen! Bangunan apa lagi yang mau kita bedah di Gabut Produktif?'],
+['N',JL+'!']])
+v('sutra',{'N':'Vindemiatrix'},'gentle, elegant, intimate storyteller, lively pace',[
+['N','Satu kepompong sekecil ini, benangnya bisa hampir satu kilometer! Kok bisa?'],
+['N','Ini ulat sutra. Kerjaannya cuma satu: makan daun murbei. Siang, malam, nggak berhenti.'],
+['N','Pas udah kenyang, dia naik ke ranting. Terus mulai ngeluarin benang dari mulutnya.'],
+['N','Kepalanya goyang terus, muter-muter, sampai badannya kebungkus rapat. Dan benangnya nggak putus.'],
+['N','Kepompongnya direndam air panas, biar lemnya lepas. Di sini, ulatnya mati.'],
+['N','Terus dicari ujung benangnya. Satu helai itu tipis banget, jadi puluhan helai digabung jadi satu.'],
+['N','Baru diwarnain, ditenun, dan jadilah kain sutra.'],
+['N','Saking lamanya dipelihara manusia, ngengat sutra sekarang udah nggak bisa terbang.'],
+['N','Ada juga sutra yang nunggu ngengatnya keluar dulu. Lu pilih yang mana? Tulis di komen!'],
+['N','Proses lainnya ada di Gabut Produktif. '+JL+'!']])
+v('akting',{'N':'Schedar'},'glamorous awards-show announcer, over the top, funny',[
+['N','Selamat datang di Piala Akting Hewan! Inilah tiga hewan paling jago pura-pura mati.','Selamat datang di Piala Akting Hewan! Inilah 3 hewan paling jago pura-pura mati.'],
+['N','Juara tiga: laba-laba Pisaura jantan. Pas kencan, dia pura-pura mati, biar nggak dimakan pacarnya.','Juara 3: laba-laba Pisaura jantan. Pas kencan, dia pura-pura mati, biar nggak dimakan pacarnya.'],
+['N','Dan itu berhasil! Yang jago akting, lebih sering dapet jodoh.'],
+['N','Juara dua: ular hognose. Dia telentang, mulutnya mangap, lidahnya melet. Bau pula!','Juara 2: ular hognose. Dia telentang, mulutnya mangap, lidahnya melet. Bau pula!'],
+['N','Tapi kalau lu balikin badannya, dia telentang lagi. Seolah bilang: gua beneran mati, woi!'],
+['N','Dan juara satu: opossum! Mulutnya berbusa, badannya kaku, baunya kayak bangkai.','Dan juara 1: opossum! Mulutnya berbusa, badannya kaku, baunya kayak bangkai.'],
+['N','Plot twist: dia nggak akting. Dia beneran pingsan, dan nggak bisa milih kapan.'],
+['N','Jadi pialanya buat dia, tapi dia nggak sadar pas nerima.'],
+['N','Lu paling jago pura-pura apa? Pura-pura tidur? Ngaku di komen! Malam penghargaan berikutnya di Gabut Produktif.'],
+['N',JL+'!']])
+v('hitam',{'N':'Enceladus'},'breathy, awed, slightly ominous space narrator with dry humor',[
+['N','Kalau lu jatuh ke lubang hitam, badan lu bakal ditarik jadi mi.'],
+['N','Serius, nama ilmiahnya spaghettification. Jadi spageti!'],
+['N','Lu jatuhnya kaki duluan. Kaki lu lebih dekat, jadi ditarik jauh lebih kuat dari kepala.'],
+['N','Badan lu melar ke bawah, dan kejepit dari samping. Makin dekat, makin panjang.'],
+['N','Tapi kalau lubang hitamnya raksasa, beda cerita. Lu bisa lewat pintunya, tanpa ngerasa apa-apa.'],
+['N','Pintunya namanya cakrawala peristiwa. Sekali lewat, nggak ada yang bisa balik. Cahaya aja nggak bisa.'],
+['N','Terus temen lu yang nonton dari jauh? Dia lihat lu makin pelan, makin pelan, terus berhenti.'],
+['N','Buat dia, lu kayak nge-freeze. Buat lu, semuanya jalan terus.'],
+['N','Kalau bisa balik, lu mau coba nggak? Tulis di komen! Eksperimen lainnya ada di Gabut Produktif.'],
+['N',JL+', sebelum kesedot!']])
+v('miring',{'N':'Iapetus'},'fast, adrenaline-filled motorsport explainer',[
+['N','Motor balap miring sampai sikunya nyentuh aspal, kok nggak jatuh?'],
+['N','Coba lu berdiri miring kayak gitu. Pasti jatuh. Bedanya, motor itu lagi belok dan ngebut.'],
+['N','Pas belok, badan lu berasa dilempar ke luar. Lu pernah ngerasain di mobil, kan?'],
+['N','Nah, gravitasi narik ke bawah, belokan ngelempar ke luar. Kalau miringnya pas, dua-duanya seimbang.'],
+['N','Makin ngebut, harus makin miring. Di MotoGP bisa sampai enam puluh lima derajat!','Makin ngebut, harus makin miring. Di MotoGP bisa sampai 65 derajat!'],
+['N','Kuncinya di ban. Bannya lembek, lengket, dan mulus. Kalau lepas dikit aja, ya nyungsep.'],
+['N','Terus kenapa badannya digantung ke samping? Biar motornya nggak usah miring sebanyak itu.'],
+['N','Itu di sirkuit, pakai ban khusus. Jalan raya ada pasir, oli, sama lubang. Jangan dicoba!'],
+['N','Pembalap favorit lu siapa? Tulis di komen! Rahasia lainnya ada di Gabut Produktif.'],
+['N',JL+'!']])
+v('kursi',{'Kursi':'Gacrux','Lemari':'Pulcherrima'},'Kursi: tired, grumpy, sarcastic old chair. Lemari: vain, dramatic, chatty wardrobe',[
+['Kursi','Gua kursi. Tapi udah enam bulan, nggak ada yang duduk di gua.','Gua kursi. Tapi udah 6 bulan, nggak ada yang duduk di gua.'],
+['Lemari','Ya iyalah. Lu ketutupan baju!'],
+['Kursi','Itu kan tugas lu! Lu yang lemari!'],
+['Lemari','Eh, baju di gua itu baju bersih. Baju di lu itu, bersih enggak, kotor juga enggak.'],
+['Kursi','Terus apa dong namanya?'],
+['Lemari','Baju dipakai sekali. Kasta tersendiri.'],
+['Kursi','Kemarin ada jaket ditaruh. Besoknya celana. Sekarang gua udah kayak gunung!'],
+['Lemari','Sabar. Kadang dia beresin kok.'],
+['Kursi','Beresin apanya? Pas mau tidur dipindah ke kasur. Pas bangun, balik lagi ke gua!'],
+['Lemari','Ada tamu! Ada tamu!'],
+['Kursi','Akhirnya! Gua bakal didudukin!'],
+['Lemari','Maaf ya. Semuanya dimasukin ke gua. Tolong, pintu gua nggak bisa nutup!'],
+['Kursi','Di kamar lu ada kursi kayak gua nggak? Ngaku di komen! Drama perabot lainnya ada di Gabut Produktif.'],
+['Lemari',JL+'. Aduh, pintunya kebuka!']])
+v('tindih',{'N':'Sulafat'},'soft, calm, reassuring late-night voice, slightly mysterious',[
+['N','Lu kebangun, tapi badan lu nggak bisa gerak. Dada berat. Kayak ada yang nindih. Itu apa?'],
+['N','Banyak yang nanya di komen: ketindihan itu, mitos atau fakta?'],
+['N','Rasanya fakta. Lu nggak ngarang, dan lu nggak sendirian. Nama medisnya sleep paralysis.'],
+['N','Pas mimpi, otak lu ngunci otot, biar lu nggak ikut lari beneran. Itu normal.'],
+['N','Masalahnya, kadang lu bangun duluan, tapi kuncinya belum dibuka.'],
+['N','Otak lu masih setengah mimpi. Makanya bisa lihat bayangan, dengar suara, atau ngerasa ditindih.'],
+['N','Biasanya cuma beberapa menit, terus lepas sendiri. Tenang, atur napas, coba gerakin jari pelan-pelan.'],
+['N','Yang sering bikin kumat: kurang tidur, stres, dan jam tidur yang berantakan.'],
+['N','Kalau sering banget dan ganggu, ngobrol sama dokter, ya. Lu pernah ketindihan? Cerita di komen.'],
+['N','Mitos lainnya kita bahas di Gabut Produktif. '+JL+'. Tidur yang nyenyak, ya.']])
+v('prima',{'Raka':'Puck','Raka2027':'Orus'},'Raka: casual Jakarta youth, cheerful. Raka2027: calm, relaxed, deadpan',[
+['Raka','Eh, lu kan dari dua ribu dua puluh tujuh. Tahunnya enak nggak?','Eh, lu kan dari 2027. Tahunnya enak nggak?'],
+['Raka2027','Tahunnya jomblo.'],
+['Raka','Hah? Tahun kok jomblo?'],
+['Raka2027','Dua ribu dua puluh tujuh itu bilangan prima. Nggak bisa dibagi siapa-siapa, kecuali satu dan dirinya sendiri.','2027 itu bilangan prima. Nggak bisa dibagi siapa-siapa, kecuali 1 dan dirinya sendiri.'],
+['Raka','Masa? Gua coba bagi tiga. Sisa dua. Bagi tujuh. Sisa empat. Bagi sebelas. Sisa tiga!','Masa? Gua coba bagi 3. Sisa 2. Bagi 7. Sisa 4. Bagi 11. Sisa 3!'],
+['Raka2027','Percuma. Terakhir kali ada tahun prima itu dua ribu tujuh belas. Sepuluh tahun yang lalu.','Percuma. Terakhir kali ada tahun prima itu 2017. 10 tahun yang lalu.'],
+['Raka','Terus habis ini, nunggu sepuluh tahun lagi?','Terus habis ini, nunggu 10 tahun lagi?'],
+['Raka2027','Nggak. Dua tahun lagi juga prima. Dua ribu dua puluh sembilan. Kalau bedanya cuma dua, namanya prima kembar.','Nggak. 2 tahun lagi juga prima. 2029. Kalau bedanya cuma 2, namanya prima kembar.'],
+['Raka','Jadi dua ribu dua puluh tujuh punya kembaran, tapi nggak pernah ketemu?','Jadi 2027 punya kembaran, tapi nggak pernah ketemu?'],
+['Raka2027','Iya. Di tengahnya ada dua ribu dua puluh delapan. Bisa dibagi banyak. Rame.','Iya. Di tengahnya ada 2028. Bisa dibagi banyak. Rame.'],
+['Raka','Kok gua jadi sedih ya, sama angka.'],
+['Raka2027','Tahun lahir lu prima bukan? Cek, terus tulis di komen! Hitungan aneh lainnya ada di Gabut Produktif.'],
+['Raka',JL+'! Biar kita nggak jomblo.']])
