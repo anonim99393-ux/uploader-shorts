@@ -149,8 +149,10 @@ def cmd_send(a):
                 log.append(e)
         with open(a.log, 'w') as f: json.dump(log, f, indent=1)
 
-    # Owner (20 Dec 2026): no pin comments any more; every new video's TikTok caption goes to the app to copy, whatever TikTok did.
+    # Owner (20 Dec 2026): no pin comments any more; every new video's TikTok caption goes to the app to copy.
+    # The app shows it once TikTok has the video (owner, 29 Dec 2026).
     cap = ((post.get('tiktok') or {}).get('caption') or '').strip()
+    landed = state['tiktok'] == 'yes' and (res.get('tiktok') or {}).get('ok')
     if a.pins_log:   # the app's Upload tab shows it with a copy button
         try: plog = json.load(open(a.pins_log))
         except Exception: plog = []
@@ -160,7 +162,6 @@ def cmd_send(a):
             import datetime
             # "at" = when TikTok got the video (a refused try does not count): a caption copied or removed before that
             # comes back in the app, because only now there is a draft to paste it in (app.js renderPins, 26 Dec 2026)
-            landed = state['tiktok'] == 'yes' and (res.get('tiktok') or {}).get('ok')
             plog.append({'video': a.video, 'at': was['at'] if was.get('at') and not landed
                          else datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'tiktok_caption': cap})
             plog.sort(key=lambda x: str(x.get('at') or '')[:19])
@@ -170,7 +171,7 @@ def cmd_send(a):
     import push
     lines = [l for l in report.splitlines()[1:] if l.strip() and not l.startswith('Log: ')]
     body = '\n'.join(re.sub(r'\s*https?://\S+', '', l) for l in lines)
-    if cap: body += '\n📋 Caption TikTok siap disalin di app'
+    if cap and landed: body += '\n📋 Caption TikTok siap disalin di app'
     title = ('⏳ TikTok lagi gangguan: ' if alone and busy else '📥 Draf TikTok penuh: ' if alone else '❌ Upload ada yang gagal: ' if stuck else '✅ Upload beres, TikTok nunggu: ' if left else '✅ Upload beres: ') + a.video.replace('.mp4', '')
     if quiet: print('TikTok still waits: already told, no notification'); return
     if alone and full and waits > 1: title = f'📥 Draf TikTok penuh: {waits} video nunggu'

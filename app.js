@@ -977,7 +977,11 @@ function renderPins() {
   // copying (time to paste it). Only hidden on this phone/browser; nothing in the repo is deleted.
   const hidden = fresh(store('pinHidden'), '');
   const gone = x => hidden[x.video] || (copied[x.video + 'tiktok-cap'] && Date.now() - (+copied[x.video + 'tiktok-cap'] || 0) > 30 * 6e4);
-  const list = (LOG?.pins || []).filter(x => x.tiktok_caption && Date.now() - new Date(x.at) < 3 * 864e5 && !gone(x)).reverse().slice(0, 8);
+  // Owner (29 Dec 2026): only captions whose video is really in TikTok, and 5 at most, like TikTok's drafts. The others are
+  // kept back: the next one shows once its video is there and one of these 5 is gone (removed, or 30 minutes after copying).
+  const inTT = new Set((LOG?.posted || []).filter(e => e.platform === 'tiktok').map(e => e.video));
+  const ready = (LOG?.pins || []).filter(x => x.tiktok_caption && inTT.has(x.video) && Date.now() - new Date(x.at) < 3 * 864e5 && !gone(x));
+  const list = ready.slice(0, 5).reverse(), kept = ready.length - list.length;
   // owner (20 Dec 2026): pin comments are not used any more, only the TikTok caption of each new video
   const itemsOf = x => x.tiktok_caption ? [['tiktok-cap', 'tiktok', 'Caption', x.tiktok_caption]] : [];
   const left = list.reduce((n, x) => n + itemsOf(x).filter(([k]) => !copied[x.video + k]).length, 0);
@@ -987,7 +991,7 @@ function renderPins() {
       <button class="pindel" data-del="${i}" title="Hapus" aria-label="Hapus">🗑️</button></div>
       <div class="cp">${itemsOf(x).map(([k, p, label], j) => `<button class="${copied[x.video + k] ? 'done' : ''}" data-i="${i}" data-j="${j}">${LOGO(p, 24)}${copied[x.video + k] ? '✓ Udah disalin' : 'Salin caption TikTok'}</button>`).join('')}</div>
       <div class="pintx">${esc(x.tiktok_caption)}</div>
-    </div>`).join('')}</div>` : '';
+    </div>`).join('')}</div>${kept ? `<div class="mute small" style="margin-top:8px">📦 Masih ada ${kept} caption lagi, muncul setelah yang di atas dihapus.</div>` : ''}` : '';
   $('pins').querySelectorAll('button[data-i]').forEach(b => b.onclick = async () => {
     const x = list[+b.dataset.i], [k, , , t] = itemsOf(x)[+b.dataset.j];
     try { await navigator.clipboard.writeText(t); } catch {
@@ -2227,6 +2231,7 @@ const EN_PHRASES = [
   ['Mati. Nyalakan biar app cuma bisa dibuka pakai PIN 4 angka.', 'Off. Turn it on so the app only opens with a 4-digit PIN.'],
   ['🔒 PIN disimpan. App bakal minta PIN tiap dibuka.', '🔒 PIN saved. The app will ask for it each time it opens.'], ['PIN dimatikan', 'PIN turned off'],
   ['PERLU AKSI', 'NEEDS ACTION'], ['TERJADWAL', 'SCHEDULED'], ['CAPTION TIKTOK', 'TIKTOK CAPTION'], ['Salin caption TikTok', 'Copy TikTok caption'], ['Udah disalin', 'Copied'],
+  ['Masih ada', 'There are'], ['caption lagi, muncul setelah yang di atas dihapus.', 'more captions, shown once those above are removed.'],
   ['Disalin 👍 Tempel di caption TikTok, lalu posting.', 'Copied 👍 Paste it as the TikTok caption, then post.'], ['SELESAI HARI INI', 'DONE TODAY'],
   ['Aman, nggak ada upload yang gagal.', 'All good, no failed uploads.'], ['Belum ada yang selesai hari ini.', 'Nothing finished today yet.'],
   ['Riwayat upload & status otomatis', 'Upload history & automation status'], ['Lihat semua riwayat', 'See full history'],
