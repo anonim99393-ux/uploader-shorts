@@ -780,3 +780,15 @@ under the right heading, and commit it.
 - Jangan `import cut` buat ambil satu fungsi: seluruh pemotongan + STT ikut jalan.
 - Gaya baru: enamel pin di kain denim, scratch art pelangi, sulaman di pemidangan, art deco malam penghargaan, op art hitam putih + oranye, futurisme balap, buku manual perabot, kapur pastel di kertas hitam, mainan balok kayu, 3D bandara di laut.
 - Format & topik: gigi paling banyak (Tebak-tebakan), foto kembang api (Tips & trik), bandara Kansai (Gimana X dibangun?), sutra (Proses), 3 hewan pura-pura mati (Countdown), lubang hitam (Eksperimen), motor miring nggak jatuh (Kenapa, dari tren Moto3), kursi penuh baju (Skit), ketindihan (Mitos vs fakta, dari komentar), 2027 bilangan prima (Dialog Raka vs Raka 2027).
+
+## Batch 10 video 30 Des 2026 (dibuat 29 Des sore) — `series/harian/2026-12-30/` + `series/bangun-3d/akuarium/`
+- TTS: 10 request `gemini-3.1-flash-tts-preview`. Dialog libur salah potong di 2 jawaban pendek ("Enggak.", "Maret."): betulin lewat `ov.json`, daftar hening pakai `sil.py` (aman, nggak ngejalanin `cut.py`).
+- Transkrip gabungan bisa kebalik urutannya (penemuan): cek satu potongan sendirian sebelum curiga salah potong.
+- Ringkasan hasil pencarian bisa salah ngeraguin fakta: Isra Mikraj 26 Des 2027 dibilang keliru, padahal hitungan 18 hari libur cuma pas kalau dua-duanya dihitung. Hitung sendiri dulu.
+- 3D: urutan irisan `loft()` harus dari x kecil ke besar; kebalik = warna punggung/perut dan cahayanya ketuker. Panah yang ngarah ke kamera cuma kelihatan titik: kamera pindah ke samping.
+- Tangan ke atas di penutup nabrak label ikon (label selesai di y 530): kepala + tangan mulai di y 650 ke bawah. Lencana nomor jangan numpang di judul: taruh y 390-480.
+- Tiang rambu dan kaki panggangan berhenti di y 1215, jangan nembus subtitle.
+- `sed -i` ke skrip yang lagi jalan nggak ngaruh ke proses itu. Efek kaca pecah cukup .3.
+- Render ulang 4 video karena baru kelihatan di lembar 1 fps: still per baris wajib termasuk baris penutup pas ikonnya udah keluar semua.
+- Gaya baru: spidol papan tulis putih, spanduk pecel lele, poster gouache tropis, blueprint, game LCD jadul, dunia rambu jalan, tokoh kardus, lukisan bak truk, kalender sobek, 3D akuarium raksasa.
+- Format & topik: lompat paling jago (Tebak-tebakan), bakar ayam (Tips & trik), akuarium hiu paus (Gimana X dibangun?), sagu (Proses, ide owner), 3 penemuan nggak sengaja (Countdown), nggak tidur sebulan (Eksperimen, dari komentar), bensin boros pas libur (Kenapa, ide owner), 2026 serah terima ke 2027 (Skit), kerokan (Mitos vs fakta), libur 2027 (Dialog Raka vs Raka 2027).
