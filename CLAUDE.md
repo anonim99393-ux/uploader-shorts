@@ -70,7 +70,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram + Facebook (Page, sebagai Reels) sekaligus, lalu kirim **laporan**
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati). Kalau **notifikasi app Pantau GP** nyala (tombol 🔔 di app,
    `push-subscribe.yml` + `tools/push.py`), laporan masuk sebagai notifikasi HP dan **Telegram dilewati**; **caption TikTok tiap video baru**
-   muncul di tab Upload app (📋 Caption TikTok) dengan tombol Salin (`pins.json` → `tiktok_caption` di `post-log`), apa pun hasil upload TikTok-nya. **Telegram tidak dipakai lagi** (owner 20 Des 2026: semua sudah ada di app):
+   muncul di tab Upload app (📋 Caption TikTok) dengan tombol Salin (`pins.json` → `tiktok_caption` di `post-log`) **begitu videonya beneran masuk TikTok, maksimal 5** (owner 29 Des 2026: samain sama 5 draf TikTok; sisanya disimpan, muncul setelah ada yang dihapus). **Telegram tidak dipakai lagi** (owner 20 Des 2026: semua sudah ada di app):
    file video, caption TikTok, teks laporan upload, ringkasan auto-balas komentar dan notif angka naik **tidak** ke Telegram;
    nyalakan lagi hanya kalau owner minta: variabel repo `TG_REPORT` (video+caption+laporan) / `COMMENT_TG` / `SUB_NOTIFY` = `on`.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
@@ -85,7 +85,8 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    TikTok privasi ikut variabel repo `TIKTOK_PRIVACY` (`SELF_ONLY` sampai app lolos audit TikTok).
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
    (caption ada di tab Upload app); owner buka notifikasi TikTok, tempel caption, lalu posting.
-   **Draf TikTok penuh** (aturan TikTok: maks 5 draf belum diposting dalam 24 jam; owner 23 Des 2026): bukan gagal. Video tetap di antrean dengan `"tiktok_wait"`, `post-scheduled.yml` nyoba TikTok-nya lagi tiap 30 menit, notifikasi maks tiap 3 jam dan nggak malam. `"failed"` di antrean = platform yang masih kurang; video baru keluar antrean kalau semuanya beres.
+   **Draf TikTok penuh** (aturan TikTok: maks 5 draf belum diposting dalam 24 jam; owner 23 Des 2026): bukan gagal. Video tetap di antrean dengan `"tiktok_wait"`, `post-scheduled.yml` nyoba TikTok-nya lagi tiap 30 menit, notifikasi maks tiap 3 jam dan nggak malam.
+   Sama buat **server TikTok gangguan** (HTTP 5xx / putus sebelum video dikirim, 28 Des 2026): `"tiktok_wait"` dengan `"why": "busy"`. Error sesudah video mulai dikirim TIDAK diulang otomatis (bisa dobel). `"failed"` di antrean = platform yang masih kurang; video baru keluar antrean kalau semuanya beres.
    **Anti-dobel:** tiap upload sukses dicatat di branch `post-log` (`posted.json`, dikenali dari isi file, bukan nama);
    video yang sama ditolak kalau mau diupload lagi ke platform yang sama (`FORCE=1` hanya kalau owner minta).
    Upload sebelum ada catatan ini (mis. TikTok lama) tidak tercatat: cek dulu sebelum upload ulang.

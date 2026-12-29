@@ -977,7 +977,11 @@ function renderPins() {
   // copying (time to paste it). Only hidden on this phone/browser; nothing in the repo is deleted.
   const hidden = fresh(store('pinHidden'), '');
   const gone = x => hidden[x.video] || (copied[x.video + 'tiktok-cap'] && Date.now() - (+copied[x.video + 'tiktok-cap'] || 0) > 30 * 6e4);
-  const list = (LOG?.pins || []).filter(x => x.tiktok_caption && Date.now() - new Date(x.at) < 3 * 864e5 && !gone(x)).reverse().slice(0, 8);
+  // Owner (29 Dec 2026): only captions whose video is really in TikTok, and 5 at most, like TikTok's drafts. The others are
+  // kept back: the next one shows once its video is there and one of these 5 is gone (removed, or 30 minutes after copying).
+  const inTT = new Set((LOG?.posted || []).filter(e => e.platform === 'tiktok').map(e => e.video));
+  const ready = (LOG?.pins || []).filter(x => x.tiktok_caption && inTT.has(x.video) && Date.now() - new Date(x.at) < 3 * 864e5 && !gone(x));
+  const list = ready.slice(0, 5).reverse(), kept = ready.length - list.length;
   // owner (20 Dec 2026): pin comments are not used any more, only the TikTok caption of each new video
   const itemsOf = x => x.tiktok_caption ? [['tiktok-cap', 'tiktok', 'Caption', x.tiktok_caption]] : [];
   const left = list.reduce((n, x) => n + itemsOf(x).filter(([k]) => !copied[x.video + k]).length, 0);
@@ -987,7 +991,7 @@ function renderPins() {
       <button class="pindel" data-del="${i}" title="Hapus" aria-label="Hapus">🗑️</button></div>
       <div class="cp">${itemsOf(x).map(([k, p, label], j) => `<button class="${copied[x.video + k] ? 'done' : ''}" data-i="${i}" data-j="${j}">${LOGO(p, 24)}${copied[x.video + k] ? '✓ Udah disalin' : 'Salin caption TikTok'}</button>`).join('')}</div>
       <div class="pintx">${esc(x.tiktok_caption)}</div>
-    </div>`).join('')}</div>` : '';
+    </div>`).join('')}</div>${kept ? `<div class="mute small" style="margin-top:8px">📦 Masih ada ${kept} caption lagi, muncul setelah yang di atas dihapus.</div>` : ''}` : '';
   $('pins').querySelectorAll('button[data-i]').forEach(b => b.onclick = async () => {
     const x = list[+b.dataset.i], [k, , , t] = itemsOf(x)[+b.dataset.j];
     try { await navigator.clipboard.writeText(t); } catch {
@@ -1407,11 +1411,11 @@ async function loadQueue(force) {
       if (RETRY[v]) { fv.add(v);
         ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w" data-rt="${esc(v)}">${esc(RETRY[v])}</div></div>`); continue; }
       if (d.tiktok_wait && !(run && run.status !== 'completed')) {   // the drafts in TikTok are full: tried again by itself
-        const rest = (d.failed || []).filter(k => k !== 'tiktok' && QPL[k]); fv.add(v);
-        ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w">📥 TikTok nunggu: draf lu udah penuh (maks 5)</div>
-          ${TRIED[v] ? `<div class="small" style="margin-top:6px">❌ Barusan dicoba ${esc(hm(new Date(TRIED[v]).toISOString()))}: kata TikTok drafnya masih penuh</div>` : ''}
-          <div class="small" style="margin:8px 0">Posting atau hapus draf di inbox TikTok. Dicoba lagi sendiri ±${esc(hm(d.tiktok_wait.next))}, lalu tiap 30 menit.${rest.length ? '' : ' Platform lain udah beres.'}</div>
-          ${TOKEN ? '<button class="bigb" data-a="retry" data-now="1" data-p="tiktok">🔁 Udah diposting, coba sekarang</button>' + rest.map(k => `<button class="bigb sec" data-a="retry" data-p="${k}">🔁 Ulangi ${QPL[k]} aja</button>`).join('') : ''}</div>`);
+        const rest = (d.failed || []).filter(k => k !== 'tiktok' && QPL[k]), busy = d.tiktok_wait.why === 'busy'; fv.add(v);
+        ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w">${busy ? '⏳ TikTok nunggu: server TikTok lagi gangguan' : '📥 TikTok nunggu: draf lu udah penuh (maks 5)'}</div>
+          ${TRIED[v] ? `<div class="small" style="margin-top:6px">❌ Barusan dicoba ${esc(hm(new Date(TRIED[v]).toISOString()))}: ${busy ? 'server TikTok masih gangguan' : 'kata TikTok drafnya masih penuh'}</div>` : ''}
+          <div class="small" style="margin:8px 0">${busy ? 'Videonya belum dikirim ke TikTok.' : 'Posting atau hapus draf di inbox TikTok.'} Dicoba lagi sendiri ±${esc(hm(d.tiktok_wait.next))}, lalu tiap 30 menit.${rest.length ? '' : ' Platform lain udah beres.'}</div>
+          ${TOKEN ? '<button class="bigb" data-a="retry" data-now="1" data-p="tiktok">🔁 ' + (busy ? 'Coba sekarang' : 'Udah diposting, coba sekarang') + '</button>' + rest.map(k => `<button class="bigb sec" data-a="retry" data-p="${k}">🔁 Ulangi ${QPL[k]} aja</button>`).join('') : ''}</div>`);
         continue;
       }
       if (run && failed.length && run.status === 'completed') {
@@ -2218,7 +2222,8 @@ const EN_PHRASES = [
   ['Ngirim video lewat GitHub… jangan tutup app', 'Sending the video through GitHub… keep the app open'], ['Ngirim video… jangan tutup app', 'Sending the video… keep the app open'],
   ['Berkala · 15 mnt', 'Every 15 min'], ['Berkala · 3 jam', 'Every 3 hours'], ['Data terbaru dari database,', 'Latest data from the database,'], ['Angka platform terakhir diambil', 'Platform numbers last fetched'], ['(tiap 15 menit)', '(every 15 minutes)'],
   ['Database lagi nggak bisa dihubungi. Belum ada yang berubah, coba lagi sebentar.', 'The database cannot be reached. Nothing was changed, try again shortly.'], ['Database lagi nggak bisa dihubungi, ini data dari Git.', 'The database cannot be reached, this is from Git.'],
-  ['TikTok nunggu: draf lu udah penuh (maks 5)', 'TikTok is waiting: your drafts are full (max 5)'], ['Posting atau hapus draf di inbox TikTok. Dicoba lagi sendiri', 'Post or delete drafts in your TikTok inbox. Tried again by itself'], [', lalu tiap 30 menit.', ', then every 30 minutes.'], ['Platform lain udah beres.', 'The other platforms are done.'], ['Udah diposting, coba sekarang', 'Posted them, try now'],
+  ['TikTok nunggu: draf lu udah penuh (maks 5)', 'TikTok is waiting: your drafts are full (max 5)'], ['Posting atau hapus draf di inbox TikTok.', 'Post or delete drafts in your TikTok inbox.'], ['Dicoba lagi sendiri', 'Tried again by itself'],
+  ['TikTok nunggu: server TikTok lagi gangguan', 'TikTok is waiting: its server has a problem'], ['server TikTok masih gangguan', 'the TikTok server still has a problem'], ['Videonya belum dikirim ke TikTok.', 'The video was not sent to TikTok yet.'], ['Coba sekarang', 'Try now'], [', lalu tiap 30 menit.', ', then every 30 minutes.'], ['Platform lain udah beres.', 'The other platforms are done.'], ['Udah diposting, coba sekarang', 'Posted them, try now'],
   ['File videonya udah terhapus otomatis (lewat 30 hari).', 'The video file was deleted automatically (over 30 days old).'], ['Jadwalnya lewat dari batas simpan 30 hari. Pilih jam yang lebih cepat.', 'The time is past the 30-day storage limit. Pick an earlier one.'],
   ['File video kehapus otomatis hari ini', 'The video file is deleted automatically today'], ['File video kehapus otomatis', 'The video file is deleted automatically in'], ['hari lagi. Upload sebelum itu.', 'days. Upload it before then.'], ['. Upload sebelum itu.', '. Upload it before then.'],
   ['Waktunya tiba · nunggu giliran', 'Time reached · waiting its turn'],
@@ -2226,6 +2231,7 @@ const EN_PHRASES = [
   ['Mati. Nyalakan biar app cuma bisa dibuka pakai PIN 4 angka.', 'Off. Turn it on so the app only opens with a 4-digit PIN.'],
   ['🔒 PIN disimpan. App bakal minta PIN tiap dibuka.', '🔒 PIN saved. The app will ask for it each time it opens.'], ['PIN dimatikan', 'PIN turned off'],
   ['PERLU AKSI', 'NEEDS ACTION'], ['TERJADWAL', 'SCHEDULED'], ['CAPTION TIKTOK', 'TIKTOK CAPTION'], ['Salin caption TikTok', 'Copy TikTok caption'], ['Udah disalin', 'Copied'],
+  ['Masih ada', 'There are'], ['caption lagi, muncul setelah yang di atas dihapus.', 'more captions, shown once those above are removed.'],
   ['Disalin 👍 Tempel di caption TikTok, lalu posting.', 'Copied 👍 Paste it as the TikTok caption, then post.'], ['SELESAI HARI INI', 'DONE TODAY'],
   ['Aman, nggak ada upload yang gagal.', 'All good, no failed uploads.'], ['Belum ada yang selesai hari ini.', 'Nothing finished today yet.'],
   ['Riwayat upload & status otomatis', 'Upload history & automation status'], ['Lihat semua riwayat', 'See full history'],

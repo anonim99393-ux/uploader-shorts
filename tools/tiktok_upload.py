@@ -13,16 +13,21 @@ Direct posting needs the video.publish scope. Until TikTok has audited the app, 
 
 The token file holds the OAuth tokens; the workflow keeps it encrypted between runs.
 """
-import argparse, json, os, secrets, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, http.client, json, os, secrets, sys, time, urllib.error, urllib.parse, urllib.request
 
 API = os.environ.get('TIKTOK_API_BASE', 'https://open.tiktokapis.com')   # override only for local tests
 AUTH = 'https://www.tiktok.com/v2/auth/authorize/'
 SCOPES = 'user.info.basic,user.info.profile,user.info.stats,video.list,video.upload,video.publish'   # read scopes: app GP stats
 MB = 1024 * 1024
+BUSY = 'server TikTok lagi gangguan'   # post_report.py looks for these words: the video was not sent yet, so it is tried again by itself
 
 
 class Unaudited(Exception):
     """Direct posting refused: an app TikTok has not audited may only post to private accounts."""
+
+
+class ServerError(Exception):
+    """TikTok answered HTTP 5xx."""
 
 
 def die(msg):
@@ -42,7 +47,19 @@ def env(name):
     return v
 
 
-def call(method, url, body=None, headers=None, form=False, timeout=120):
+def call(method, url, body=None, headers=None, form=False, timeout=120, early=0):
+    """early = how many tries, only for calls made before the video is sent: a TikTok server error (HTTP 5xx) or a lost
+    connection there ends in BUSY. Never use it once the file is on its way: a later try could post the video twice."""
+    for left in range(early - 1, -1, -1):   # BUSY's words only in the final error, never in the line about another try
+        try: return call_once(method, url, body, headers, form, timeout, True)
+        except (ServerError, OSError, http.client.HTTPException) as e:
+            why = f'{method} {url.split("?")[0]} -> {e or type(e).__name__}'
+            if left: print(f'TikTok belum jawab, dicoba lagi: {why}'); time.sleep(float(os.environ.get('TT_RETRY', 10)))
+    if early: die(f'{BUSY} ({why}). Videonya belum dikirim')
+    return call_once(method, url, body, headers, form, timeout)
+
+
+def call_once(method, url, body, headers, form, timeout, early=False):
     headers = dict(headers or {})
     data = None
     if body is not None:
@@ -56,6 +73,7 @@ def call(method, url, body=None, headers=None, form=False, timeout=120):
             raw = r.read()
     except urllib.error.HTTPError as e:
         raw = e.read()
+        if early and e.code >= 500: raise ServerError(f'HTTP {e.code}: {raw[:200]!r}')
         try: j = json.loads(raw)
         except Exception: die(f'{method} {url.split("?")[0]} -> HTTP {e.code}: {raw[:300]!r}')
         return j
@@ -89,8 +107,8 @@ def load_tokens(path):
     return tok
 
 
-def oauth(fields):
-    j = call('POST', API + '/v2/oauth/token/', fields, {'Cache-Control': 'no-cache'}, form=True)
+def oauth(fields, early=0):
+    j = call('POST', API + '/v2/oauth/token/', fields, {'Cache-Control': 'no-cache'}, form=True, early=early)
     api_error(j, 'token request'); return j
 
 
@@ -100,7 +118,7 @@ def fresh_access(path):
     if tok['refresh_expires_at'] and tok['refresh_expires_at'] < time.time() + 86400:
         die('refresh token is (almost) expired: run the connect step again')
     j = oauth({'client_key': env('TIKTOK_CLIENT_KEY'), 'client_secret': env('TIKTOK_CLIENT_SECRET'),
-               'grant_type': 'refresh_token', 'refresh_token': tok['refresh_token']})
+               'grant_type': 'refresh_token', 'refresh_token': tok['refresh_token']}, early=3)
     tok = save_tokens(path, j)
     days = (tok['refresh_expires_at'] - time.time()) / 86400
     print(f'access token refreshed; refresh token valid for {days:.0f} more days')
@@ -139,7 +157,7 @@ def send_file(path, init_url, extra, auth):
     size = os.path.getsize(path)
     csize, n = chunks_for(size)
     body = dict(extra, source_info={'source': 'FILE_UPLOAD', 'video_size': size, 'chunk_size': csize, 'total_chunk_count': n})
-    j = call('POST', init_url, body, auth)
+    j = call('POST', init_url, body, auth, early=1)   # one try: a lost answer may have opened an upload already
     err = j.get('error') if isinstance(j.get('error'), dict) else {}
     if err.get('code') == 'unaudited_client_can_only_post_to_private_accounts':
         raise Unaudited(err.get('message', ''))
@@ -171,7 +189,7 @@ def cmd_post(a):
     caption = open(a.caption_file, encoding='utf-8').read().strip() if a.caption_file else ''
     if len(caption) > 2200: die(f'caption is {len(caption)} characters; TikTok allows 2200')
     auth = {'Authorization': 'Bearer ' + fresh_access(a.token_file)}
-    j = call('POST', API + '/v2/post/publish/creator_info/query/', {}, auth)
+    j = call('POST', API + '/v2/post/publish/creator_info/query/', {}, auth, early=3)
     api_error(j, 'creator info')
     info = j.get('data', {})
     opts = info.get('privacy_level_options') or []
