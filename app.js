@@ -112,7 +112,7 @@ const dec1 = x => x.toFixed(1).replace('.0', '').replace('.', document.documentE
 const fmt = n => n == null ? '—' : n >= 1e6 ? dec1(n/1e6) + ' jt' : n >= 1e4 ? dec1(n/1e3) + ' rb' : n.toLocaleString('id-ID');
 const ago = iso => { if (!iso) return ''; const m = (Date.now() - new Date(iso)) / 6e4;
   return m < 60 ? Math.max(1, Math.round(m)) + ' mnt lalu' : m < 1440 ? Math.round(m/60) + ' jam lalu' : Math.round(m/1440) + ' hari lalu'; };
-const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', timeZone: 'Asia/Jakarta'}) : '';
+const tgl = iso => iso ? new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
 const ext = u => `href="${esc(safeUrl(u))}" target="_blank" rel="noopener"`;
 // Real platform logos (inline SVG: no image host needed). LOGO(platform, px, state) — state ok/bad/run adds a corner badge, wait greys it out.
@@ -128,8 +128,19 @@ const PLATS = ['youtube', 'tiktok', 'instagram', 'facebook'];   // platforms wit
 const UPL = PLATS;                                              // platforms a video is uploaded to
 const tile = (k, st) => `<div class="tile ${st}">${LOGO(k, 30, st)}${PL[k]?.label || QPL[k] || k}${{ok: ' ✓', bad: ' ✕', run: ' …'}[st] || ''}</div>`;
 const nice = v => String(v || '').replace(/\.mp4$/i, '').replace(/[-_]+/g, ' ');
-const hm = iso => new Date(iso).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'});
-const when = iso => { const d = wibDay(iso), t = wibDay(new Date().toISOString()), m = wibDay(new Date(Date.now() + 864e5).toISOString());
+// Every time in the app follows the phone's own clock and time zone (owner, 29 Dec 2026; it was always WIB before).
+const hm = iso => new Date(iso).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'});
+const zone = () => {   // WIB / WITA / WIT, or GMT+8 and the like outside Indonesia
+  const z = Intl.DateTimeFormat().resolvedOptions().timeZone, id = {'Asia/Jakarta': 'WIB', 'Asia/Pontianak': 'WIB', 'Asia/Makassar': 'WITA', 'Asia/Ujung_Pandang': 'WITA', 'Asia/Jayapura': 'WIT'}[z];
+  if (id) return id;
+  const m = -new Date().getTimezoneOffset(), a = Math.abs(m); return 'GMT' + (m < 0 ? '-' : '+') + Math.floor(a / 60) + (a % 60 ? ':' + String(a % 60).padStart(2, '0') : '');
+};
+// Viewers' hours are counted in WIB (most of them live there); hOwn(19) = what the owner's clock says when it is 19.00 WIB
+const hOwn = h => { const n = new Date(Date.now() + 7 * 36e5); return hm(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), h - 7)); };
+const hoursOwn = hs => hs.map(hOwn).sort().join(', ');
+const reportAt = () => { const n = new Date(), d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + (8 - n.getUTCDay()) % 7, 0, 47)); return d.toLocaleDateString('id-ID', {weekday: 'long'}) + ' ' + hm(d) + ' ' + zone(); };   // ai.yml: Monday 07.47 WIB
+const NOW = () => `<span class="nowt">${hm(Date.now())} ${zone()}</span>`;
+const when = iso => { const d = ownDay(iso), t = ownDay(new Date().toISOString()), m = ownDay(new Date(Date.now() + 864e5).toISOString());
   return d === t ? 'Hari ini ' + hm(iso) : d === m ? 'Besok ' + hm(iso) : tgl(iso); };
 const COVERS = ['#ff8a1f,#8a2be2', '#00a3a3,#1d3b8a', '#e8502f,#7a1f5c', '#2f80ed,#00b894', '#f7b733,#fc4a1a', '#6a4ce2,#ec4647'];
 const cover = v => { let h = 0; for (const c of v) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `linear-gradient(135deg,${COVERS[h % COVERS.length]})`; };
@@ -148,7 +159,8 @@ function placeTip(tip, x) {
   tip.style.left = Math.max(half, Math.min(max - half, x)) + 'px';
 }
 const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 'null') : localStorage.setItem(k, JSON.stringify(v));
-const wibDay = iso => new Date(iso).toLocaleDateString('en-CA', {timeZone: 'Asia/Jakarta'});   // the owner's calendar day
+const dayTx = d => new Date(d).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', timeZone: 'UTC'});   // '2026-12-29' is a day, not a moment: the same in every time zone
+const ownDay = iso => new Date(iso).toLocaleDateString('en-CA');   // the owner's calendar day, on the phone's clock
 const vidId = u => ((u || '').match(/(?:shorts\/|watch\?v=|youtu\.be\/|\/reel\/|\/p\/|\/videos\/)([\w-]+)/) || [])[1];
 
 function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms); }
@@ -203,7 +215,7 @@ function spark(el, hist, key, color, label, days) {
     const i = Math.max(0, Math.min(pts.length - 1, Math.round((x - P) / ((W - 2*P) / (pts.length - 1)))));
     cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.style.display = '';
     pt.setAttribute('cx', X(i)); pt.setAttribute('cy', Y(pts[i][key])); pt.style.display = '';
-    tip.textContent = `${new Date(pts[i].d).toLocaleDateString('id-ID', {day:'numeric', month:'short'})}: ${fmt(pts[i][key])}`;
+    tip.textContent = `${dayTx(pts[i].d)}: ${fmt(pts[i][key])}`;
     tip.style.display = 'block'; placeTip(tip, X(i) / W * r.width); tip.style.top = (svg.offsetTop + Y(pts[i][key]) / H * r.height) + 'px';
   };
   const off = () => { tip.style.display = cross.style.display = pt.style.display = 'none'; };
@@ -312,14 +324,14 @@ function bestHours() {
   const vids = (DATA.platforms?.youtube?.recent || []).filter(r => r.views != null && r.at && Date.now() - new Date(r.at) > 2 * 864e5);
   if (vids.length < 4) return `<h2>⏰ Jam upload terbaik</h2><div class="card mute small">Muncul setelah ada minimal 4 video YouTube yang umurnya lewat 2 hari.</div>`;
   const by = {};
-  for (const r of vids) { const h = +new Date(r.at).toLocaleString('en-GB', {hour: '2-digit', hour12: false, timeZone: 'Asia/Jakarta'}) % 24; (by[h] ||= []).push(r.views); }
+  for (const r of vids) { const h = hourWib(r.at); (by[h] ||= []).push(r.views); }
   const rows = Object.entries(by).map(([h, v]) => [+h, Math.round(v.reduce((a, b) => a + b, 0) / v.length), v.length]).sort((a, b) => b[1] - a[1]);
-  const max = rows[0][1] || 1, hh = h => String(h).padStart(2, '0') + '.00–' + String((h + 1) % 24).padStart(2, '0') + '.00';
+  const max = rows[0][1] || 1, hh = h => hOwn(h) + '–' + hOwn(h + 1);
   return `<h2>⏰ Jam upload terbaik</h2><div class="card">${rows.slice(0, 6).map(([h, avg, n]) => `<div class="barrow">
-      <div class="lb"><span>${hh(h)} WIB</span><b>${fmt(avg)} views <span class="mute small">(${n} video)</span></b></div>
+      <div class="lb"><span>${hh(h)} ${zone()}</span><b>${fmt(avg)} views <span class="mute small">(${n} video)</span></b></div>
       <div class="bar"><i style="width:${Math.max(3, avg / max * 100).toFixed(0)}%;background:var(--yt)"></i></div></div>`).join('')}
     <div class="mute small">Rata-rata views video YouTube menurut jam upload (${vids.length} video). Makin banyak video, makin bisa dipercaya.</div>
-    ${rows[0][2] >= 2 ? `<div class="goodl">💡 Jam paling rame: <b>${hh(rows[0][0])} WIB</b>. Coba taruh jadwal antrean di jam ini (tab Upload).</div>` : ''}</div>`;
+    ${rows[0][2] >= 2 ? `<div class="goodl">💡 Jam paling rame: <b>${hh(rows[0][0])} ${zone()}</b>. Coba taruh jadwal antrean di jam ini (tab Upload).</div>` : ''}</div>`;
 }
 
 
@@ -396,7 +408,7 @@ function renderDaily(d) {
       <div class="mute small" style="margin-top:6px">Grafik batang muncul setelah ada data 2 hari${yt.note ? '. ' + esc(yt.note) : '.'}</div>`; return; }
   const name = Object.fromEntries(mets)[DMET], val = r => r[DMET] ?? 0, fv = v => DMET === 'w' ? fmtH(Math.round(v * 10) / 10) : fmt(v);
   const W = 300, H = 150, T = 14, B = 2, n = rows.length, gap = 2, bw = (W - gap * (n - 1)) / n, max = Math.max(1, ...rows.map(val));
-  const Y = v => H - B - v / max * (H - T - B), tg = s => new Date(s).toLocaleDateString('id-ID', {day: 'numeric', month: 'short'});
+  const Y = v => H - B - v / max * (H - T - B), tg = dayTx;
   const bar = (r, i) => { const x = i * (bw + gap), y = Y(val(r)), h = H - B - y, rr = Math.min(4, bw / 2, h);   // rounded top, flat on the baseline
     return h <= 0 ? '' : `<path d="M${x.toFixed(1)},${(H - B).toFixed(1)}V${(y + rr).toFixed(1)}Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)}H${(x + bw - rr).toFixed(1)}Q${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw).toFixed(1)},${(y + rr).toFixed(1)}V${(H - B).toFixed(1)}Z" fill="var(--yt)" data-i="${i}"/>`; };
   const total = rows.reduce((a, r) => a + val(r), 0);
@@ -582,8 +594,8 @@ function analyzeVideo(r) {
   if (dur && tDur && dur > tDur * 1.3 && dur - tDur > 8) add(true, '⏱️', `Durasi ±${Math.round(dur)} dtk, video laris rata-rata ±${Math.round(tDur)} dtk. Coba lebih padat.`);
   // 4. upload hour
   const h = hourWib(r.at), ph = peakHours().hours;
-  if (!ph.includes(h) && !ph.includes((h + 23) % 24)) add(true, '🕒', `Diupload jam ${String(h).padStart(2, '0')}.00 WIB, di luar jam rame (${ph.map(x => String(x).padStart(2, '0') + '.00').join(', ')}).`);
-  else add(false, '🕒', `Diupload jam ${String(h).padStart(2, '0')}.00 WIB, pas jam rame.`);
+  if (!ph.includes(h) && !ph.includes((h + 23) % 24)) add(true, '🕒', `Diupload jam ${hm(r.at)} ${zone()}, di luar jam rame (${hoursOwn(ph)}).`);
+  else add(false, '🕒', `Diupload jam ${hm(r.at)} ${zone()}, pas jam rame.`);
   // 5. format
   if (r.format) {
     const by = {}; all.forEach(x => x.format && (by[x.format] ||= []).push(x.views));
@@ -707,7 +719,7 @@ function aiRender() {
   const warch = $('aiweek').querySelector('.aiarch')?.open;
   $('aiweek').innerHTML = `<h2 style="margin:0">🩺 Rapor mingguan AI</h2>
     ${w ? rep(w) + `<div class="acts"><button class="act" type="button" data-wkdone="${esc(w.at)}">✅ Selesai, arsipkan</button>${bin(w)}</div>`
-      : `<div class="mute small" style="margin-top:6px">${old.length || done ? 'Nggak ada rapor baru. Yang berikutnya dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi).' : 'Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.'}</div>`}
+      : `<div class="mute small" style="margin-top:6px">${old.length || done ? 'Nggak ada rapor baru. Yang berikutnya dibikin otomatis tiap ' + reportAt() + ' (plus notifikasi).' : 'Belum ada rapor. Dibikin otomatis tiap ' + reportAt() + ' (plus notifikasi), atau pencet tombol di bawah.'}</div>`}
     ${wErr?.err && wErr.at > (w?.at || done) ? `<div class="e small" style="color:var(--bad);margin-top:6px">⚠️ Rapor terakhir gagal: ${esc(wErr.err)}</div>` : ''}
     <div class="acts"><button class="act sec" id="aiwgo" ${busyW ? 'disabled' : ''}>${busyW ? '<span class="aidot">✨</span> Lagi dibikin… ±1 menit' : '🔄 Bikin rapor sekarang'}</button></div>
     ${old.length ? `<details class="aiarch" style="margin-top:12px" ${warch ? 'open' : ''}><summary class="mute small">📁 Arsip rapor (${old.length})</summary>${old.map(x => `<details class="aiqa"><summary class="q">🩺 ${x.out.score ?? '?'}/10 <span class="mute small">· ${esc(tgl(x.at))}</span></summary>${rep(x)}<div class="acts">${bin(x)}</div></details>`).join('')}
@@ -795,7 +807,7 @@ function bindTrends() {
 // its logo to that row (owner, 23 Dec 2026). Needs the full log (LOG): stats.json keeps just the last 60 uploads.
 function renderUploads(d) {
   const groups = videoList();
-  const today = wibDay(new Date().toISOString()), tod = groups.filter(g => g.at && wibDay(g.at) === today), old = groups.filter(g => !tod.includes(g));
+  const today = ownDay(new Date().toISOString()), tod = groups.filter(g => g.at && ownDay(g.at) === today), old = groups.filter(g => !tod.includes(g));
   const row = g => `<div class="rw"><div class="grow"><div class="t">${esc(nice(g.video))}</div><div class="w">${esc(g.at ? (tod.includes(g) ? hm(g.at) : tgl(g.at)) : '')}</div></div>
       <div class="lgs">${UPL.map(k => g.list.find(x => x.platform === k)).filter(Boolean).map(x => LOGO(x.platform, 30, '', x.link)).join('')}</div></div>`;
   const open = $('ups').querySelector('details.rwall')?.open ? ' open' : '';   // stays open when the list is refreshed
@@ -862,7 +874,7 @@ function videoList() {   // one entry per video (any platform), newest first, wi
 }
 function renderToday() {
   if (!DATA) return;
-  const vids = videoList(), today = wibDay(new Date()), n = vids.filter(v => v.at && wibDay(v.at) === today).length;
+  const vids = videoList(), today = ownDay(new Date()), n = vids.filter(v => v.at && ownDay(v.at) === today).length;
   const last = vids[0], lines = [];
   if (n >= TARGET) lines.push(`<div class="goodl">🎯 Target hari ini tercapai: ${n} video! Mantap.</div>`);
   else lines.push(`<div class="goodl">🎯 Kurang ${TARGET - n} video lagi buat target ${TARGET} hari ini.</div>`);
@@ -872,7 +884,7 @@ function renderToday() {
   const ROT = DATA.formats?.rotation || ['Skit Raka', 'Mitos vs fakta', 'Tebak-tebakan', 'Dialog Raka vs Raka 2027', 'Eksperimen "kalau X…"', 'Countdown "N hal…"', 'Gimana X dibangun?'];
   const recentF = new Set(vids.slice(0, 6).map(v => v.format).filter(Boolean)), fresh = ROT.filter(x => !recentF.has(x));
   if (fresh.length) lines.push(`<div class="mute small" style="margin-top:10px">💡 Format gilir yang belum dipakai di 6 video terakhir: ${fresh.map(esc).join(', ')}</div>`);
-  $('today').innerHTML = `<div class="mainl">📅 Hari ini (WIB) ${SRC('live')}</div>
+  $('today').innerHTML = `<div class="mainl">📅 Hari ini · ${NOW()} ${SRC('live')}</div>
     <div class="row2"><div class="mini"><div class="v">${n} / ${TARGET}</div><div class="l">Video diupload</div></div>
       <div class="mini"><div class="v">${last ? esc(ago(last.at)) : '—'}</div><div class="l">Upload terakhir</div></div></div>
     <div class="bar" style="margin-top:12px"><i style="width:${Math.min(100, n / TARGET * 100).toFixed(0)}%"></i></div>${lines.join('')}`;
@@ -1248,9 +1260,9 @@ async function renderRuns() {
 // ---- Upload queue: videos waiting on post-queue, their time (post_at), post now, and the result of each upload ----
 const QPL = {youtube:'YouTube', tiktok:'TikTok', instagram:'Instagram', facebook:'Facebook'};
 const b64 = t => btoa(unescape(encodeURIComponent(t)));
-// The time boxes show and read WIB like every other time in the app, whatever time zone the phone is set to.
-const toLocalInput = iso => new Date(+new Date(iso || Date.now() + 36e5) + 7 * 36e5).toISOString().slice(0, 16);
-const fromInput = v => new Date(v.slice(0, 16) + ':00+07:00');
+// The time boxes show and read the phone's own time, like every other time in the app.
+const toLocalInput = iso => { const t = new Date(iso || Date.now() + 36e5); return new Date(+t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+const fromInput = v => new Date(v.slice(0, 16) + ':00');
 let QBUSY = false, QAGAIN = false, QLOADED = 0, QEDIT = 0, QITEMS = [], QTAKEN = [];   // QEDIT: owner is picking a time, don't redraw
 // 🔥 Busy hours (WIB): the best upload hours from this channel's own YouTube views (at least 2 videos in that hour),
 // filled up with the usual busy hours of Indonesian viewers (morning commute, lunch, after school/work, evening).
@@ -1260,7 +1272,7 @@ function peakHours() {
   const by = {};
   for (const r of (DATA?.platforms?.youtube?.recent || [])) {
     if (r.views == null || !r.at || Date.now() - new Date(r.at) < 2 * 864e5) continue;
-    const h = +new Date(r.at).toLocaleString('en-GB', {hour: '2-digit', hour12: false, timeZone: 'Asia/Jakarta'}) % 24;
+    const h = hourWib(r.at);
     if (h >= 6 && h <= 22) (by[h] ||= []).push(r.views);
   }
   const top = Object.entries(by).filter(([, v]) => v.length >= 2)
@@ -1466,7 +1478,7 @@ $('sched').onclick = $('actq').onclick = async e => {
       const t = fromInput(val); if (t < Date.now() - 6e4) throw new Error('jamnya udah lewat');
       const how = await queueEdit([{video: v, post_at: t.toISOString().replace(/\.\d+Z$/, 'Z')}]); wait = how === 'wf';
       QEDIT = 0; card.querySelector('.when').textContent = '⏰ ' + when(t.toISOString());
-      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' WIB ✅' + viaWf(how), 5000); }
+      toast('Jadwal disimpan: ' + tgl(t.toISOString()) + ' ' + zone() + ' ✅' + viaWf(how), 5000); }
     if (a === 'hold') { const how = await queueEdit([{video: v, post_at: null}]); wait = how === 'wf';
       toast('Jadwal dibatalkan, video tetap di antrean' + viaWf(how), 5000); }
     if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
@@ -1491,7 +1503,7 @@ const muPeak = () => { const t = peakHours().hours.map(h => peakAt(h, [...QTAKEN
 function muHint() {
   $('mu-at').style.display = MU_WHEN === 'pick' ? '' : 'none';
   const p = MU_WHEN === 'peak' && muPeak();
-  $('mu-whenhint').textContent = MU_WHEN === 'peak' ? (p ? 'Jam rame berikutnya yang kosong: ' + when(p) + ' WIB' : '')
+  $('mu-whenhint').textContent = MU_WHEN === 'peak' ? (p ? 'Jam rame berikutnya yang kosong: ' + when(p) + ' ' + zone() : '')
     : MU_WHEN === 'now' ? 'Langsung diupload begitu file selesai terkirim.' : 'Jam bisa diubah lagi nanti di kartu antrean.';
   ['yt', 'tt', 'ig', 'fb'].forEach(k => $('mu-' + k + 'box').style.display = $('mu-' + k).checked ? '' : 'none');
   $('mu-go').textContent = MU_WHEN === 'now' ? '🚀 Upload sekarang' : '⬆️ Kirim ke antrean'; $('mu-long').style.display = MU_LONG ? '' : 'none';
@@ -1601,8 +1613,8 @@ $('mu-go').onclick = () => working(async () => {
     if (!GITON && !added) throw new Error(DBERR);
     if (MU_WHEN === 'now') await runPost(name);
     prog.value = 100;
-    toast(MU_WHEN === 'now' ? 'Upload dimulai 🚀 hasilnya muncul di tab Upload' : 'Masuk antrean ✅ diupload ' + when(at) + ' WIB', 6000);
-    msg('✅ ' + (MU_WHEN === 'now' ? 'Lagi diupload ke ' : 'Dijadwal ' + when(at) + ' WIB ke ') + UPL.filter(k => on[k]).map(k => QPL[k]).join(', ') + '.');
+    toast(MU_WHEN === 'now' ? 'Upload dimulai 🚀 hasilnya muncul di tab Upload' : 'Masuk antrean ✅ diupload ' + when(at) + ' ' + zone(), 6000);
+    msg('✅ ' + (MU_WHEN === 'now' ? 'Lagi diupload ke ' : 'Dijadwal ' + when(at) + ' ' + zone() + ' ke ') + UPL.filter(k => on[k]).map(k => QPL[k]).join(', ') + '.');
     ['mu-file', 'mu-title', 'mu-desc', 'mu-tags', 'mu-tt-cap', 'mu-ig-cap', 'mu-fb-cap'].forEach(id => $(id).value = ''); $('mu-info').textContent = ''; muLong(false);
     setTimeout(() => loadQueue(true), 2500);
   } catch (e) {
@@ -1630,7 +1642,7 @@ function peakPlan() {
 function renderPeak() {
   if (PEAK?.busy) return;
   if (!TOKEN || !QITEMS.length) { PEAK = null; $('peakbar').innerHTML = ''; return; }
-  const pk = peakHours(), hint = `<div class="mute small" style="margin:6px 4px 0">Jam rame: ${pk.hours.map(h => String(h).padStart(2, '0') + '.00').join(', ')} WIB
+  const pk = peakHours(), hint = `<div class="mute small" style="margin:6px 4px 0">Sekarang ${NOW()}. Jam rame: ${hoursOwn(pk.hours)} ${zone()}
       ${pk.data ? '(dari views video lu + jam rame umum)' : '(jam rame umum penonton Indonesia; nanti ikut data views lu)'}. Atau pilih jam sendiri di kartu.</div>`;
   if (!PEAK) { $('peakbar').innerHTML = `<button class="bigb sec" id="peakall">🔥 Atur ${QITEMS.length > 1 ? 'semua' : ''} ke jam rame penonton</button>` + hint; return; }
   PEAK.plan = peakPlan();
@@ -1673,6 +1685,7 @@ function srcOf(k) {   // [class, text]
 }
 const SRC = k => { const [c, x] = srcOf(k); return `<span class="src ${c}" data-src="${k}">${tr(x)}</span>`; };
 function paintSrc() {
+  document.querySelectorAll('.nowt').forEach(e => { const y = hm(Date.now()) + ' ' + zone(); if (e.textContent !== y) e.textContent = y; });
   document.querySelectorAll('.src').forEach(e => { const [c, x] = srcOf(e.dataset.src), y = tr(x); if (e.textContent !== y) e.textContent = y; e.className = 'src ' + c; });
 }
 function stamp() {
@@ -2181,7 +2194,6 @@ const EN_PHRASES = [
   ['Upload terakhir', 'Last upload'],
   ['Upload tercatat', 'Uploads logged'],
   ['Profil TikTok', 'TikTok profile'],
-  ['Hari ini (WIB)', 'Today (WIB)'],
   ['Target hari ini tercapai', 'Today\'s target reached'],
   ['hari ini', 'today'],
   ['Lihat tabel', 'Show table'],
@@ -2264,10 +2276,10 @@ const EN_PHRASES = [
   ['Kapan kira-kira tembus 500 subscriber?', 'When will I reach 500 subscribers?'], ['AI lagi mikir… ±1 menit', 'AI is thinking… ±1 minute'],
   ['Pertanyaan sebelumnya', 'Earlier questions'], ['Pertanyaan & jawaban kesimpen di repo (publik). Jangan nulis hal rahasia.', 'Questions & answers are saved in the (public) repo. Do not write anything secret.'],
   ['Selesai, arsipkan', 'Done, archive it'], ['Arsip rapor', 'Report archive'], ['Rapor dihapus', 'Report deleted'], ['Rapor masuk arsip', 'Report archived'], ['rapor di arsip?', 'reports in the archive?'],
-  ['Nggak ada rapor baru. Yang berikutnya dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi).', 'No new report. The next one is made every Monday 07:47 WIB (with a notification).'],
+  ['Nggak ada rapor baru. Yang berikutnya dibikin otomatis tiap', 'No new report. The next one is made every'], ['tiap Senin', 'every Monday'], ['otomatis tiap Minggu', 'automatically every Sunday'],
   ['Rapor mingguan AI', 'AI weekly report'], ['Yang jalan', 'What worked'], ['Yang kurang', 'What did not'], ['Saran minggu depan', 'Tips for next week'],
   ['Bikin rapor sekarang', 'Make a report now'], ['Lagi dibikin… ±1 menit', 'Being made… ±1 minute'], ['Rapor terakhir gagal:', 'The last report failed:'],
-  ['Belum ada rapor. Dibikin otomatis tiap Senin 07.47 WIB (plus notifikasi), atau pencet tombol di bawah.', 'No report yet. Made every Monday 07:47 WIB (with a notification), or press the button below.'],
+  ['Belum ada rapor. Dibikin otomatis tiap', 'No report yet. Made every'], ['(plus notifikasi), atau pencet tombol di bawah.', '(with a notification), or press the button below.'], ['(plus notifikasi).', '(with a notification).'],
   ['Bikinin teks pakai AI', 'Write the texts with AI'], ['Topik video, misal: kenapa kucing suka kardus', 'Video topic, e.g. why cats love boxes'],
   ['Isi judul, deskripsi, tags & caption', 'Fill title, description, tags & captions'], ['AI lagi nulis… ±1 menit', 'AI is writing… ±1 minute'],
   ['Format di bawah ikut dipakai kalau udah dipilih. Cek lagi faktanya sebelum kirim.', 'The format below is used if chosen. Check the facts before sending.'],
