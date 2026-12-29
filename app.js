@@ -138,7 +138,7 @@ const zone = () => {   // WIB / WITA / WIT, or GMT+8 and the like outside Indone
 // Viewers' hours are counted in WIB (most of them live there); hOwn(19) = what the owner's clock says when it is 19.00 WIB
 const hOwn = h => { const n = new Date(Date.now() + 7 * 36e5); return hm(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), h - 7)); };
 const hoursOwn = hs => hs.map(hOwn).sort().join(', ');
-const reportAt = () => { const d = new Date(Date.UTC(2026, 11, 28, 0, 47)); return d.toLocaleDateString('id-ID', {weekday: 'long'}) + ' ' + hm(d) + ' ' + zone(); };   // ai.yml: Monday 07.47 WIB
+const reportAt = () => { const n = new Date(), d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + (8 - n.getUTCDay()) % 7, 0, 47)); return d.toLocaleDateString('id-ID', {weekday: 'long'}) + ' ' + hm(d) + ' ' + zone(); };   // ai.yml: Monday 07.47 WIB
 const NOW = () => `<span class="nowt">${hm(Date.now())} ${zone()}</span>`;
 const when = iso => { const d = ownDay(iso), t = ownDay(new Date().toISOString()), m = ownDay(new Date(Date.now() + 864e5).toISOString());
   return d === t ? 'Hari ini ' + hm(iso) : d === m ? 'Besok ' + hm(iso) : tgl(iso); };
@@ -159,6 +159,7 @@ function placeTip(tip, x) {
   tip.style.left = Math.max(half, Math.min(max - half, x)) + 'px';
 }
 const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 'null') : localStorage.setItem(k, JSON.stringify(v));
+const dayTx = d => new Date(d).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', timeZone: 'UTC'});   // '2026-12-29' is a day, not a moment: the same in every time zone
 const ownDay = iso => new Date(iso).toLocaleDateString('en-CA');   // the owner's calendar day, on the phone's clock
 const vidId = u => ((u || '').match(/(?:shorts\/|watch\?v=|youtu\.be\/|\/reel\/|\/p\/|\/videos\/)([\w-]+)/) || [])[1];
 
@@ -214,7 +215,7 @@ function spark(el, hist, key, color, label, days) {
     const i = Math.max(0, Math.min(pts.length - 1, Math.round((x - P) / ((W - 2*P) / (pts.length - 1)))));
     cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.style.display = '';
     pt.setAttribute('cx', X(i)); pt.setAttribute('cy', Y(pts[i][key])); pt.style.display = '';
-    tip.textContent = `${new Date(pts[i].d).toLocaleDateString('id-ID', {day:'numeric', month:'short'})}: ${fmt(pts[i][key])}`;
+    tip.textContent = `${dayTx(pts[i].d)}: ${fmt(pts[i][key])}`;
     tip.style.display = 'block'; placeTip(tip, X(i) / W * r.width); tip.style.top = (svg.offsetTop + Y(pts[i][key]) / H * r.height) + 'px';
   };
   const off = () => { tip.style.display = cross.style.display = pt.style.display = 'none'; };
@@ -407,7 +408,7 @@ function renderDaily(d) {
       <div class="mute small" style="margin-top:6px">Grafik batang muncul setelah ada data 2 hari${yt.note ? '. ' + esc(yt.note) : '.'}</div>`; return; }
   const name = Object.fromEntries(mets)[DMET], val = r => r[DMET] ?? 0, fv = v => DMET === 'w' ? fmtH(Math.round(v * 10) / 10) : fmt(v);
   const W = 300, H = 150, T = 14, B = 2, n = rows.length, gap = 2, bw = (W - gap * (n - 1)) / n, max = Math.max(1, ...rows.map(val));
-  const Y = v => H - B - v / max * (H - T - B), tg = s => new Date(s).toLocaleDateString('id-ID', {day: 'numeric', month: 'short'});
+  const Y = v => H - B - v / max * (H - T - B), tg = dayTx;
   const bar = (r, i) => { const x = i * (bw + gap), y = Y(val(r)), h = H - B - y, rr = Math.min(4, bw / 2, h);   // rounded top, flat on the baseline
     return h <= 0 ? '' : `<path d="M${x.toFixed(1)},${(H - B).toFixed(1)}V${(y + rr).toFixed(1)}Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)}H${(x + bw - rr).toFixed(1)}Q${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw).toFixed(1)},${(y + rr).toFixed(1)}V${(H - B).toFixed(1)}Z" fill="var(--yt)" data-i="${i}"/>`; };
   const total = rows.reduce((a, r) => a + val(r), 0);
