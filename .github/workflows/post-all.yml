@@ -88,6 +88,17 @@ jobs:
           up() {   # the link when it is already there
             if [ $RC = 3 ]; then python3 tools/post_report.py check --log posted.json --blob "$BLOB" --video "$VIDEO" --platform $1
             else python3 -c "import json,sys; print(json.load(open('done.json')).get(sys.argv[1], ''), end='')" $1; fi; }
+          connected() {   # is the account's token saved? Only a real "not there" (HTTP 404, or no token.enc) is a no. When GitHub
+            # does not answer it counts as connected: the upload job then works, or fails and the video stays in the queue.
+            # (29 Dec 2026: one lost answer read as "not connected", so the video was skipped and taken off the queue.)
+            local i OUT
+            for i in 1 2 3; do
+              if OUT=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$1" --jq '.assets[].name' 2>&1); then grep -qx token.enc <<< "$OUT"; return; fi
+              ! grep -q 'HTTP 404' <<< "$OUT" || return 1
+              sleep $((i * 3))
+            done
+            echo "$1: GitHub belum jawab, dianggap tersambung"
+          }
           for P in youtube tiktok instagram facebook; do
             if [ "$DRY" = true ]; then S="off"
             elif [ "${PLATFORMS:-all}" != all ] && ! printf ',%s,' "$PLATFORMS" | tr -d ' ' | grep -q ",$P,"; then S="off"
@@ -98,9 +109,9 @@ jobs:
               S="no: video ini sudah pernah diupload ke sini: $DONE (anti-dobel; centang force kalau memang mau upload ulang)"
             elif [ $P = instagram ] && [ -n "$IG_ACCESS_TOKEN" ]; then S=yes
             elif [ $P = facebook ]; then
-              if [ -n "$FB_PAGE_TOKEN$FB_APP_SECRET" ] && { [ -n "$FB_PAGE_TOKEN" ] || gh release view facebook -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx token.enc; }; then S=yes
+              if [ -n "$FB_PAGE_TOKEN$FB_APP_SECRET" ] && { [ -n "$FB_PAGE_TOKEN" ] || connected facebook; }; then S=yes
               else S="no: akun belum disambungkan (facebook-callback + facebook-connect)"; fi
-            elif ! gh release view $P -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx token.enc; then
+            elif ! connected $P; then
               S="no: akun belum disambungkan ($P-connect)"
             else S=yes; fi
             echo "$P=$S" >> "$GITHUB_OUTPUT"; echo "$P: $S" | tee -a "$GITHUB_STEP_SUMMARY"
