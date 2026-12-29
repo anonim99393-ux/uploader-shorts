@@ -69,7 +69,7 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    → workflow `post-all.yml` upload ke YouTube + TikTok + Instagram + Facebook (Page, sebagai Reels) sekaligus, lalu kirim **laporan**
    (✅ link tiap platform / ❌ alasan gagal / ⏭️ dilewati). Kalau **notifikasi app Pantau GP** nyala (tombol 🔔 di app,
    `push-subscribe.yml` + `tools/push.py`), laporan masuk sebagai notifikasi HP dan **Telegram dilewati**; **caption TikTok tiap video baru**
-   muncul di tab Upload app (📋 Caption TikTok) dengan tombol Salin (`pins.json` → `tiktok_caption` di `post-log`), apa pun hasil upload TikTok-nya. **Telegram tidak dipakai lagi** (owner 20 Des 2026: semua sudah ada di app):
+   muncul di tab Upload app (📋 Caption TikTok) dengan tombol Salin (`pins.json` → `tiktok_caption` di `post-log`) **begitu videonya beneran masuk TikTok, maksimal 5** (owner 29 Des 2026: samain sama 5 draf TikTok; sisanya disimpan, muncul setelah ada yang dihapus). **Telegram tidak dipakai lagi** (owner 20 Des 2026: semua sudah ada di app):
    file video, caption TikTok, teks laporan upload, ringkasan auto-balas komentar dan notif angka naik **tidak** ke Telegram;
    nyalakan lagi hanya kalau owner minta: variabel repo `TG_REPORT` (video+caption+laporan) / `COMMENT_TG` / `SUB_NOTIFY` = `on`.
    Format post.json ada di kepala `tools/post_all.sh`. Platform yang akunnya belum disambungkan otomatis dilewati.
