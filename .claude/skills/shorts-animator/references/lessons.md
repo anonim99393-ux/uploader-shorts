@@ -792,3 +792,17 @@ under the right heading, and commit it.
 - Render ulang 4 video karena baru kelihatan di lembar 1 fps: still per baris wajib termasuk baris penutup pas ikonnya udah keluar semua.
 - Gaya baru: spidol papan tulis putih, spanduk pecel lele, poster gouache tropis, blueprint, game LCD jadul, dunia rambu jalan, tokoh kardus, lukisan bak truk, kalender sobek, 3D akuarium raksasa.
 - Format & topik: lompat paling jago (Tebak-tebakan), bakar ayam (Tips & trik), akuarium hiu paus (Gimana X dibangun?), sagu (Proses, ide owner), 3 penemuan nggak sengaja (Countdown), nggak tidur sebulan (Eksperimen, dari komentar), bensin boros pas libur (Kenapa, ide owner), 2026 serah terima ke 2027 (Skit), kerokan (Mitos vs fakta), libur 2027 (Dialog Raka vs Raka 2027).
+
+## Batch 10 video 31 Des 2026 (dibuat 30 Des sore) — `series/harian/2026-12-31/` + `series/bangun-3d/kembang-api/`
+- TTS: 10 request `gemini-3.1-flash-tts-preview`, semua sekali jalan. Satu salah potong: kata terakhir hook ("Tebak!") kebawa ke baris berikutnya. Kalimat satu kata di ujung baris selalu dicek di STT.
+- Hampir semua tema nyambung ke malam tahun baru. Jam terbit Bulan dihitung sendiri (`pip install ephem`): 1 Jan 2027 jam 00.18 di Jakarta, jadi bahan lelucon yang faktanya benar.
+- Kembang api 3D: `THREE.Points` + shader additive, jejak 7 titik, bentuk (hati, bintang, senyum) dari rumus, bisa diputar lewat `ry`. Ringan: 1.422 frame 214 detik.
+- Pola gagal yang lucu dan benar: hati gepeng dari samping jadi garis.
+- Lencana nomor + judul: judul digeser ke x 600 dengan lebar maks 760. Tirai/bingkai samping maks 95 px, kalau lebih gambar dan ikon kepotong.
+- Bola/planet besar yang turun ke zona bawah harus di-clip di y 1494.
+- Ledakan (`gun`) di atas .6 kedengeran pecah; musik `wave` di narasi tenang cukup .45.
+- Wikipedia cepat kena 429 kalau lebih dari ±4 halaman beruntun: jeda 7 detik, ulang yang ukurannya 3.352 byte.
+- Facebook nahan posting (batas anti-spam) kalau 10 Reel sehari: 3 video 30 Des ketahan, tinggal diulang dari app beberapa jam kemudian.
+- Pola garis asal di lingkaran bisa kebentuk simbol (bintang segi enam di bola): cek bentuk geometris di frame sebelum antre.
+- Gaya baru: kertas seismograf, cat air, jeli madu mengilap, halaman paspor + stempel, layar CRT misi luar angkasa, X-ray bandara, teater boneka kertas, buku tulis + stabilo, papan jadwal split-flap, 3D kembang api malam.
+- Format & topik: suara paling jauh/Krakatau (Tebak-tebakan), kucing takut kembang api (Tips & trik), kembang api bentuk hati (Gimana X dibangun?), madu (Proses), 3 tradisi tahun baru (Countdown), tahun baru di luar angkasa (Eksperimen), power bank di bagasi (Kenapa, dari tren), bulan vs kembang api (Skit), 21 hari jadi kebiasaan (Mitos vs fakta), 8.760 jam (Dialog Raka vs Raka 2027).
