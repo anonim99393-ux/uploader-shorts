@@ -11,6 +11,7 @@
 #    (tiktok.caption also goes to the app's Upload tab with a copy button, for every new video; "pins" is no longer used, owner 20 Dec 2026)
 #    "telegram":  true,                                                       <- video file to Telegram, only when repo var TG_REPORT=on (default off)
 #    "format":    "mitos vs fakta",                                           <- the video's format, for the app (optional)
+#    "best_before": "2027-01-02",                                            <- only for a video about a date: the last day it still fits (WIB); it gets into TikTok's drafts before the others
 #    "post_at":   "auto" or an ISO time}                                      <- optional: wait in the queue and post then
 # post_at "auto": the next free slot (90 min after the last upload or scheduled video, 07:00-22:00 WIB, a few random
 #   minutes). The video waits on post-queue; workflow post-scheduled.yml posts it when the time comes (checks every
@@ -30,8 +31,10 @@ case "$N" in *[!A-Za-z0-9._-]*) echo "rename the file: letters, digits, . _ - on
 python3 - "$J" "$F" "$(dirname "$0")" <<'EOF'
 import json, os, sys
 d = json.load(open(sys.argv[1]))
-bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'facebook', 'pins', 'telegram', 'format', 'post_at')]
+bad = [k for k in d if k not in ('youtube', 'tiktok', 'instagram', 'facebook', 'pins', 'telegram', 'format', 'post_at', 'best_before')]
 if bad: sys.exit(f'unknown keys in post.json: {bad}')
+import datetime
+if 'best_before' in d: datetime.datetime.strptime(d['best_before'], '%Y-%m-%d')   # stops here when it is no date
 y = d.get('youtube') or {}
 for k in ('title', 'description'):
     if any(c in str(y.get(k, '')) for c in '<>'): sys.exit(f'youtube {k} has < or >: YouTube refuses them, write it in words')

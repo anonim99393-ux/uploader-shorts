@@ -14,7 +14,7 @@
 // with a pass for 12 hours that opens only PUT /video and these. The GitHub token is not stored or logged:
 //   GET  /app?stats=<updated_at>&trends=<updated_at>   all the app shows, in the shapes of the Git files
 //   GET  /app/ai  the AI's answers
-//   POST /app/queue {edits: [{video, post_at | start, edited}]} or {add: {...}}      POST /app/state {captions, target, target_long}
+//   POST /app/queue {edits: [{video, post_at | start, edited}]} or {add: {...}}      POST /app/state {captions, target, target_long}   POST /app/tiktok {video, action: first | skip}
 //   POST /app/ideas {action: add, text} or {action: done | undo | delete, id}   the idea box; answers with the whole box
 // Videos cannot be read, listed or deleted here.
 const REPO = 'anonim99393-ux/uploader-shorts', APP = 'https://anonim99393-ux.github.io';
@@ -127,8 +127,12 @@ async function sync(db, {at = {}, ...b}) {
 
 // ---- the app ----
 const VIDEO = /^[A-Za-z0-9._-]{1,120}\.mp4$/, ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
-const waiting = db => db.prepare("SELECT video, content_id, post_json, post_at, started_at FROM post_queue WHERE status != 'done' ORDER BY post_at");
-const queueOut = rows => rows.map(r => ({video: r.video, blob: r.content_id, post: {...JSON.parse(r.post_json), post_at: r.post_at || undefined, started: r.started_at || undefined}}));
+// fbspam = when Facebook last refused this video for its spam limit (nothing was sent then): it waits 6 hours ("facebook_wait", the same in tools/gp_db.py)
+const waiting = db => db.prepare(`SELECT video, content_id, post_json, post_at, started_at, (SELECT l.at FROM post_log l WHERE l.content_id = post_queue.content_id AND l.platform = 'facebook'
+  AND l.status = 'failed' AND l.error LIKE '%batas anti-spam%' ORDER BY l.repost_no DESC LIMIT 1) AS fbspam FROM post_queue WHERE status != 'done' ORDER BY post_at`);
+const queueOut = rows => rows.map(r => { const p = JSON.parse(r.post_json);
+  return {video: r.video, blob: r.content_id, post: {...p, post_at: r.post_at || undefined, started: r.started_at || undefined,
+    facebook_wait: r.fbspam && p.failed?.includes('facebook') ? {since: r.fbspam, next: new Date(Date.parse(r.fbspam) + 6 * 36e5).toISOString().replace(/\.\d+Z$/, 'Z')} : undefined}}; });
 const list = t => { try { const v = JSON.parse(t); return Array.isArray(v) ? v : undefined; } catch { return undefined; } };   // the comments an idea came from
 const ideasAll = db => db.prepare('SELECT id, text, src, from_text, done, at FROM ideas ORDER BY at, id');
 const clean = r => Object.fromEntries(Object.entries(r).filter(([, v]) => v != null));
@@ -187,6 +191,20 @@ async function appQueue(db, b) {
     .bind(...[e.video, e.edited, ...(e.start ? [] : [e.post_at || null])])));
   return json(200, {ok: true, changed: res.flatMap(r => r.results.map(x => x.video))});   // missing ones: started already, or not here yet
 }
+// A video that waits for room in TikTok's drafts (owner, 1 Jan 2027): "first" = it goes in before the others, "skip" = not to TikTok
+async function appTiktok(db, b) {
+  if (!VIDEO.test(b.video || '') || !['first', 'skip'].includes(b.action)) return json(400, {error: 'bad request'});
+  const r = await db.prepare(`SELECT post_json, status, version, (SELECT 1 FROM post_log l WHERE l.content_id = post_queue.content_id AND l.platform = 'tiktok' AND l.status = 'claimed') AS busy
+    FROM post_queue WHERE video = ?1 AND status != 'done'`).bind(b.video).first(), p = r && JSON.parse(r.post_json);
+  if (!p?.tiktok_wait) return json(200, {ok: false, why: 'Video ini udah nggak nunggu TikTok. Muat ulang dulu.'});
+  if (r.busy) return json(200, {ok: false, why: 'Video ini lagi dikirim ke TikTok. Tunggu sebentar.'});
+  let status = r.status;
+  if (b.action === 'first') p.tiktok_first = String(4e12 - Date.now());   // sorted as text: the last one tapped comes first
+  else { delete p.tiktok; delete p.tiktok_wait; delete p.tiktok_first; p.tiktok_skipped = now();
+    p.failed = (p.failed || []).filter(k => k !== 'tiktok'); if (!p.failed.length) { delete p.failed; status = 'done'; } }
+  const w = await db.prepare('UPDATE post_queue SET post_json = ?2, status = ?3, version = version + 1, updated_at = ?4 WHERE video = ?1 AND version = ?5 RETURNING video').bind(b.video, JSON.stringify(p), status, now(), r.version).first();
+  return json(200, w ? {ok: true} : {ok: false, why: 'Barusan berubah, coba lagi.'});
+}
 async function appState(db, b) {
   const st = [], max = Date.now() + 3e5, ok = t => Number.isInteger(t) && t > 0 && t <= max;
   const put = (k, v, at) => st.push(db.prepare('INSERT INTO app_state (key, value, at) VALUES (?1, ?2, ?3) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at WHERE excluded.at > app_state.at').bind(k, v, at));
@@ -236,7 +254,7 @@ async function answer(req, env) {
   if (key && op === 'POST /sync' && env.GIT_WRITE === 'off') return json(409, {error: 'Git sudah dilepas: ambil main terbaru dulu (git fetch origin main), lalu ulangi'});
   if (key && op === 'GET /dump') return dump(env.DB);
   if (key && op === 'GET /queue') return json(200, queueOut((await waiting(env.DB).all()).results));
-  const post = {'POST /app/queue': appQueue, 'POST /app/state': appState, 'POST /app/ideas': appIdeas, ...(key ? {'POST /claim': claim, 'POST /result': result, 'POST /sync': sync, 'POST /delta': delta} : {})}[op];
+  const post = {'POST /app/queue': appQueue, 'POST /app/state': appState, 'POST /app/tiktok': appTiktok, 'POST /app/ideas': appIdeas, ...(key ? {'POST /claim': claim, 'POST /result': result, 'POST /sync': sync, 'POST /delta': delta} : {})}[op];
   if (!post) return json(404, {error: 'not found'});
   let b; try { b = await req.json(); } catch { return json(400, {error: 'not JSON'}); }
   return b && typeof b === 'object' ? post(env.DB, b) : json(400, {error: 'not an object'});

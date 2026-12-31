@@ -18,7 +18,8 @@ Env: GP_API_KEY (or injected by the environment's proxy). Exit 12 = the database
   ready   exit 0 when the database answers
   due --commit SHA   the queued video whose time has come (post-scheduled.yml): Git's queue, with the times the owner
         changed in the app when those are newer. exit 0 prints its name, or nothing; 12: database down, wait
-  waiting --commit SHA   the video that waits for room in TikTok's drafts and may be tried again now ("tiktok_wait")
+  waiting --commit SHA   "VIDEO PLATFORM" of the next one to try again now: a video that waits for room in TikTok's drafts
+        ("tiktok_wait", one at a time) or for Facebook's spam limit ("facebook_wait", worked out from the upload log)
   state [--dir DIR]   git_write false: the data branches, made from the database (nothing to do while it is true)
   sha SHA             the commit to read the queue from: SHA, or the tag "gpq" of that local repository
   get NAME            one file from the database, e.g. ideas.json, posted.json, queue/x.mp4.post.json
@@ -64,6 +65,8 @@ def on(): return not GIT or CFG.get('db_mode', 'git') != 'git'
 
 
 # ---- anti-double claims ----
+SPAM, FB_DAY = 'batas anti-spam', 10   # facebook_upload.py's words for error 368; it came after the busiest days (28-29 Dec 2026)
+when = lambda v: dt.datetime.fromisoformat(v.replace('Z', '+00:00'))
 DOWN = 'database mati'   # post_report.py and post-all.yml look for these words
 
 
@@ -153,7 +156,7 @@ def from_git():
         if not blob: print(f'{v}: tidak ada videonya, dilewati'); continue
         at = d.get('post_at')
         rows.append({'video': v, 'content_id': blob, 'storage': 'r2' if r2 else 'git', 'r2_key': r2.get('key'), 'size_bytes': r2.get('size'),
-                     'post_json': json.dumps(d, ensure_ascii=False), 'post_at': utc(at) if at != 'auto' else None,
+                     'post_json': json.dumps({k: x for k, x in d.items() if k != 'facebook_wait'}, ensure_ascii=False), 'post_at': utc(at) if at != 'auto' else None,
                      'started_at': utc(d.get('started')), 'status': 'started' if d.get('started') else 'queued'})
     out['post_queue'] = rows
     c = branch('post-log')
@@ -200,9 +203,13 @@ def key(t, r): return json.dumps([r[k] for k in KEYS[t]])
 
 def to_files(d):   # {branch: {file: text}} from GET /dump, the reverse of from_git
     J = lambda v: json.dumps(v, ensure_ascii=False, indent=1); clean = lambda o: {k: v for k, v in o.items() if v is not None}; q = {}
+    # refused by Facebook's spam limit before anything was sent: waits 6 hours. Never stored, the log has it (the same in cloud/worker.js)
+    spam = {r['content_id']: r['at'] for r in d['post_log'] if r['platform'] == 'facebook' and r['status'] == 'failed' and SPAM in (r.get('error') or '')}
     for r in d['post_queue']:
         if r['status'] == 'done': continue
-        p = json.loads(r['post_json']); p.update(post_at=r['post_at'], started=r['started_at']); q[f"queue/{r['video']}.post.json"] = J(clean(p))
+        p = json.loads(r['post_json']); p.update(post_at=r['post_at'], started=r['started_at']); at = spam.get(r['content_id'])
+        if at and 'facebook' in (p.get('failed') or []): p['facebook_wait'] = {'since': at, 'next': (when(at) + dt.timedelta(hours=6)).strftime('%Y-%m-%dT%H:%M:%SZ')}
+        q[f"queue/{r['video']}.post.json"] = J(clean(p))
     log = sorted((r for r in d['post_log'] if r['status'] == 'posted'), key=lambda r: (r['at'], r['repost_no'], r['id']))
     seen = d['comments_seen']; rep = {}
     for p in REPLY_ON:
@@ -306,13 +313,31 @@ def cmd_due(a):
     if due: print(min(due)[1])
 
 
+def tt_rank(d, day):   # who gets the next place in TikTok's drafts: ⬆️ in the app, then a video with a last day, then the oldest; a day that is over = last (app.js ttRank)
+    b = d.get('best_before')
+    return '0' + d['tiktok_first'] if d.get('tiktok_first') else '1' + b if b and b >= day else '3' + b if b else '2' + (d['tiktok_wait'].get('since') or '')
+
+
+def next_waiting(items, posted, now):   # items: {video: its post.json}
+    """(video, platform) to try again now, or None. Drafts full = full for every video, so only one tries every 30 minutes
+    (1 Jan 2027: 7 waiting videos made a failed run every 5 minutes); when it gets in, the next one follows at once.
+    Facebook: one at a time, 6 hours after the last refusal, an hour after the last post, by day, and never more than FB_DAY posts in 24 hours."""
+    ok = {v: d for v, d in items.items() if d.get('started') and not ((d.get('r2') or {}).get('at') and now - when(d['r2']['at']) > dt.timedelta(days=29))}
+    wib = now + dt.timedelta(hours=7); nxt = lambda d, k: when(d[k]['next']) if d[k].get('next') else now
+    tt = {v: d for v, d in ok.items() if d.get('tiktok_wait')}; full = {v: d for v, d in tt.items() if d['tiktok_wait'].get('why') != 'busy'}
+    busy = [(nxt(d, 'tiktok_wait'), v) for v, d in tt.items() if v not in full and nxt(d, 'tiktok_wait') <= now]
+    if busy: return min(busy)[1], 'tiktok'
+    if full and max(nxt(d, 'tiktok_wait') for d in full.values()) <= now: return min(full, key=lambda v: tt_rank(full[v], wib.strftime('%Y-%m-%d')) + v), 'tiktok'
+    fb = {v: d for v, d in ok.items() if d.get('facebook_wait')}; day = [when(x['at']) for x in posted if x.get('platform') == 'facebook' and now - when(x['at']) < dt.timedelta(days=1)]
+    if fb and max(nxt(d, 'facebook_wait') for d in fb.values()) <= now and 6 <= wib.hour < 23 and len(day) < FB_DAY and not (day and now - max(day) < dt.timedelta(hours=1)):
+        return min(fb, key=lambda v: (fb[v]['started'], v)), 'facebook'
+
+
 def cmd_waiting(a):
-    now = dt.datetime.now(dt.timezone.utc); due = []; at = lambda v: dt.datetime.fromisoformat(v.replace('Z', '+00:00'))
-    for p in git('ls-tree', '--name-only', a.commit, 'queue/').split():
-        if not p.endswith('.mp4.post.json'): continue
-        d = json.loads(git('show', f'{a.commit}:{p}')); w = (d.get('tiktok_wait') or {}).get('next'); sent = (d.get('r2') or {}).get('at')
-        if d.get('started') and w and at(w) <= now and not (sent and now - at(sent) > dt.timedelta(days=29)): due.append((at(w), p[6:-10]))
-    if due: print(min(due)[1])
+    items = {p[6:-10]: json.loads(git('show', f'{a.commit}:{p}')) for p in git('ls-tree', '--name-only', a.commit, 'queue/').split() if p.endswith('.mp4.post.json')}
+    if not any(d.get('tiktok_wait') or d.get('facebook_wait') for d in items.values()): return
+    r = next_waiting(items, read(branch('post-log'), 'posted.json', []), dt.datetime.now(dt.timezone.utc))
+    if r: print(*r)
 
 
 KEYS = {'post_queue': ('video',), 'post_log': ('content_id', 'platform', 'repost_no'), 'captions': ('video',), 'ideas': ('id',),

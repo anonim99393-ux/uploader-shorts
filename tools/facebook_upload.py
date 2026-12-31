@@ -163,7 +163,9 @@ def reel(tok, video, caption):
     last = None
     for _ in range(int(os.environ.get('FB_TRIES', 60))):   # up to ~10 minutes
         time.sleep(float(os.environ.get('FB_POLL', 10)))
-        s = call('GET', f'{GRAPH}/{VER}/{vid}', {'fields': 'status', 'access_token': acc}).get('status', {})
+        # the Reel is with Facebook now: a question that fails must not read as "refused" (it would be posted a second time)
+        try: s = call('GET', f'{GRAPH}/{VER}/{vid}', {'fields': 'status', 'access_token': acc}).get('status', {})
+        except (Fail, OSError) as e: print(f'status not readable, asking again: {e}'); continue
         pub = (s.get('publishing_phase') or {}).get('status')
         state = f'{s.get("video_status")} / processing {(s.get("processing_phase") or {}).get("status")} / publishing {pub}'
         if state != last: last = state; print('status: ' + state)

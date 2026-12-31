@@ -85,6 +85,9 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
    Selama app belum diaudit dan akun TikTok publik, posting langsung ditolak → otomatis jadi **draf di inbox TikTok**
    (caption ada di tab Upload app); owner buka notifikasi TikTok, tempel caption, lalu posting.
    **Draf TikTok penuh** (aturan TikTok: maks 5 draf belum diposting dalam 24 jam; owner 23 Des 2026): bukan gagal. Video tetap di antrean dengan `"tiktok_wait"`, `post-scheduled.yml` nyoba TikTok-nya lagi tiap 30 menit, notifikasi maks tiap 3 jam dan nggak malam.
+   Cuma **satu video** yang nyoba tiap 30 menit (1 Jan 2027); begitu dapat tempat, yang lain nyusul. Urutannya (`tt_rank` di `gp_db.py`, `ttRank` di `app.js`): ⬆️ Duluin di app, lalu yang punya `"best_before"`, lalu yang paling lama nunggu.
+   **Video bertema tanggal/momen wajib pakai `"best_before": "YYYY-MM-DD"`** di post.json (hari terakhir videonya masih pas). Owner bisa ⏭️ Lewati TikTok per video dari app.
+   **Facebook kena batas anti-spam** (error 368, ditolak sebelum video dikirim): diulang otomatis satu per satu, 6 jam setelah penolakan terakhir, jeda 1 jam dari posting lain, jam 06–23 WIB, maks 10 posting Facebook per 24 jam. Gagal karena sebab lain tetap diulang manual.
    Sama buat **server TikTok gangguan** (HTTP 5xx / putus sebelum video dikirim, 28 Des 2026): `"tiktok_wait"` dengan `"why": "busy"`. Error sesudah video mulai dikirim TIDAK diulang otomatis (bisa dobel). `"failed"` di antrean = platform yang masih kurang; video baru keluar antrean kalau semuanya beres.
    **Anti-dobel:** tiap upload sukses dicatat di branch `post-log` (`posted.json`, dikenali dari isi file, bukan nama);
    video yang sama ditolak kalau mau diupload lagi ke platform yang sama (`FORCE=1` hanya kalau owner minta).

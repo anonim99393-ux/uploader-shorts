@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import telegram_send as tg   # noqa: E402
 
 DRAFTS_FULL, WAIT_MIN = 'draf TikTok penuh', 30   # TikTok allows 5 unposted drafts in 24 hours (owner, 23 Dec 2026: wait, do not fail)
+SPAM = 'batas anti-spam'   # facebook_upload.py: refused before anything was sent; gp_db.py waiting tries again by itself (1 Jan 2027)
 BUSY = 'server TikTok lagi gangguan'   # tiktok_upload.py: HTTP 5xx or no connection before the video was sent (28 Dec 2026: such a video was never tried again)
 NAMES = {'youtube': 'YouTube', 'tiktok': 'TikTok', 'instagram': 'Instagram', 'facebook': 'Facebook'}
 
@@ -80,7 +81,7 @@ def cmd_send(a):
         try: r = json.load(open(f)); res[r['platform']] = r
         except Exception: pass
     post = json.load(open(a.post)) if os.path.exists(a.post) else {}
-    out, failed, done, drafts, full, busy = [f'📤 Laporan upload: {a.video}', ''], [], 0, [], False, False
+    out, failed, done, drafts, full, busy, spam = [f'📤 Laporan upload: {a.video}', ''], [], 0, [], False, False, False
     for p, name in NAMES.items():
         s = state[p] or ''
         if s == 'off': continue
@@ -104,6 +105,8 @@ def cmd_send(a):
                 full = True; out.append(f'📥 {name}: nunggu, draf lu di TikTok penuh (maks 5). Posting atau hapus draf di inbox TikTok; dicoba lagi otomatis tiap {WAIT_MIN} menit'); continue
             if p == 'tiktok' and BUSY in ((r or {}).get('error') or ''):
                 busy = True; out.append(f'⏳ {name}: nunggu, server TikTok lagi gangguan. Videonya belum dikirim; dicoba lagi otomatis tiap {WAIT_MIN} menit'); continue
+            if p == 'facebook' and SPAM in ((r or {}).get('error') or ''):
+                spam = True; out.append(f'⏳ {name}: nunggu, Facebook lagi membatasi posting. Diulang otomatis satu-satu, paling cepat 6 jam lagi'); continue
             why = (r or {}).get('error') or f'job {jobs.get(p) or "tidak jalan"}'
             out.append(f'❌ {name}: GAGAL, {why}')
     out.append('')
@@ -111,7 +114,7 @@ def cmd_send(a):
     known = load_log(a.log) if a.log else []
     old = [p for p in post.get('failed') or [] if p in NAMES and (state[p] or 'off') == 'off' and not already(known, a.blob, a.video, p)]
     for p in old: out.append(f'⏳ {NAMES[p]}: masih kurang dari upload sebelumnya')
-    left = failed + old; stuck = [p for p in left if not (p == 'tiktok' and (full or busy or (p in old and post.get('tiktok_wait'))))]
+    left = failed + old; stuck = [p for p in left if not (p == 'tiktok' and (full or busy or (p in old and post.get('tiktok_wait')))) and not (p == 'facebook' and (spam or (p in old and post.get('facebook_wait'))))]
     if stuck:
         out.append(f'Video masih di antrean. Ulang yang gagal: Actions, "Upload ke semua platform", Run workflow, '
                    f'video {a.video}, platforms {",".join(stuck)}')
@@ -134,7 +137,7 @@ def cmd_send(a):
     elif jobs.get('tiktok') == 'cancelled' and wait: pass   # it never ran: keep trying by itself
     elif 'tiktok' not in old: wait = {}
     if a.queue_file and left:
-        new = {**{k: v for k, v in post.items() if k not in ('failed', 'tiktok_wait')}, 'failed': left, **({'tiktok_wait': wait} if wait else {})}
+        new = {**{k: v for k, v in post.items() if k not in ('failed', 'tiktok_wait', 'facebook_wait')}, 'failed': left, **({'tiktok_wait': wait} if wait else {})}
         with open(a.queue_file, 'w') as f: json.dump(new, f, ensure_ascii=False, indent=1)
     import gp_db
     if a.log and gp_db.GIT:   # remember every successful post, so the same video is never posted twice to one platform
@@ -172,7 +175,8 @@ def cmd_send(a):
     lines = [l for l in report.splitlines()[1:] if l.strip() and not l.startswith('Log: ')]
     body = '\n'.join(re.sub(r'\s*https?://\S+', '', l) for l in lines)
     if cap and landed: body += '\n📋 Caption TikTok siap disalin di app'
-    title = ('⏳ TikTok lagi gangguan: ' if alone and busy else '📥 Draf TikTok penuh: ' if alone else '❌ Upload ada yang gagal: ' if stuck else '✅ Upload beres, TikTok nunggu: ' if left else '✅ Upload beres: ') + a.video.replace('.mp4', '')
+    title = ('⏳ TikTok lagi gangguan: ' if alone and busy else '📥 Draf TikTok penuh: ' if alone else '❌ Upload ada yang gagal: ' if stuck else f"✅ Upload beres, {' + '.join(NAMES[p] for p in left)} nunggu: " if left else '✅ Upload beres: ') + a.video.replace('.mp4', '')
+    if failed == ['facebook'] and spam and not done and post.get('facebook_wait'): print('Facebook still limits the Page: already told, no notification'); return
     if quiet: print('TikTok still waits: already told, no notification'); return
     if alone and full and waits > 1: title = f'📥 Draf TikTok penuh: {waits} video nunggu'
     if push.notify(title, body, 'app.html#upload', 'tiktok-draf' if alone else 'upload-' + a.video):
