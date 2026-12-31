@@ -43,8 +43,8 @@ Repo ini dipakai buat bikin dan mengirim YouTube Shorts / TikTok channel **Gabut
   Kalimat penutup boleh divariasikan sedikit, tapi kelimanya (like, komen, share, follow, subscribe) wajib ada.
   Caption Instagram dan Facebook juga ditutup satu baris ajakan follow sebelum hashtag, kalimatnya divariasikan sesuai isi video.
 - **Anti "konten massal" (biar aman review YPP):**
-  - Target owner **10 video/hari** (24 Des 2026, naik lagi dari 7) dan **Claude ngatur sendiri tiap hari**: pilih ide, bikin, masukkan antrean di jam rame besok, tanpa nunggu perintah atau persetujuan ide
-    (jadwal otomatis "Produksi 10 video harian" 16.38 WIB; pipeline: `series/harian/README.md`). Video yang nggak lolos cek jangan diantrekan demi angka 10. Jam upload tetap bisa diubah owner di app GP.
+  - Jumlah per hari = **"Target video per hari" di app Pantau GP** (owner 31 Des 2026, mulai tayang 2 Jan 2027; bukan 10 lagi): tiap mulai produksi baca `python3 tools/gp_db.py get state.json` → `target.v`; database hidup tapi kosong = pakai 8 dan bilang ke owner; database mati = berhenti. Dan **Claude ngatur sendiri tiap hari**: pilih ide, bikin, masukkan antrean di jam rame besok, tanpa nunggu perintah atau persetujuan ide
+    (jadwal otomatis "Produksi video harian (ikut target app)" 16.38 WIB; pipeline: `series/harian/README.md`). Video yang nggak lolos cek jangan diantrekan demi ngejar target. Jam upload tetap bisa diubah owner di app GP.
     Jangan 2 video berturut-turut dengan format yang sama.
   - Gilir format: skit Raka, mitos vs fakta, tebak-tebakan, dialog Raka vs Raka 2027,
     eksperimen "kalau X terjadi…", countdown "3 hal…", **"Gimana X dibangun?"**

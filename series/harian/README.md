@@ -1,4 +1,4 @@
-# Produksi harian (10 video sehari)
+# Produksi harian (jumlah ikut `target.v` di `state.json`, lihat CLAUDE.md)
 
 Satu folder kerja (`work/<tanggal>/`), satu subfolder per video. Urutannya:
 
