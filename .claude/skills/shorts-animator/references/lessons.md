@@ -806,3 +806,15 @@ under the right heading, and commit it.
 - Pola garis asal di lingkaran bisa kebentuk simbol (bintang segi enam di bola): cek bentuk geometris di frame sebelum antre.
 - Gaya baru: kertas seismograf, cat air, jeli madu mengilap, halaman paspor + stempel, layar CRT misi luar angkasa, X-ray bandara, teater boneka kertas, buku tulis + stabilo, papan jadwal split-flap, 3D kembang api malam.
 - Format & topik: suara paling jauh/Krakatau (Tebak-tebakan), kucing takut kembang api (Tips & trik), kembang api bentuk hati (Gimana X dibangun?), madu (Proses), 3 tradisi tahun baru (Countdown), tahun baru di luar angkasa (Eksperimen), power bank di bagasi (Kenapa, dari tren), bulan vs kembang api (Skit), 21 hari jadi kebiasaan (Mitos vs fakta), 8.760 jam (Dialog Raka vs Raka 2027).
+
+## Batch 10 video 1 Jan 2027 (dibuat 31 Des sore) — `series/harian/2027-01-01/` + `series/bangun-3d/rumah-mars/`
+- TTS: 10 naskah `gemini-3.1-flash-tts-preview` (satu kena 429 per menit, berhasil diulang). Semua kepotong benar tanpa `ov.json`; transkrip gabungan `tanggal` cuma kebalik urutannya (cek satu potongan sendirian).
+- Sinar/partikel terang pakai blending additive di langit cerah = kelihatan putih kayak hujan. Di siang hari pakai warna pekat biasa (`toneMapped: false`).
+- Kubah dibuka seperempat depan (SphereGeometry `phiStart` + RingGeometry buat tepi potongan) = cara gampang nunjukin lapisan dinding dan isi rumah.
+- Tokoh setengah badan yang ujung bawahnya datar kelihatan ngambang: tutup pakai meja (y 1222 ke bawah), sekaligus ngisi zona bawah.
+- Hewan dari samping yang disederhanain gampang kebaca hewan lain (anak kucing jadi kelinci). Pakai tokoh kucing yang sama, dikecilin.
+- Judul berwarna di atas kertas terang nggak usah garis tepi hitam; di atas sinar/garis: gambar judulnya SESUDAH sinarnya.
+- Hiasan pojok bingkai makan tempat judul: di gaya kaleng, judul baris pertama maks 730 px.
+- Hoaks kalender (5 Jumat, 5 Sabtu, 5 Minggu "823 tahun sekali") dan jumlah Jumat dihitung sendiri pakai `datetime`.
+- Gaya baru: origami, kartu keselamatan pesawat, kaleng teh litografi, selimut perca, komik ligne claire, kue kering royal icing, ruang tunggu 70-an, bingo, linocut, 3D rumah es di Mars.
+- Format & topik: terbang paling jauh (Tebak-tebakan), arus balik pantai (Tips & trik), rumah di Mars (Gimana X dibangun?), teh hijau vs hitam (Proses), tidur siang 2 jam (Eksperimen), 3 tanggal paling aneh (Countdown), kucing nguleni (Kenapa), ruang tunggu resolusi (Skit), 5 Jumat 823 tahun (Dialog Raka vs Raka 2027), wortel mata tajam (Mitos vs fakta).
