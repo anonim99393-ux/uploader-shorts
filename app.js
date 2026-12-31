@@ -1911,12 +1911,16 @@ function lkShow(mode) {   // login | setup (first time / forgot password) | repa
     setup: (old ? '' : LK_TOK) + LK_PW('lk-pw', 'Bikin kata sandi (min. 8 karakter)', 'new-password') + LK_PW('lk-pw2', 'Ulangi kata sandi', 'new-password'),
     repass: LK_PW('lk-old', 'Kata sandi sekarang', 'current-password') + LK_PW('lk-pw', 'Kata sandi baru (min. 8 karakter)', 'new-password') + LK_PW('lk-pw2', 'Ulangi kata sandi baru', 'new-password'),
     retoken: LK_TOK + LK_PW('lk-old', 'Kata sandi sekarang', 'current-password')}[mode];
+  const hr = new Date().getHours();
+  $('lkhi').textContent = hr < 4 ? 'Masih melek, bro? 🌙' : hr < 11 ? 'Pagi, bro ☀️' : hr < 15 ? 'Siang, bro 🌤️' : hr < 18 ? 'Sore, bro 🌇' : 'Malam, bro 🌙';
+  $('lkpl').innerHTML = ['youtube', 'instagram', 'tiktok', 'facebook'].map(k => LOGO(k, 30)).join('');
   $('lkgo').textContent = mode === 'login' || mode === 'setup' ? 'Masuk' : 'Simpan';
   $('lknote').innerHTML = mode === 'setup' ? (old ? 'Token lama ditemukan di HP ini. Bikin kata sandi buat ngunci token itu. ' : '')
       + 'Token cuma disimpan di HP/browser ini, terkunci pakai kata sandi lu. Kata sandi nggak disimpan di mana pun, jadi jangan lupa. Cuma token punya pemilik channel yang bisa masuk.'
     : mode === 'login' ? 'Bukan lu? App ini cuma bisa dibuka pemilik channel.' : '';
   $('lkforgot').style.visibility = mode === 'login' ? 'visible' : 'hidden';
   $('lkcancel').style.visibility = mode === 'repass' || mode === 'retoken' || (mode === 'setup' && localStorage.getItem('gp_vault')) ? 'visible' : 'hidden';
+  $('lkforgot').parentNode.style.display = [$('lkforgot'), $('lkcancel')].some(b => b.style.visibility === 'visible') ? '' : 'none';
   lkMsg(localStorage.getItem('gp_why') || ''); localStorage.removeItem('gp_why');
   if (mode === 'login') lkWait(); else $('lkgo').disabled = false;
   if ($('lkbio')) { $('lkbio').onclick = bioLogin; if (!document.hidden) setTimeout(bioLogin, 300); return; }   // fingerprint first
@@ -2351,6 +2355,7 @@ const EN_PHRASES = [
   ['jalan', 'running'],
   ['Salin', 'Copy'],
   ['Masuk pakai sidik jari', 'Log in with fingerprint'], ['Tempel jari lu…', 'Touch the sensor…'], ['Nyalain sidik jari', 'Turn on fingerprint'], ['Matikan sidik jari', 'Turn off fingerprint'], ['Sidik jari', 'Fingerprint'],
+  ['Masih melek, bro?', 'Still up, bro?'], ['Pagi, bro', 'Morning, bro'], ['Siang, bro', 'Afternoon, bro'], ['Sore, bro', 'Afternoon, bro'], ['Malam, bro', 'Evening, bro'],
   ['Masuk ke Pantau GP', 'Log in to Pantau GP'], ['Masuk sebagai', 'Logged in as'], ['Token GitHub disimpan terkunci pakai kata sandi, cuma di HP/browser ini.', 'The GitHub token is kept locked with your password, on this phone/browser only.'], ['App minta kata sandi tiap dibuka lagi atau ditinggal 5 menit.', 'The app asks for the password when reopened or after 5 minutes away.'], ['Masuk', 'Log in'], ['Akun', 'Account'], ['Kata sandi sekarang', 'Current password'],
   ['Bikin kata sandi (min. 8 karakter)', 'Create a password (min. 8 characters)'], ['Ulangi kata sandi baru', 'Repeat the new password'], ['Ulangi kata sandi', 'Repeat the password'],
   ['Kata sandi baru (min. 8 karakter)', 'New password (min. 8 characters)'], ['Kata sandi', 'Password'], ['Token GitHub', 'GitHub token'],
