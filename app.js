@@ -2065,10 +2065,12 @@ function renderAccount() {
       App terkunci sendiri kalau 5 menit nggak dipakai.</div>
     <div class="seth">👆 <b>Sidik jari:</b> ${bioOn() ? '✅ Nyala. Masuk cukup tempel jari; kata sandi tetap bisa dipakai.'
       : bioCan() ? 'Mati. Nyalain biar masuk cukup tempel jari, nggak usah ngetik kata sandi.' : 'Nggak bisa di browser/app ini (APK). Pakai app yang dipasang dari Chrome.'}</div>
-    <div class="acts"><button class="act sec" id="aclock">🔒 Kunci sekarang</button><button class="act sec" id="acpass">✏️ Ganti kata sandi</button>
+    <div class="acts"><button class="act" id="aclock">🚪 Keluar</button><button class="act sec" id="acpass">✏️ Ganti kata sandi</button>
       ${bioOn() ? '<button class="act sec" id="acbio">👆 Matikan sidik jari</button>' : bioCan() ? '<button class="act" id="acbio">👆 Nyalain sidik jari</button>' : ''}
-      <button class="act sec" id="actok">🔑 Ganti token</button><button class="act bad" id="acout">🚪 Keluar dari HP ini</button></div>`;
-  $('aclock').onclick = lockNow;
+      <button class="act sec" id="actok">🔑 Ganti token</button></div>
+    <div class="seth" style="margin-top:14px">Habis Keluar, masuk lagi cukup pakai kata sandi${bioOn() ? ' atau sidik jari' : ''}. Mau jual atau pinjemin HP? Hapus tokennya:</div>
+    <div class="acts"><button class="act bad" id="acout">🗑️ Hapus token dari HP ini</button></div>`;
+  $('aclock').onclick = lockNow;   // logging out keeps the encrypted token: back in with the password or a finger (owner, 1 Jan 2027)
   if ($('acbio')) $('acbio').onclick = async () => {
     if (bioOn()) { localStorage.removeItem('gp_bio'); toast('Sidik jari dimatikan'); renderAccount(); return; }
     try { await bioEnable(); toast('👆 Sidik jari nyala. Lain kali masuk cukup tempel jari.', 5000); }
@@ -2078,7 +2080,7 @@ function renderAccount() {
   $('acpass').onclick = () => lkShow('repass');
   $('actok').onclick = () => lkShow('retoken');
   $('acout').onclick = () => {
-    if (!confirm('Keluar dari HP ini? Token GitHub dihapus dari HP ini, lain kali masuk lagi pakai token. Upload dan akun aman.')) return;
+    if (!confirm('Hapus token dari HP ini? Lain kali harus masuk pakai token GitHub lagi, kata sandi dan sidik jari ikut kehapus. Kalau cuma mau logout, pakai tombol Keluar.')) return;
     ['gp_last', 'gp_vault', 'gp_bio', 'ghTok', 'gp_lkf', 'gp_lku'].forEach(k => localStorage.removeItem(k)); LOCKED = true; sessDrop(); sessionStorage.clear(); setTimeout(() => location.reload(), 150);
   };
 }
@@ -2360,7 +2362,7 @@ const EN_PHRASES = [
   ['Bikin kata sandi (min. 8 karakter)', 'Create a password (min. 8 characters)'], ['Ulangi kata sandi baru', 'Repeat the new password'], ['Ulangi kata sandi', 'Repeat the password'],
   ['Kata sandi baru (min. 8 karakter)', 'New password (min. 8 characters)'], ['Kata sandi', 'Password'], ['Token GitHub', 'GitHub token'],
   ['Lupa kata sandi?', 'Forgot password?'], ['Ganti kata sandi', 'Change password'], ['Ganti token GitHub', 'Change GitHub token'], ['Ganti token', 'Change token'],
-  ['Kunci sekarang', 'Lock now'], ['Keluar dari HP ini', 'Log out of this phone'], ['Akun & keamanan', 'Account & security'],
+  ['Kunci sekarang', 'Lock now'], ['Hapus token dari HP ini', 'Delete the token from this phone'], ['Habis Keluar, masuk lagi cukup pakai kata sandi', 'After logging out you only need your password'], ['atau sidik jari', 'or fingerprint'], ['Mau jual atau pinjemin HP? Hapus tokennya:', 'Selling or lending this phone? Delete the token:'], ['Keluar', 'Log out'], ['Akun & keamanan', 'Account & security'],
   ['Kata sandi salah', 'Wrong password'], ['Kata sandi nggak sama', 'Passwords do not match'], ['Kata sandi minimal 8 karakter', 'The password needs at least 8 characters'],
   ['Kebanyakan salah. Coba lagi', 'Too many wrong tries. Try again in'], ['Bukan lu? App ini cuma bisa dibuka pemilik channel.', 'Not you? Only the channel owner can open this app.'],
   ['Membuka…', 'Opening…'], ['Ngecek…', 'Checking…'], ['Simpan', 'Save'], ['hilang sendiri 30 menit setelah disalin', 'goes away 30 minutes after copying'], ['Caption dihapus 🗑️', 'Caption removed 🗑️'], ['Hapus', 'Delete'],
