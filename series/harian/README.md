@@ -1,4 +1,4 @@
-# Produksi harian (jumlah ikut `target.v` di `state.json`, lihat CLAUDE.md)
+# Produksi harian (jumlah ikut `target.v` + `target_long.v` di `state.json`, lihat CLAUDE.md)
 
 Satu folder kerja (`work/<tanggal>/`), satu subfolder per video. Urutannya:
 
@@ -10,7 +10,7 @@ Satu folder kerja (`work/<tanggal>/`), satu subfolder per video. Urutannya:
 6. `slug/film/film.js` = gambarnya (`draw(t)`), pakai `common/lib.js` (`at(baris, 'kata')` = detik kata diucapkan, `lip`, `subs`, `CTA`). Contoh gaya ada di `2026-12-24/`, `2026-12-25/` dan `2026-12-26/`. Lalu `python3 cekat.py slug` = kata di `at()` yang nggak ketemu di subtitle.
 7. `sh st.sh slug 0 3.5 ...` = cek gambar (±10 detik), 3D pakai `st3.sh`. Render: `sh queue.sh &` lalu `echo slug >> q.txt` tiap film jadi (`END` di akhir), jadi render jalan sambil film berikutnya dibikin. `sh chain.sh` = encode + cek tiap yang selesai.
 8. `cues.py` = musik + efek per video, `sh fin.sh slug nama-file` = mix −14 LUFS, encode, verify, lembar 1 fps.
-9. `python3 posts.py` = `post.json` + jam upload, lalu `post_all.sh`.
+9. `python3 posts.py` = `post.json` + jam upload, lalu `post_all.sh`. Tema tanggal/momen: tambah `"best_before": "YYYY-MM-DD"`. Video panjang: cuma kunci `youtube`, tanpa `#shorts`.
 
 `common/` dan skrip di sini umum; `2026-12-24/` cuma contoh isi. Bikin gaya baru tiap video, jangan ulang yang sudah ada.
 
