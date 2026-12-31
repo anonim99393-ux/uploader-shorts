@@ -14,7 +14,7 @@
 // with a pass for 12 hours that opens only PUT /video and these. The GitHub token is not stored or logged:
 //   GET  /app?stats=<updated_at>&trends=<updated_at>   all the app shows, in the shapes of the Git files
 //   GET  /app/ai  the AI's answers
-//   POST /app/queue {edits: [{video, post_at | start, edited}]} or {add: {...}}      POST /app/state {captions, target}
+//   POST /app/queue {edits: [{video, post_at | start, edited}]} or {add: {...}}      POST /app/state {captions, target, target_long}
 //   POST /app/ideas {action: add, text} or {action: done | undo | delete, id}   the idea box; answers with the whole box
 // Videos cannot be read, listed or deleted here.
 const REPO = 'anonim99393-ux/uploader-shorts', APP = 'https://anonim99393-ux.github.io';
@@ -146,6 +146,7 @@ async function appIdeas(db, b) {   // straight into the database: the workflow (
   }
   return json(200, {ok: true, ideas: ideasOut((await db.batch([st, ideasAll(db)]))[1].results)});
 }
+const GOALS = {'target': 'target', 'target:long:v': 'target_long'};   // app_state key -> its name in state.json: Shorts / long videos a day
 async function appData(db, q) {
   const [queue, log, caps, com, ideas, state, docs] = (await db.batch([waiting(db),
     db.prepare("SELECT video, content_id AS blob, platform, link, at, format, publish_at FROM post_log WHERE status = 'posted' ORDER BY at, id"),
@@ -160,7 +161,7 @@ async function appData(db, q) {
     else if (c.json && JSON.parse(c.json)) replied[c.platform + '_error'] = JSON.parse(c.json);
   replied.history = com.filter(c => c.json && c.comment_id !== '_error').map(c => JSON.parse(c.json)).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-100);
   for (const s of state) {
-    if (s.key === 'target') { st.target = {v: s.value, at: s.at}; continue; }
+    if (GOALS[s.key]) { st[GOALS[s.key]] = {v: s.value, at: s.at}; continue; }
     const i = s.key.lastIndexOf(':'), v = s.key.slice(8, i); (st.captions[v] ||= {})[s.key.slice(i + 1)] = s.at;
   }
   const doc = n => docs.find(d => d.name === n);
@@ -190,9 +191,11 @@ async function appState(db, b) {
   const st = [], max = Date.now() + 3e5, ok = t => Number.isInteger(t) && t > 0 && t <= max;
   const put = (k, v, at) => st.push(db.prepare('INSERT INTO app_state (key, value, at) VALUES (?1, ?2, ?3) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at WHERE excluded.at > app_state.at').bind(k, v, at));
   for (const [v, c] of Object.entries(b.captions || {})) for (const k of ['copied', 'hidden']) if (VIDEO.test(v) && ok(c?.[k])) put(`caption:${v}:${k}`, 1, c[k]);
-  if (b.target && Number.isInteger(b.target.v) && b.target.v >= 1 && b.target.v <= 50 && ok(b.target.at)) put('target', b.target.v, b.target.at);
+  // a phone whose clock runs ahead: its choice counts from now (it was refused before, and the app never knew)
+  for (const [key, n] of Object.entries(GOALS)) { const t = b[n]; if (t && Number.isInteger(t.v) && t.v >= 0 && t.v <= 50 && Number.isInteger(t.at) && t.at > 0) put(key, t.v, Math.min(t.at, Date.now())); }
   if (!st.length || st.length > 200) return json(400, {error: 'nothing to save'});
-  await db.batch(st); return json(200, {ok: true});
+  const has = (await db.batch([...st, db.prepare("SELECT key, value, at FROM app_state WHERE key IN ('target', 'target:long:v')")])).at(-1).results;
+  return json(200, {ok: true, ...Object.fromEntries(has.map(r => [GOALS[r.key], {v: r.value, at: r.at}]))});   // what is stored now, so the app knows it arrived
 }
 
 const KEYS = {ideas: 'id', app_state: 'key', captions: 'video'};

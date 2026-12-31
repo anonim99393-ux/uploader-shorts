@@ -64,6 +64,11 @@
   .opt{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:10px}
   .opt button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.92rem}
   .opt button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .goal{display:grid;grid-template-columns:1fr 52px 64px 52px;gap:8px;align-items:center;margin-top:12px} .goal .gl{font-weight:700}
+  .goal button{height:52px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:800;font-size:1.5rem;line-height:1;padding:0} .goal button:disabled{opacity:.35}
+  .goal input{height:52px;width:100%;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);background:var(--ink);color:var(--card);font:inherit;font-weight:800;font-size:1.3rem;text-align:center;padding:0;-moz-appearance:textfield;appearance:textfield}
+  .goal input::-webkit-inner-spin-button,.goal input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .goalst{margin-top:12px;font-weight:700;font-size:.88rem;color:var(--mute)} .goalst.ok{color:var(--ok)} .goalst.bad{color:var(--warn)}
   .setl{font-weight:800;font-size:1.02rem} .seth{color:var(--mute);font-size:.85rem;margin-top:2px}
   .refresh{width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:1.5rem;display:grid;place-items:center;flex:none}
   .refresh:disabled{opacity:.6} .refresh.spin span{display:inline-block;animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
@@ -379,8 +384,10 @@
     <div class="opt" id="o-lang"><button data-v="id">🇮🇩 Indonesia</button><button data-v="en">🇬🇧 English</button></div></div>
   <div class="card"><div class="setl">🔠 Ukuran tulisan</div>
     <div class="opt" id="o-size"><button data-v="normal">Normal</button><button data-v="big">Besar</button></div></div>
-  <div class="card"><div class="setl">🎯 Target video per hari</div><div class="seth">Dipakai kartu "Hari ini".</div>
-    <div class="opt" id="o-target"><button data-v="5">5</button><button data-v="7">7</button><button data-v="8">8</button><button data-v="10">10</button><button data-v="15">15</button></div></div>
+  <div class="card" id="o-target"><div class="setl">🎯 Target video per hari</div><div class="seth" id="goal-when"></div>
+    <div class="goal"><div class="gl">📱 Video short</div><button data-g="target" data-d="-1" aria-label="Kurangi video short">−</button><input id="g-target" type="number" inputmode="numeric" min="0" max="50" aria-label="Jumlah video short per hari"><button data-g="target" data-d="1" aria-label="Tambah video short">+</button></div>
+    <div class="goal"><div class="gl">🎞️ Video panjang</div><button data-g="target_long" data-d="-1" aria-label="Kurangi video panjang">−</button><input id="g-target_long" type="number" inputmode="numeric" min="0" max="50" aria-label="Jumlah video panjang per hari"><button data-g="target_long" data-d="1" aria-label="Tambah video panjang">+</button></div>
+    <div class="goalst" id="goal-st" role="status"></div></div>
   <div class="card" id="pushset"></div>
   <div class="card" id="tokset"></div>
   <div class="card small mute" id="appinfo"></div>
@@ -404,6 +411,6 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igg" cx="30%" cy="107%" r="150%">
   <stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs></svg>
 
-<script src="app.js?v=2ff381a960"></script>
+<script src="app.js?v=146a2aa808"></script>
 </body>
 </html>

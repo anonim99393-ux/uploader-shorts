@@ -57,6 +57,9 @@ def api(method, path, body=None, tries=3):
     raise Down(why)
 
 
+GOALS = {'target': 'target', 'target:long:v': 'target_long'}   # app_state key -> name in state.json: Shorts / long videos a day
+
+
 def on(): return not GIT or CFG.get('db_mode', 'git') != 'git'
 
 
@@ -178,9 +181,9 @@ def from_git():
                                                    for s in read(c, 'comment_seen.json', []) if ':' in s)
     c = branch('app-state')
     if c:
-        s = read(c, 'state.json', {}); t = s.get('target')
+        s = read(c, 'state.json', {})
         out['app_state'] = [{'key': f'caption:{v}:{k}', 'value': 1, 'at': int(x)} for v, o in (s.get('captions') or {}).items() for k, x in o.items() if k in ('copied', 'hidden')]
-        if t: out['app_state'].append({'key': 'target', 'value': int(t['v']), 'at': int(t['at'])})
+        out['app_state'] += [{'key': k, 'value': int(s[n]['v']), 'at': int(s[n]['at'])} for k, n in GOALS.items() if s.get(n)]
     docs = []
     for b, names in (('stats', ('stats', 'trends')), ('ai', ('ai',))):
         c = branch(b)
@@ -209,7 +212,7 @@ def to_files(d):   # {branch: {file: text}} from GET /dump, the reverse of from_
     rep['history'] = sorted((json.loads(r['json']) for r in seen if r['purpose'] == 'reply' and r['json'] and r['comment_id'] != '_error'), key=lambda h: str(h.get('at')))[-100:]
     st = {'captions': {}}
     for r in d['app_state']:
-        if r['key'] == 'target': st['target'] = {'v': r['value'], 'at': r['at']}
+        if r['key'] in GOALS: st[GOALS[r['key']]] = {'v': r['value'], 'at': r['at']}
         else: _, v, k = r['key'].split(':'); st['captions'].setdefault(v, {})[k] = r['at']
     ideas = [clean({'id': i['id'], 'text': i['text'], 'at': i['at'], 'done': bool(i['done']), 'src': i['src'], 'from': None if i['from_text'] is None else
                     json.loads(i['from_text']) if i['from_text'][:1] == '[' else i['from_text']}) for i in sorted(d['ideas'], key=lambda i: (i['at'], i['id']))]

@@ -1,7 +1,7 @@
 name: App GP - simpan status
 # The app's own choices that every phone/browser must share (owner, 21 Dec 2026: a TikTok caption copied or removed in
 # the APK must be gone on the web too): state.json on the "app-state" branch.
-#   {"captions": {"x.mp4": {"copied": ms, "hidden": ms}}, "target": {"v": 10, "at": ms}}
+#   {"captions": {"x.mp4": {"copied": ms, "hidden": ms}}, "target": {"v": 8, "at": ms}, "target_long": {"v": 1, "at": ms}}
 # patch = the same shape with only what changed; newer times win, so two phones never undo each other.
 # Captions older than 10 days are dropped. No concurrency group: a waiting run would replace another one's patch;
 # each run retries its push instead.
@@ -43,9 +43,10 @@ jobs:
                   if isinstance(c.get(k), (int, float)) and c[k] > o.get(k, 0): o[k] = int(c[k])
           now = time.time() * 1000
           caps = {v: c for v, c in caps.items() if c and now - max(c.values()) < 10 * 864e5}
-          t, ot = p.get('target'), cur.get('target') or {}
-          if isinstance(t, dict) and isinstance(t.get('v'), int) and 1 <= t['v'] <= 50 and isinstance(t.get('at'), (int, float)) and t['at'] > ot.get('at', 0):
-              cur['target'] = {'v': t['v'], 'at': int(t['at'])}
+          for k in ('target', 'target_long'):   # Shorts / long videos a day
+              t, ot = p.get(k), cur.get(k) or {}
+              if isinstance(t, dict) and isinstance(t.get('v'), int) and 0 <= t['v'] <= 50 and isinstance(t.get('at'), (int, float)) and t['at'] > ot.get('at', 0):
+                  cur[k] = {'v': t['v'], 'at': int(t['at'])}
           cur['captions'] = caps
           json.dump(cur, open(sys.argv[1], 'w'), ensure_ascii=False, indent=1, sort_keys=True)
           EOF
