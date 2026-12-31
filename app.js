@@ -105,7 +105,10 @@ const PL = {
 const WORKFLOWS = [['post-all.yml','Upload semua platform'],['comment-reply.yml','Auto-balas komentar'],['stats.yml','Statistik dashboard'],
                    ['idea.yml','Kotak ide'],['comment-delete.yml','Hapus balasan bot'],['push-subscribe.yml','Notifikasi app'],
                    ['comment-ideas.yml','Ide dari komentar'],['comment-manual.yml','Balas komentar manual'],['reminders.yml','Pengingat']];
-let TARGET = +localStorage.getItem('gp_target') || 7;   // owner's daily target (7 since 21 Dec 2026, was 10); changeable in Pengaturan
+// The owner's daily targets, set with − / + in Pengaturan: Shorts and long videos apart (owner, 1 Jan 2027). The daily
+// production reads them from the database (state.json: "target", "target_long"), so they must really arrive there.
+const GOALMAX = 50, goalGet = (k, d) => { const v = localStorage.getItem('gp_' + k); return /^\d+$/.test(v || '') ? Math.min(GOALMAX, +v) : d; };
+let TARGET = goalGet('target', 7), TARGET_LONG = goalGet('target_long', 0);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dec1 = x => x.toFixed(1).replace('.0', '').replace('.', document.documentElement.lang === 'en' ? '.' : ',');   // 33,3 rb (Indonesian comma)
@@ -874,10 +877,14 @@ function videoList() {   // one entry per video (any platform), newest first, wi
 }
 function renderToday() {
   if (!DATA) return;
-  const vids = videoList(), today = ownDay(new Date()), n = vids.filter(v => v.at && ownDay(v.at) === today).length;
-  const last = vids[0], lines = [];
-  if (n >= TARGET) lines.push(`<div class="goodl">🎯 Target hari ini tercapai: ${n} video! Mantap.</div>`);
-  else lines.push(`<div class="goodl">🎯 Kurang ${TARGET - n} video lagi buat target ${TARGET} hari ini.</div>`);
+  const vids = videoList(), today = ownDay(new Date()), now = vids.filter(v => v.at && ownDay(v.at) === today), n = now.length;
+  // a long video (over 3 minutes) has a watch?v= link on YouTube, a Short a /shorts/ one (tools/youtube_upload.py)
+  const long = now.filter(v => v.list.some(x => x.platform === 'youtube' && /watch\?v=/.test(x.link || ''))).length, short = n - long;
+  const last = vids[0], lines = [], both = TARGET_LONG > 0 || long > 0, goal = TARGET + TARGET_LONG;
+  const miss = [Math.max(0, TARGET - short), Math.max(0, TARGET_LONG - long)], left = miss[0] + miss[1];
+  if (!left) lines.push(`<div class="goodl">🎯 Target hari ini tercapai: ${n} video! Mantap.</div>`);
+  else if (both) lines.push(`<div class="goodl">🎯 Kurang ${[miss[0] && miss[0] + ' video short', miss[1] && miss[1] + ' video panjang'].filter(Boolean).join(' + ')} lagi hari ini.</div>`);
+  else lines.push(`<div class="goodl">🎯 Kurang ${left} video lagi buat target ${TARGET} hari ini.</div>`);
   const f = vids.slice(0, 2).map(v => v.format);
   if (f[0] && f[0] === f[1]) lines.push(`<div class="warnl">🔁 Dua video terakhir formatnya sama (${esc(f[0])}). Video berikutnya ganti format ya.</div>`);
   // the same names stats_collect.py uses (DATA.formats), so a format guessed from a title matches the rotation list
@@ -885,9 +892,11 @@ function renderToday() {
   const recentF = new Set(vids.slice(0, 6).map(v => v.format).filter(Boolean)), fresh = ROT.filter(x => !recentF.has(x));
   if (fresh.length) lines.push(`<div class="mute small" style="margin-top:10px">💡 Format gilir yang belum dipakai di 6 video terakhir: ${fresh.map(esc).join(', ')}</div>`);
   $('today').innerHTML = `<div class="mainl">📅 Hari ini · ${NOW()} ${SRC('live')}</div>
-    <div class="row2"><div class="mini"><div class="v">${n} / ${TARGET}</div><div class="l">Video diupload</div></div>
-      <div class="mini"><div class="v">${last ? esc(ago(last.at)) : '—'}</div><div class="l">Upload terakhir</div></div></div>
-    <div class="bar" style="margin-top:12px"><i style="width:${Math.min(100, n / TARGET * 100).toFixed(0)}%"></i></div>${lines.join('')}`;
+    <div class="row2"><div class="mini"><div class="v">${both ? short : n} / ${TARGET}</div><div class="l">${both ? 'Video short' : 'Video diupload'}</div></div>
+      ${both ? `<div class="mini"><div class="v">${long} / ${TARGET_LONG}</div><div class="l">Video panjang</div></div>`
+             : `<div class="mini"><div class="v">${last ? esc(ago(last.at)) : '—'}</div><div class="l">Upload terakhir</div></div>`}</div>
+    <div class="bar" style="margin-top:12px"><i style="width:${goal ? ((goal - left) / goal * 100).toFixed(0) : 100}%"></i></div>${lines.join('')}
+    ${both && last ? `<div class="mute small" style="margin-top:8px">Upload terakhir: ${esc(ago(last.at))}</div>` : ''}`;
 }
 
 // ---- Live data that changes between stats runs: upload log + reply log (post-log), retry queue, ideas ----
@@ -926,7 +935,7 @@ async function loadExtras(force) {
       const want = UPL.filter(k => post[k]);
       const done = new Set((LOG?.posted || DATA?.posted || []).filter(x => (blob && x.blob === blob) || x.video === video).map(x => x.platform));
       const waiting = (post.post_at && !post.started) || (post.started && Date.now() - new Date(post.started) < 30 * 6e4);   // scheduled, or upload just started
-      if (!waiting) list.push({video, missing: want.filter(k => !done.has(k) && !(k === 'tiktok' && post.tiktok_wait)), done: [...done]});   // TikTok waiting for room in the drafts is no failure
+      if (!waiting) list.push({video, missing: want.filter(k => !done.has(k) && !(k === 'tiktok' && post.tiktok_wait) && !(k === 'facebook' && post.facebook_wait)), done: [...done]});   // TikTok waiting for room in the drafts is no failure
     }
     QUEUE = list;
   } catch { QUEUE = QUEUE || null; }
@@ -946,9 +955,44 @@ function stateApply(st) {
     if (c.hidden > (+hd[v] || 0)) hd[v] = c.hidden;
   }
   store('pinCopied', cp); store('pinHidden', hd); stateResend(st, cp, hd);
-  const t = st.target;
-  if (t && t.v && t.at > (+localStorage.getItem('gp_target_at') || 0)) {
-    TARGET = t.v; localStorage.setItem('gp_target', t.v); localStorage.setItem('gp_target_at', t.at); }
+  for (const k of GOALS) goalApply(k, st[k]);
+  renderGoals();
+}
+// ---- 🎯 The daily targets. A tap counts at once on this phone, but "tersimpan" is only said once the database has it
+// (owner, 31 Dec 2026: 8 chosen here, the database still said 10). gp_<k>_at = when it was chosen, gp_<k>_ok = the choice
+// the database is known to have. One that did not arrive is sent again, also after the app was closed.
+const GOALS = ['target', 'target_long'], goalAt = (k, x = 'at') => +localStorage.getItem(`gp_${k}_${x}`) || 0;
+let GOALBAD = false;   // the last try did not get through
+function goalKeep(k, v, at, ok) {
+  if (k === 'target') TARGET = v; else TARGET_LONG = v;
+  localStorage.setItem('gp_' + k, v); localStorage.setItem(`gp_${k}_at`, at); if (ok) localStorage.setItem(`gp_${k}_ok`, at);
+}
+function goalSet(k, v) {
+  v = Math.max(0, Math.min(GOALMAX, v)); if (v === (k === 'target' ? TARGET : TARGET_LONG)) return;
+  const at = Math.max(Date.now(), goalAt(k) + 1);   // newer than the last known choice, even on a phone whose clock runs behind
+  goalKeep(k, v, at); GOALBAD = false; stateSave({[k]: {v, at}}); renderGoals(); renderToday();
+}
+function goalApply(k, t) {   // t = what the database has
+  const at = goalAt(k), has = t && Number.isInteger(t.v);
+  if (has && t.at >= at) return goalKeep(k, t.v, t.at, true);
+  if (at && Date.now() - at > (GITON ? 12e4 : 1e4) && !STATE_PATCH && !STATE_BUSY) stateSave({[k]: {v: goalGet(k, 0), at}});
+}
+function renderGoals() {
+  for (const k of GOALS) {
+    const v = k === 'target' ? TARGET : TARGET_LONG, el = $('g-' + k); if (document.activeElement !== el || !/^\d+$/.test(el.value)) el.value = v;
+    document.querySelectorAll(`#o-target [data-g="${k}"]`).forEach(b => b.disabled = +b.dataset.d < 0 ? v <= 0 : v >= GOALMAX);
+  }
+  const open = GOALS.some(k => goalAt(k) > goalAt(k, 'ok')), st = $('goal-st');
+  const [c, x] = !open ? (GOALS.some(k => goalAt(k, 'ok')) ? ['ok', '✅ Tersimpan. Produksi ikut angka ini.'] : ['', ''])
+    : GOALBAD ? ['bad', '⚠️ Belum tersimpan. Dicoba lagi otomatis.'] : ['', '⏳ Menyimpan…'];
+  st.className = 'goalst ' + c; if (st.textContent !== tr(x)) st.textContent = tr(x);
+}
+$('o-target').onclick = e => { const b = e.target.closest('button[data-g]'); if (!b) return;
+  document.activeElement?.blur?.(); goalSet(b.dataset.g, (b.dataset.g === 'target' ? TARGET : TARGET_LONG) + +b.dataset.d); };
+for (const k of GOALS) {
+  $('g-' + k).oninput = e => { if (/^\d+$/.test(e.target.value) && +e.target.value <= GOALMAX) goalSet(k, +e.target.value); };
+  $('g-' + k).onchange = e => { if (/^\d+$/.test(e.target.value)) goalSet(k, +e.target.value); e.target.value = k === 'target' ? TARGET : TARGET_LONG; };
+  $('g-' + k).onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 }
 // A save can get lost on its way (the app is left right after the tap, no signal, GitHub refuses): what this phone/browser
 // knows and the shared state does not is sent again. Taps younger than 2 minutes may still be under way; older than 3 days
@@ -962,16 +1006,21 @@ function stateResend(st, cp, hd) {
   if (Object.keys(captions).length) { RESENT = now; stateSave({captions}); }
 }
 async function stateLoad() { const [, st] = await branchFile('app-state', 'state.json'); stateApply(st); }
-let STATE_PATCH = null, STATE_T = 0;
+let STATE_PATCH = null, STATE_T = 0, STATE_BUSY = 0;
 function stateSave(patch) {   // quick taps within 2 seconds go to GitHub as one run
   const m = STATE_PATCH || {};
   for (const [v, c] of Object.entries(patch.captions || {})) m.captions = {...(m.captions || {}), [v]: {...((m.captions || {})[v] || {}), ...c}};
-  if (patch.target) m.target = patch.target;
+  for (const k of GOALS) if (patch[k]) m[k] = patch[k];
   STATE_PATCH = m; clearTimeout(STATE_T); STATE_T = setTimeout(stateFlush, 2000);
 }
 async function stateFlush() {
   const p = STATE_PATCH; STATE_PATCH = null; clearTimeout(STATE_T); if (!p || !TOKEN) return;
-  const saved = db('/app/state', p);
+  STATE_BUSY++; const goals = GOALS.filter(k => p[k]);
+  const saved = db('/app/state', p).then(r => {
+    STATE_BUSY--; if (goals.length) GOALBAD = !r;
+    // the answer says what the database has now; a choice made while this was on its way stays
+    for (const k of goals) if (r?.[k] && goalAt(k) <= p[k].at) goalKeep(k, r[k].v, r[k].at, true);
+    if (goals.length) { renderGoals(); renderToday(); } return r; });
   if (!GITON) { if (!await saved && !LOCKED) { toast('Belum kesimpan buat HP/web lain, dicoba lagi', 5000); if (!STATE_PATCH) { STATE_PATCH = p; STATE_T = setTimeout(stateFlush, 30e3); } } return; }
   try { await dispatch('app-state.yml', {patch: JSON.stringify(p)}); }
   catch (e) { toast('Belum kesimpan buat HP/web lain: ' + e.message, 5000); }
@@ -1278,7 +1327,7 @@ function peakHours() {
   const top = Object.entries(by).filter(([, v]) => v.length >= 2)
     .map(([h, v]) => [+h, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
   // at least as many hours as the daily target (owner 21 Dec 2026: 8 busy hours were fewer than 10 videos/day), filled from the next-busiest hours
-  const hrs = [...new Set([...top, ...PEAK_DEF, ...PEAK_MORE])].slice(0, Math.max(10, Math.min(17, TARGET)));
+  const hrs = [...new Set([...top, ...PEAK_DEF, ...PEAK_MORE])].slice(0, Math.max(10, Math.min(17, TARGET + TARGET_LONG)));
   return {hours: hrs.sort((a, b) => a - b), data: top.length > 0};
 }
 // the first time at WIB hour h, from 10 minutes from now, at least 60 minutes away from every time in taken (ms)
@@ -1392,6 +1441,36 @@ async function watchRetry(v, ks, names, from) {
   if (ok === false) TRIED[v] = Date.now(); else delete TRIED[v];
   if (ok !== null) tell(); DBMEMO = null; if (Date.now() - QEDIT > 5 * 6e4) await loadQueue(true); loadExtras(true);
 }
+// 📥 TikTok's drafts are full (5 unposted ones in 24 hours): one card for every video that waits, in the order in which they
+// get a place. gp_db.py waiting (tt_rank) has the same order: ⬆️ tapped by the owner, then videos with a last day
+// ("best_before"), then the oldest; a video whose day is over comes last. One video tries every 30 minutes, not all of them.
+const wibDay = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+const ttRank = d => { const b = d.best_before; return d.tiktok_first ? '0' + d.tiktok_first : b && b >= wibDay() ? '1' + b : b ? '3' + b : '2' + (d.tiktok_wait.since || ''); };
+function ttCard(list) {
+  if (!list.length) return '';
+  list.sort((a, b) => { const x = ttRank(a.d) + a.v, y = ttRank(b.d) + b.v; return x < y ? -1 : x > y ? 1 : 0; });
+  const next = list.map(x => x.d.tiktok_wait.next || '').sort().pop();
+  // TikTok counts 5 drafts in 24 hours: the 5th newest one that arrived is a day old = a place at the latest
+  const got = (LOG?.posted || []).filter(x => x.platform === 'tiktok').map(x => +new Date(x.at)).sort((a, b) => b - a)[4], free = got && got + 864e5 > Date.now() ? new Date(got + 864e5).toISOString() : null;
+  return `<div class="actc" data-v="${esc(list[0].v)}"><div class="t">${tr(`📥 Draf TikTok penuh: ${list.length} video nunggu`)}</div>
+    <div class="small" style="margin:8px 0">Posting atau hapus draf di inbox TikTok, nanti masuk satu-satu dari yang paling atas.${next && new Date(next) > Date.now() ? ` Dicoba lagi sendiri ±${esc(hm(next))}.` : ''}${free ? ` Kalau didiemin, tempat kosong paling lambat ±${esc(when(free))}.` : ''}</div>
+    ${TOKEN ? '<button class="bigb" data-a="retry" data-now="1" data-p="tiktok">🔁 Udah diposting, coba sekarang</button>' : ''}
+    ${list.map(({v, d, title}, i) => `<div class="ttw" data-v="${esc(v)}"><div class="t">${i + 1}. ${esc(title)}</div>
+      <div class="w">Nunggu dari ${esc(when(d.tiktok_wait.since))}${d.best_before ? (d.best_before >= wibDay() ? ` · 📅 enaknya tayang sampai ${esc(dayTx(d.best_before))}` : ' · ⌛ momennya udah lewat') : ''}${TRIED[v] ? ` · ❌ barusan dicoba ${esc(hm(new Date(TRIED[v]).toISOString()))}, masih penuh` : ''}</div>
+      ${TOKEN ? `<div class="chips2">${i ? '<button data-a="ttfirst">⬆️ Duluin</button>' : '<button class="on" disabled>⬆️ Paling dulu</button>'}<button data-a="ttskip">⏭️ Lewati TikTok</button></div>` : ''}</div>`).join('')}</div>`;
+}
+// Facebook's spam limit on the Page: gp_db.py waiting sends these again one at a time, with hours in between
+function fbCard(list) {
+  if (!list.length) return '';
+  const next = list.map(x => x.d.facebook_wait.next || '').sort().pop();
+  return `<div class="actc"><div class="t">${tr(`⏳ Facebook lagi dibatasi: ${list.length} video nunggu`)}</div>
+    <div class="small" style="margin:8px 0">Kebanyakan posting dalam sehari. Diulang sendiri satu-satu dengan jeda${next && new Date(next) > Date.now() ? `, paling cepat ±${esc(when(next))}` : ''}. Lu nggak perlu ngapa-ngapain.</div>
+    ${list.map(({v, title}) => `<div class="ttw" data-v="${esc(v)}"><div class="t">${esc(title)}</div>${TOKEN ? '<div class="chips2"><button data-a="retry" data-p="facebook">🔁 Coba Facebook sekarang</button></div>' : ''}</div>`).join('')}</div>`;
+}
+async function ttDo(v, action) {   // straight into the database, like a new time
+  const r = await working(() => db('/app/tiktok', {video: v, action})); DBMEMO = null;
+  if (!r) throw new Error(DBERR); if (!r.ok) throw new Error(r.why || 'belum berhasil, coba lagi');
+}
 async function loadQueue(force) {
   if (LOCKED) return;
   if (QBUSY) { QAGAIN ||= !!force; return; }   // asked again while it was looking: once more right after
@@ -1406,24 +1485,28 @@ async function loadQueue(force) {
     // queue
     const items = await queueItems();
     items.sort((a, b) => (a.d.post_at || '9').localeCompare(b.d.post_at || '9'));
-    const qh = [], ah = [], fv = new Set(); QITEMS = []; QTAKEN = [];
+    const qh = [], ah = [], fv = new Set(), full = [], fbw = []; QITEMS = []; QTAKEN = [];
     for (const {v, d} of items) {
       const run = runs.find(r => vidOf(r) === v);
       let jobs = {}, failed = [], badge = d.post_at ? '⏰ ' + when(d.post_at) : '🕓 Belum dijadwal', going = false;
       if (d.started && run && new Date(run.created_at) >= new Date(d.started) - 12e4) {
         jobs = await jobsOf(run); failed = failedOf(jobs);
-        if (run.status === 'completed' && d.failed?.length) failed = d.failed.filter(k => QPL[k]);   // with what an earlier run left open
+        if (run.status === 'completed' && d.failed?.length) failed = d.failed.filter(k => QPL[k] && !(k === 'facebook' && d.facebook_wait));   // with what an earlier run left open
         if (run.status !== 'completed') { badge = '⏳ Lagi diupload…'; going = true; }
         else if (!failed.length) { badge = '✅ Selesai'; going = true; }
-      } else if (d.started && d.failed?.length && !d.tiktok_wait) continue;   // over, its run is no longer among the newest 12: renderQueue shows it under Perlu aksi
+      } else if (d.started && d.failed?.length && !d.tiktok_wait && !d.facebook_wait) continue;   // over, its run is no longer among the newest 12: renderQueue shows it under Perlu aksi
       else if (d.started) { badge = '⏳ Mulai diupload ' + hm(d.started); going = true; }
       else if (d.post_at && new Date(d.post_at) <= Date.now()) badge = '⏰ Waktunya tiba · nunggu giliran';
       const title = (d.youtube?.title || d.tiktok?.caption || nice(v)).replace(/\s*#shorts\b/i, '');
       const jst = k => !jobs[k] ? 'wait' : jobs[k].status !== 'completed' ? 'run' : ['success', 'skipped'].includes(jobs[k].conclusion) ? 'ok' : 'bad';
       if (RETRY[v]) { fv.add(v);
         ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w" data-rt="${esc(v)}">${esc(RETRY[v])}</div></div>`); continue; }
-      if (d.tiktok_wait && !(run && run.status !== 'completed')) {   // the drafts in TikTok are full: tried again by itself
-        const rest = (d.failed || []).filter(k => k !== 'tiktok' && QPL[k]), busy = d.tiktok_wait.why === 'busy'; fv.add(v);
+      const idle = !(run && run.status !== 'completed');
+      if (d.facebook_wait && idle) { fbw.push({v, d, title}); if (!(d.failed || []).some(k => k !== 'facebook' && QPL[k])) { fv.add(v); continue; } }
+      const rest = (d.failed || []).filter(k => k !== 'tiktok' && QPL[k] && !(k === 'facebook' && d.facebook_wait));
+      if (d.tiktok_wait && idle && d.tiktok_wait.why !== 'busy' && !rest.length) { full.push({v, d, title}); fv.add(v); continue; }   // one card for all of them, below
+      if (d.tiktok_wait && idle) {   // the drafts in TikTok are full: tried again by itself
+        const busy = d.tiktok_wait.why === 'busy'; fv.add(v);
         ah.push(`<div class="actc" data-v="${esc(v)}"><div class="t">${esc(title)}</div><div class="w">${busy ? '⏳ TikTok nunggu: server TikTok lagi gangguan' : '📥 TikTok nunggu: draf lu udah penuh (maks 5)'}</div>
           ${TRIED[v] ? `<div class="small" style="margin-top:6px">❌ Barusan dicoba ${esc(hm(new Date(TRIED[v]).toISOString()))}: ${busy ? 'server TikTok masih gangguan' : 'kata TikTok drafnya masih penuh'}</div>` : ''}
           <div class="small" style="margin:8px 0">${busy ? 'Videonya belum dikirim ke TikTok.' : 'Posting atau hapus draf di inbox TikTok.'} Dicoba lagi sendiri ±${esc(hm(d.tiktok_wait.next))}, lalu tiap 30 menit.${rest.length ? '' : ' Platform lain udah beres.'}</div>
@@ -1449,7 +1532,7 @@ async function loadQueue(force) {
           ${d.post_at && !d.started ? '<button data-a="hold">⏸ Tahan</button>' : ''}</div>` : ''}
         ${!TOKEN ? '<div class="mute small">Simpan token GitHub (di atas) buat ubah jam / upload sekarang.</div>' : ''}</div></div>`);
     }
-    FAILV = fv; $('actq').innerHTML = ah.join(''); renderQueue();
+    FAILV = fv; $('actq').innerHTML = ttCard(full) + ah.join('') + fbCard(fbw); renderQueue();
     $('n-sch').textContent = qh.length;
     renderPeak();
     $('sched').innerHTML = qh.length ? qh.join('') : '<div class="card mute small" style="flex:1">Antrean kosong: semua video sudah terupload.</div>';
@@ -1484,6 +1567,9 @@ $('sched').onclick = $('actq').onclick = async e => {
     if (a === 'retry') { const plats = b.dataset.p.split(',').map(k => QPL[k] || k).join(' + ');
       if (!b.dataset.now && !confirm(`Upload ulang ke ${plats} aja? Platform lain nggak diulang.`)) throw new Error('batal');
       b.textContent = '⏳ Bentar…'; await retryPost(v, b.dataset.p); loadQueue(true); return; }
+    if (a === 'ttfirst') { await ttDo(v, 'first'); toast('Video ini masuk TikTok paling dulu ⬆️'); loadQueue(true); return; }
+    if (a === 'ttskip') { if (!confirm('Lewati TikTok buat video ini? Di TikTok nggak bakal diupload, platform lain nggak berubah.')) throw new Error('batal');
+      await ttDo(v, 'skip'); toast('TikTok dilewati buat video ini ⏭️'); loadQueue(true); loadExtras(true); return; }
     if (a === 'now') { if (!confirm('Upload video ini sekarang ke YouTube, TikTok, Instagram, dan Facebook?')) throw new Error('batal');
       const how = await queueEdit([{video: v, start: true}]); wait = how === 'wf';
       toast('Upload dimulai 🚀 hasilnya muncul di sini' + viaWf(how), 5000); }
@@ -1753,10 +1839,12 @@ function renderSettings() {
   setPick('o-theme', setGet('theme') || 'auto', v => { localStorage.setItem('gp_theme', v); if (v === 'auto') delete h.dataset.theme; else h.dataset.theme = v; });
   setPick('o-lang', setGet('lang') || 'id', v => { localStorage.setItem('gp_lang', v); location.reload(); });
   setPick('o-size', setGet('size') || 'normal', v => { localStorage.setItem('gp_size', v); if (v === 'big') h.dataset.size = 'big'; else delete h.dataset.size; fitTop(); });
-  setPick('o-target', TARGET, v => { TARGET = +v; const at = Date.now(); localStorage.setItem('gp_target', v); localStorage.setItem('gp_target_at', at);
-    stateSave({target: {v: +v, at}}); if (DATA) renderToday(); });
+  // when the daily production (Claude's scheduled task, 16.38 in Jakarta) reads the targets, on the phone's own clock
+  const n = new Date(Date.now() + 7 * 36e5), at = hm(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), 9, 38));
+  $('goal-when').textContent = tr(`Jumlah video yang diproduksi tiap hari. Ganti sebelum jam ${at} biar kepakai buat video besok.`);
+  renderGoals();
   renderAccount();
-  $('appinfo').innerHTML = `Pengaturan ini cuma disimpan di HP/browser ini.`;
+  $('appinfo').innerHTML = `Selain target video, pengaturan ini cuma disimpan di HP/browser ini.`;
 }
 // ---- 🔐 Login (owner asked 21 Dec 2026: a login page, so nobody else can mess with the channel) ----
 // Nothing in the app shows until the owner logs in. Logging in the first time takes the GitHub token and a password:
@@ -2063,10 +2151,13 @@ const EN_PHRASES = [
   ['Video terkait', 'Related videos'], ['Beranda / jelajah', 'Home / browse'], ['Link dari luar', 'External links'], ['Langsung / lainnya', 'Direct / other'],
   ['Halaman hashtag', 'Hashtag pages'], ['% ditonton', '% watched'],
   ['Ide dari komentar', 'Ideas from comments'], ['Balas komentar manual', 'Manual comment reply'], ['Pengingat', 'Reminders'],
-  ['Pengaturan ini cuma disimpan di HP/browser ini.', 'These settings are kept on this phone/browser only.'],
+  ['Selain target video, pengaturan ini cuma disimpan di HP/browser ini.', 'Except for the video targets, these settings are kept on this phone/browser only.'],
   ['Otomatis = ikut mode terang/gelap HP.', 'Auto = follows the phone\'s light/dark mode.'],
   ['Bahasa tulisan di app ini. Judul video & komentar tetap aslinya.', 'Language of the app text. Video titles & comments stay as they are.'],
-  ['Dipakai kartu "Hari ini".', 'Used by the "Today" card.'],
+  ['Jumlah video yang diproduksi tiap hari. Ganti sebelum jam', 'How many videos are made each day. Change it before'], ['biar kepakai buat video besok.', 'to use it for tomorrow\'s videos.'],
+  ['✅ Tersimpan. Produksi ikut angka ini.', '✅ Saved. Production follows these numbers.'], ['⚠️ Belum tersimpan. Dicoba lagi otomatis.', '⚠️ Not saved yet. Trying again automatically.'], ['⏳ Menyimpan…', '⏳ Saving…'],
+  ['Kurangi video short', 'Fewer Shorts'], ['Tambah video short', 'More Shorts'], ['Kurangi video panjang', 'Fewer long videos'], ['Tambah video panjang', 'More long videos'],
+  ['Jumlah video short per hari', 'Shorts per day'], ['Jumlah video panjang per hari', 'Long videos per day'], ['Video short', 'Shorts'], ['Video panjang', 'Long videos'], ['video short', 'Shorts'], ['video panjang', 'long videos'], ['lagi hari ini.', 'more today.'],
   ['✅ Tersimpan di HP ini. Dipakai tombol ⚡, jadwal upload, kotak ide dan hapus balasan.', '✅ Saved on this phone. Used by ⚡, upload schedule, idea box and deleting replies.'],
   ['Belum ada. Tombol ⚡, jadwal upload, kotak ide dan hapus balasan bakal minta token pas dipakai.', 'Not set. ⚡, upload schedule, idea box and deleting replies will ask for it when used.'],
   ['YouTube, Instagram & Facebook = semua video. TikTok menyusul setelah review TikTok selesai.', 'YouTube, Instagram & Facebook = every video. TikTok follows once TikTok\'s review is done.'],
@@ -2234,7 +2325,10 @@ const EN_PHRASES = [
   ['Ngirim video lewat GitHub… jangan tutup app', 'Sending the video through GitHub… keep the app open'], ['Ngirim video… jangan tutup app', 'Sending the video… keep the app open'],
   ['Berkala · 15 mnt', 'Every 15 min'], ['Berkala · 3 jam', 'Every 3 hours'], ['Data terbaru dari database,', 'Latest data from the database,'], ['Angka platform terakhir diambil', 'Platform numbers last fetched'], ['(tiap 15 menit)', '(every 15 minutes)'],
   ['Database lagi nggak bisa dihubungi. Belum ada yang berubah, coba lagi sebentar.', 'The database cannot be reached. Nothing was changed, try again shortly.'], ['Database lagi nggak bisa dihubungi, ini data dari Git.', 'The database cannot be reached, this is from Git.'],
-  ['TikTok nunggu: draf lu udah penuh (maks 5)', 'TikTok is waiting: your drafts are full (max 5)'], ['Posting atau hapus draf di inbox TikTok.', 'Post or delete drafts in your TikTok inbox.'], ['Dicoba lagi sendiri', 'Tried again by itself'],
+  ['TikTok nunggu: draf lu udah penuh (maks 5)', 'TikTok is waiting: your drafts are full (max 5)'], ['Draf TikTok penuh:', 'TikTok drafts are full:'], ['video nunggu', 'videos waiting'],
+  ['Posting atau hapus draf di inbox TikTok, nanti masuk satu-satu dari yang paling atas.', 'Post or delete drafts in your TikTok inbox; they then go in one by one from the top.'], ['Kalau didiemin, tempat kosong paling lambat', 'If you leave it, there is room at the latest'],
+  ['Nunggu dari', 'Waiting since'], ['enaknya tayang sampai', 'best posted by'], ['momennya udah lewat', 'its moment has passed'], ['barusan dicoba', 'just tried at'], ['masih penuh', 'still full'], ['Duluin', 'Move to top'], ['Paling dulu', 'First in line'], ['Lewati TikTok buat video ini? Di TikTok nggak bakal diupload, platform lain nggak berubah.', 'Skip TikTok for this video? It will not be uploaded to TikTok; the other platforms stay as they are.'], ['Lewati TikTok', 'Skip TikTok'],
+  ['Video ini masuk TikTok paling dulu', 'This video goes to TikTok first'], ['TikTok dilewati buat video ini', 'TikTok is skipped for this video'], ['Facebook lagi dibatasi:', 'Facebook is limited:'], ['Kebanyakan posting dalam sehari. Diulang sendiri satu-satu dengan jeda', 'Too many posts in a day. Sent again one by one, with a pause'], ['paling cepat', 'earliest'], ['Lu nggak perlu ngapa-ngapain.', 'Nothing for you to do.'], ['Coba Facebook sekarang', 'Try Facebook now'], ['Posting atau hapus draf di inbox TikTok.', 'Post or delete drafts in your TikTok inbox.'], ['Dicoba lagi sendiri', 'Tried again by itself'],
   ['TikTok nunggu: server TikTok lagi gangguan', 'TikTok is waiting: its server has a problem'], ['server TikTok masih gangguan', 'the TikTok server still has a problem'], ['Videonya belum dikirim ke TikTok.', 'The video was not sent to TikTok yet.'], ['Coba sekarang', 'Try now'], [', lalu tiap 30 menit.', ', then every 30 minutes.'], ['Platform lain udah beres.', 'The other platforms are done.'], ['Udah diposting, coba sekarang', 'Posted them, try now'],
   ['File videonya udah terhapus otomatis (lewat 30 hari).', 'The video file was deleted automatically (over 30 days old).'], ['Jadwalnya lewat dari batas simpan 30 hari. Pilih jam yang lebih cepat.', 'The time is past the 30-day storage limit. Pick an earlier one.'],
   ['File video kehapus otomatis hari ini', 'The video file is deleted automatically today'], ['File video kehapus otomatis', 'The video file is deleted automatically in'], ['hari lagi. Upload sebelum itu.', 'days. Upload it before then.'], ['. Upload sebelum itu.', '. Upload it before then.'],

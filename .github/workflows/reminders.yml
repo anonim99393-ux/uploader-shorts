@@ -49,8 +49,9 @@ jobs:
             done | python3 -c "import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))" > queue.json
           fi
           # the daily target the owner set in the app (state.json on "app-state") wins over the repo variable
+          # (Shorts + long videos)
           T=$({ git -C "$W" fetch -q --depth 1 origin app-state && git -C "$W" show FETCH_HEAD:state.json; } 2>/dev/null \
-            | python3 -c "import json,sys; print((json.load(sys.stdin).get('target') or {}).get('v') or '')" 2>/dev/null)
+            | python3 -c "import json,sys; s=json.load(sys.stdin); v=[(s.get(k) or {}).get('v') for k in ('target','target_long')]; print('' if v[0] is None else v[0]+(v[1] or 0))" 2>/dev/null)
           [ -n "$T" ] && export DAILY_TARGET="$T"
           python3 "$W/tools/reminders.py" "$MODE" --stats stats.json --posted posted.json --queue queue.json --out msg.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Send

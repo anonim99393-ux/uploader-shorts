@@ -58,10 +58,11 @@ CREATE TABLE IF NOT EXISTS ideas (
   at          TEXT NOT NULL
 );
 
--- Status bersama app: pengganti state.json. key: 'target' atau 'caption:<video>:copied' / 'caption:<video>:hidden'.
--- CHECK sengaja cuma mengizinkan dua jenis kunci itu dan nilai angka, jadi field token / refresh_token ditolak database.
+-- Status bersama app: pengganti state.json. key: 'target' (video short per hari), 'target:long:v' (video panjang per hari) atau
+-- 'caption:<video>:copied' / 'caption:<video>:hidden'. 'target:long:v' punya tiga bagian biar gp_db.py versi lama di branch lain nggak error.
+-- CHECK sengaja cuma mengizinkan jenis kunci itu dan nilai angka, jadi field token / refresh_token ditolak database.
 CREATE TABLE IF NOT EXISTS app_state (
-  key         TEXT PRIMARY KEY CHECK (key = 'target' OR key GLOB 'caption:*.mp4:copied' OR key GLOB 'caption:*.mp4:hidden'),
+  key         TEXT PRIMARY KEY CHECK (key IN ('target', 'target:long:v') OR key GLOB 'caption:*.mp4:copied' OR key GLOB 'caption:*.mp4:hidden'),
   value       INTEGER NOT NULL CHECK (typeof(value) = 'integer'),
   at          INTEGER NOT NULL CHECK (typeof(at) = 'integer')               -- waktu terbaru menang
 );

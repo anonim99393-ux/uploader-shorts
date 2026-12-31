@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sets up the Cloudflare side of Proyek GP: R2 lifecycle + CORS on the bucket, the D1 database and its tables.
-Safe to run again: it creates only what is missing and drops nothing but post_log after copying it into a new table (once, to add Facebook). Stdlib only; run by cloud-setup.yml.
+Safe to run again: it creates only what is missing and drops nothing but post_log and app_state after copying them into a new table (once, to add Facebook / the target for long videos). Stdlib only; run by cloud-setup.yml.
 Env: CLOUDFLARE_API_TOKEN. The repo and its logs are public: the account id may show (it is no key), keys never."""
 import json, os, re, subprocess, sys, urllib.error, urllib.request
 
@@ -72,6 +72,17 @@ if old and "'facebook'" not in old[0]['sql']:
     call('POST', q, {'sql': 'DROP TABLE post_log; ALTER TABLE post_log_new RENAME TO post_log; '
                             'CREATE INDEX IF NOT EXISTS post_log_at ON post_log (at);'})
     print(f'post_log: Facebook ditambahkan ({n[0]} baris catatan upload ikut dipindah)')
+# the same for app_state, made before the target for long videos (1 Jan 2027). The last step copies once more, so a choice
+# made in between is kept.
+old = call('POST', q, {'sql': "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'app_state'"})[0]['results']
+if old and "'target:long:v'" not in old[0]['sql']:
+    new = re.search(r'CREATE TABLE IF NOT EXISTS app_state \((.*?)\n\);', load('schema.sql'), re.S).group(1)
+    copy = 'INSERT OR REPLACE INTO app_state_new (key, value, at) SELECT key, value, at FROM app_state;'
+    call('POST', q, {'sql': f'DROP TABLE IF EXISTS app_state_new; CREATE TABLE app_state_new ({new}\n); {copy}'})
+    n = [call('POST', q, {'sql': f'SELECT count(*) AS n FROM {t}'})[0]['results'][0]['n'] for t in ('app_state', 'app_state_new')]
+    if n[0] > n[1]: sys.exit(f'GAGAL: salinan app_state tidak lengkap ({n[1]} dari {n[0]} baris); tabel lama tidak diubah')
+    call('POST', q, {'sql': f'{copy} DROP TABLE app_state; ALTER TABLE app_state_new RENAME TO app_state;'})
+    print(f'app_state: target video panjang ditambahkan ({n[0]} baris ikut dipindah)')
 call('POST', q, {'sql': "DELETE FROM post_log WHERE video = 'tes-db.mp4'"})   # left by gp_db.py selftest
 if sys.argv[1:] == ['cleanup']: sys.exit()
 rows = call('POST', q, {'sql': "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf%' ESCAPE '\\' ORDER BY name"})[0]['results']
