@@ -818,3 +818,14 @@ under the right heading, and commit it.
 - Hoaks kalender (5 Jumat, 5 Sabtu, 5 Minggu "823 tahun sekali") dan jumlah Jumat dihitung sendiri pakai `datetime`.
 - Gaya baru: origami, kartu keselamatan pesawat, kaleng teh litografi, selimut perca, komik ligne claire, kue kering royal icing, ruang tunggu 70-an, bingo, linocut, 3D rumah es di Mars.
 - Format & topik: terbang paling jauh (Tebak-tebakan), arus balik pantai (Tips & trik), rumah di Mars (Gimana X dibangun?), teh hijau vs hitam (Proses), tidur siang 2 jam (Eksperimen), 3 tanggal paling aneh (Countdown), kucing nguleni (Kenapa), ruang tunggu resolusi (Skit), 5 Jumat 823 tahun (Dialog Raka vs Raka 2027), wortel mata tajam (Mitos vs fakta).
+
+## Batch 2 Jan 2027: 7 short + 1 video panjang (dibuat 1 Jan sore) — `series/harian/2027-01-02/` + `series/bangun-3d/rumah-gempa/`
+- Target dibaca dari app: SHORT 7, PANJANG 1. Video panjang pertama di pipeline: 230 detik, 1920x1080, YouTube aja, tanpa `#shorts`, deskripsi pakai bab (0:00 …). Alatnya di `series/harian/2027-01-02/long/` (`lib16.js`, `st16.sh`, `mk16.sh`, `queue.sh`).
+- **`queue.sh` yang udah jalan nggak ngikut editan**: patch landscape dibuat sesudah skripnya jalan, jadi film panjang ke-render tegak 1080x1920 (buang ±5 menit). Habis ubah `queue.sh`: matiin dan jalanin ulang. Sebelum gabung audio: `ffprobe` ukuran `silent.mp4`.
+- Video panjang: narasi dibagi 2 request TTS, buffer `build.py` harus lebih panjang dari 200 detik (`SR*400`), `verify_short.py` pasti gagal di resolusi/durasi: cek manual durasi, LUFS, ukuran maks 95 MB.
+- Satu dunia yang nyambung (lift turun terus, latar per lapisan digambar sekali ke kanvas lalu digeser) bikin 34 adegan kerasa satu film. Kotak angka kedalaman di kiri atas: judul mulai x ≥ 530, teks kanan berhenti di x 1740 karena ada meteran.
+- `gp_db.api('POST','/app/ideas', …)`: `id` harus **teks** (`'1798…'`), bukan angka. Kalau angka, dijawab sukses tapi idenya nggak kecentang; cek lagi `done` sesudahnya.
+- Efek `crunch` .5 di atas kata "hapus" kekerasan, cukup .28.
+- `best_before`: hitung mundur hari ("37 hari lagi") = tanggal tayangnya sendiri; tema awal tahun 2–3 hari.
+- Gaya baru: desktop OS 90-an, poster Swiss, ukiran kayu Jepara, magnet huruf kulkas, pulpen biru di kertas resep, kotak cahaya potongan kertas, 3D rumah gempa, penampang Bumi ala ensiklopedia (16:9).
+- Format & topik: memori HP penuh WhatsApp (Tips & trik), rumah tahan gempa (Gimana X dibangun?), gravitasi ilang 5 detik (Eksperimen), kecap manis (Proses), ketagihan tebak kata (Kenapa, ide owner), dompet masuk IGD (Skit), puasa 37 hari lagi (Dialog Raka vs Raka 2027), PANJANG turun ke inti Bumi (Eksperimen).
