@@ -829,3 +829,14 @@ under the right heading, and commit it.
 - `best_before`: hitung mundur hari ("37 hari lagi") = tanggal tayangnya sendiri; tema awal tahun 2–3 hari.
 - Gaya baru: desktop OS 90-an, poster Swiss, ukiran kayu Jepara, magnet huruf kulkas, pulpen biru di kertas resep, kotak cahaya potongan kertas, 3D rumah gempa, penampang Bumi ala ensiklopedia (16:9).
 - Format & topik: memori HP penuh WhatsApp (Tips & trik), rumah tahan gempa (Gimana X dibangun?), gravitasi ilang 5 detik (Eksperimen), kecap manis (Proses), ketagihan tebak kata (Kenapa, ide owner), dompet masuk IGD (Skit), puasa 37 hari lagi (Dialog Raka vs Raka 2027), PANJANG turun ke inti Bumi (Eksperimen).
+
+## Batch 3 Jan 2027: 7 short + 1 video panjang (dibuat 2 Jan sore) — `series/harian/2027-01-03/` + `series/bangun-3d/menara-pisa/`
+- **Cek 185 judul di `stats.json` dulu, bukan cuma `posted.json`**: Bumi paling dekat Matahari dan kaca dari pasir ternyata sudah pernah tayang sebelum ada catatan upload. Dua ide itu diganti sebelum naskah ditulis.
+- Siluet tangan satu jari ke atas kebaca jari tengah (adegan gliserin, ketahuan di still). Kulit = pakai pipi/wajah, jangan tangan.
+- Bab YouTube minimal 10 detik: sekarang `posts.py` langsung gagal kalau ada yang lebih pendek.
+- Dialog: kata pendek di awal giliran ("Telat.", "Yah.") gampang nempel ke tokoh sebelumnya. Batasnya dibenerin di `ov.json` (nomor batas = nomor baris yang dimulai di detik itu). STT banyak klip sekaligus kadang cuma ngacak urutan: cek satu klip sendirian sebelum motong ulang.
+- Video panjang: dunia geser ke samping (warna latar tiap panel dicampur di tepinya, jadi sambungannya nggak kelihatan) + pemandu yang jadi penunjuk waktunya sendiri (jam saku berkaki). Adegan lama dipudarkan ±0,8 detik supaya judulnya nggak numpuk sama pemandu.
+- Encode sambil render jalan bikin dua-duanya lambat (4 inti). Lebih cepat: selesaikan render dulu, baru `fin.sh`.
+- Wikipedia nolak ±10 halaman beruntun, tapi beres sendiri di putaran kedua: jalankan `get.sh` paling awal di belakang layar.
+- Gaya baru: kartu remi, kertas bolong, krayon, gambar jari di cermin berembun, stiker glow in the dark, kotak bento, 3D Menara Pisa, mural museum (16:9).
+- Format & topik: hidung paling canggih (Tebak-tebakan), Menara Pisa (Gimana X dibangun?), 3 lubang kecil (Countdown), sabun (Proses), ikan koki 3 detik (Mitos vs fakta), tas sekolah dan kasur (Skit), Februari 2027 kotak (Dialog Raka vs Raka 2027), PANJANG umur Bumi 24 jam (Eksperimen).
